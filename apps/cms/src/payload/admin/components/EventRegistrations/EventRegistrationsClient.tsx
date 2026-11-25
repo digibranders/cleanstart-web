@@ -1,9 +1,10 @@
 'use client';
 
+import { Combobox, type ComboboxOption, Popover, Tooltip } from '@cleanstart/ui';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { ReactElement } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 type EventSummary = {
   id: number | string;
@@ -16,23 +17,139 @@ type EventSummary = {
 type Column = { name: string; label: string };
 type Entry = { id: number; createdAt: string; fields: Record<string, unknown> };
 type Loaded = { columns: Column[]; entries: Entry[]; total: number; truncated: boolean };
+type CabFilter = 'all' | 'yes' | 'no';
 
 const PAGE_SIZE = 25;
 const CAB_FIELD = 'cab_required';
+const EVENTS_SITE = 'https://events.cleanstart.com';
+const SKELETON_ROWS = [0, 1, 2, 3, 4];
+
+const CAB_OPTIONS: ReadonlyArray<{ value: CabFilter; label: string }> = [
+  { value: 'all', label: 'All' },
+  { value: 'yes', label: 'Needs cab' },
+  { value: 'no', label: 'No cab' },
+];
 
 const cell = (value: unknown): string => {
   if (value === undefined || value === null || value === '') return '';
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 };
 
-const when = (iso: string): string => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-
 const isYes = (value: unknown): boolean => cell(value).trim().toLowerCase() === 'yes';
 
 const matches = (entry: Entry, query: string): boolean =>
   Object.values(entry.fields).some((value) => cell(value).toLowerCase().includes(query));
 
-type CabFilter = 'all' | 'yes' | 'no';
+const dayOf = (iso: string): string => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const timeOf = (iso: string): string => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+const ago = (iso: string): string => {
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+  if (minutes < 60) return rtf.format(-Math.max(minutes, 0), 'minute');
+  if (minutes < 60 * 24) return rtf.format(-Math.round(minutes / 60), 'hour');
+  return rtf.format(-Math.round(minutes / (60 * 24)), 'day');
+};
+
+const isRoute = (name: string): boolean => name.includes('pickup') || name.includes('drop');
+const isPhone = (name: string): boolean => name.includes('phone');
+
+const renderValue = (column: Column, value: unknown, index: number): ReactElement | string => {
+  const text = cell(value);
+  if (!text) return <span className="cs-event-regs__dash">-</span>;
+  if (column.name === CAB_FIELD) {
+    return (
+      <span className={isYes(value) ? 'cs-event-regs__pill cs-event-regs__pill--yes' : 'cs-event-regs__pill'}>
+        {isYes(value) ? 'Yes' : 'No'}
+      </span>
+    );
+  }
+  if (isPhone(column.name)) {
+    return (
+      <a className="cs-event-regs__phone" href={`tel:${text}`}>
+        {text}
+      </a>
+    );
+  }
+  if (isRoute(column.name)) {
+    return (
+      <Tooltip content={text} placement="bottom-start">
+        <span className="cs-event-regs__route">{text}</span>
+      </Tooltip>
+    );
+  }
+  return index === 0 ? <strong className="cs-event-regs__primary">{text}</strong> : text;
+};
+
+const eventSub = (event: EventSummary): string =>
+  `/${event.slug} · ${event.total} registered${event.status === 'published' ? '' : ' · draft'}`;
+
+function EventPicker({
+  events,
+  selected,
+  onPick,
+}: {
+  events: EventSummary[];
+  selected: EventSummary;
+  onPick: (id: string) => void;
+}): ReactElement {
+  const anchorRef = useRef<HTMLButtonElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+
+  const options = useMemo<ReadonlyArray<ComboboxOption<string>>>(() => {
+    const q = query.trim().toLowerCase();
+    return events
+      .filter((event) => !q || `${event.title} ${event.slug}`.toLowerCase().includes(q))
+      .map((event) => ({ value: String(event.id), label: event.title, description: eventSub(event) }));
+  }, [events, query]);
+
+  const close = (): void => {
+    setOpen(false);
+    setQuery('');
+  };
+
+  return (
+    <>
+      <button
+        ref={anchorRef}
+        type="button"
+        className="cs-event-regs__trigger"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className="cs-event-regs__trigger-text">
+          <span className="cs-event-regs__trigger-title">{selected.title}</span>
+          <span className="cs-event-regs__trigger-sub">{eventSub(selected)}</span>
+        </span>
+        <span className="cs-event-regs__caret" aria-hidden="true" />
+      </button>
+      <Popover open={open} onClose={close} anchorRef={anchorRef} matchAnchorWidth ariaLabel="Choose an event">
+        <Combobox
+          options={options}
+          value={String(selected.id)}
+          query={query}
+          onQueryChange={setQuery}
+          onChange={(id) => {
+            onPick(id);
+            close();
+          }}
+          renderOption={(option) => (
+            <span className="cs-event-regs__opt">
+              <span className="cs-event-regs__opt-title">{option.label}</span>
+              <span className="cs-event-regs__opt-sub">{option.description}</span>
+            </span>
+          )}
+          placeholder="Search events"
+          emptyLabel="No events match."
+          ariaLabel="Search events"
+          autoFocus
+        />
+      </Popover>
+    </>
+  );
+}
 
 export function EventRegistrationsClient(): ReactElement {
   const router = useRouter();
@@ -83,7 +200,7 @@ export function EventRegistrationsClient(): ReactElement {
     if (selectedId) void load(selectedId);
   }, [selectedId, load]);
 
-  const pick = (id: number | string): void => {
+  const pick = (id: string): void => {
     setQuery('');
     setCab('all');
     setPage(1);
@@ -105,9 +222,11 @@ export function EventRegistrationsClient(): ReactElement {
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const current = Math.min(page, pages);
   const rows = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const total = data?.total ?? selected?.total ?? 0;
   const cabCount = hasCab ? (data?.entries.filter((entry) => isYes(entry.fields[CAB_FIELD])).length ?? 0) : null;
-  const columns = data?.columns ?? [];
-  const showColumn = (c: Column): boolean => !hasCab || !(c.name.includes('pickup') || c.name.includes('drop')) || cab !== 'no';
+  const columns = (data?.columns ?? []).filter((c) => !hasCab || !isRoute(c.name) || cab !== 'no');
+  const rangeStart = filtered.length === 0 ? 0 : (current - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(current * PAGE_SIZE, filtered.length);
 
   const remove = async (leadId: number): Promise<void> => {
     if (!selectedId) return;
@@ -153,20 +272,15 @@ export function EventRegistrationsClient(): ReactElement {
     }
   };
 
+  const emptyAll = data !== null && data.entries.length === 0;
+
   return (
-    <div className="cs-analytics cs-event-regs">
-      <header className="cs-analytics__head">
-        <h1>Event registrations</h1>
-        {selected ? (
-          <div className="cs-event-regs__actions">
-            <Link className="cs-btn cs-btn--subtle" href={`/admin/collections/eventPages/${selected.id}`}>
-              Edit event
-            </Link>
-            <button type="button" className="cs-btn cs-btn--subtle" onClick={() => void exportCsv()} disabled={busy || !data?.total}>
-              Export CSV
-            </button>
-          </div>
-        ) : null}
+    <div className="cs-event-regs">
+      <header className="cs-event-regs__head">
+        <div>
+          <h1 className="cs-event-regs__title">Registrations</h1>
+          <p className="cs-event-regs__subtitle">Everyone who signed up for an event on events.cleanstart.com.</p>
+        </div>
       </header>
 
       {error ? (
@@ -174,162 +288,230 @@ export function EventRegistrationsClient(): ReactElement {
           {error}
         </p>
       ) : null}
-      {!events && !error ? <div className="cs-analytics__empty">Loading events…</div> : null}
-      {events && events.length === 0 ? (
-        <div className="cs-analytics__empty">
-          No events yet. <Link href="/admin/collections/eventPages/create">Create one</Link> to start taking registrations.
-        </div>
+
+      {!events && !error ? (
+        <section className="cs-event-regs__card cs-event-regs__skeleton" aria-busy="true" aria-label="Loading events">
+          {SKELETON_ROWS.map((n) => (
+            <span key={n} className="cs-event-regs__skeleton-row" />
+          ))}
+        </section>
       ) : null}
 
-      {events && events.length > 0 ? (
+      {events && events.length === 0 ? (
+        <section className="cs-event-regs__card cs-event-regs__empty">
+          <strong>No events yet</strong>
+          <span>Create an event to start taking registrations.</span>
+          <Link className="cs-btn cs-btn--primary" href="/admin/collections/eventPages/create">
+            Create event
+          </Link>
+        </section>
+      ) : null}
+
+      {selected && events ? (
         <>
-          <ul className="cs-event-regs__events" aria-label="Events">
-            {events.map((event) => {
-              const active = String(event.id) === selectedId;
-              return (
-                <li key={event.id}>
+          <section className="cs-event-regs__card cs-event-regs__bar" aria-label="Event">
+            <div className="cs-event-regs__picker">
+              <span className="cs-event-regs__field-label">Event</span>
+<EventPicker events={events} selected={selected} onPick={pick} />
+            </div>
+            <div className="cs-event-regs__meta">
+              <span className={selected.status === 'published' ? 'cs-event-regs__chip cs-event-regs__chip--live' : 'cs-event-regs__chip'}>
+                {selected.status === 'published' ? 'Published' : 'Draft'}
+              </span>
+              <a className="cs-event-regs__url" href={`${EVENTS_SITE}/${selected.slug}`} target="_blank" rel="noreferrer">
+                events.cleanstart.com/{selected.slug}
+              </a>
+            </div>
+            <div className="cs-event-regs__actions">
+              <Link className="cs-btn cs-btn--subtle" href={`/admin/collections/eventPages/${selected.id}`}>
+                Edit event
+              </Link>
+              <button type="button" className="cs-btn cs-btn--primary" onClick={() => void exportCsv()} disabled={busy || !total}>
+                Export CSV
+              </button>
+            </div>
+          </section>
+
+          <section className="cs-event-regs__stats" aria-label="Summary">
+            <div className="cs-event-regs__stat">
+              <span className="cs-event-regs__stat-label">Registered</span>
+              <span className="cs-event-regs__stat-value">{total}</span>
+            </div>
+            {cabCount !== null ? (
+              <div className="cs-event-regs__stat">
+                <span className="cs-event-regs__stat-label">Need a cab</span>
+                <span className="cs-event-regs__stat-value">
+                  {cabCount}
+                  <span className="cs-event-regs__stat-of"> of {total}</span>
+                </span>
+              </div>
+            ) : null}
+            <div className="cs-event-regs__stat">
+              <span className="cs-event-regs__stat-label">Latest registration</span>
+              <span className="cs-event-regs__stat-value cs-event-regs__stat-value--text">
+                {selected.latestAt ? ago(selected.latestAt) : 'None yet'}
+              </span>
+              {selected.latestAt ? (
+                <span className="cs-event-regs__stat-sub">
+                  {dayOf(selected.latestAt)}, {timeOf(selected.latestAt)}
+                </span>
+              ) : null}
+            </div>
+          </section>
+
+          <section className="cs-event-regs__card cs-event-regs__panel" aria-label="Registrations">
+            <div className="cs-event-regs__toolbar">
+              <div className="cs-event-regs__search">
+                <input
+                  type="text"
+                  inputMode="search"
+                  autoComplete="off"
+                  className="cs-event-regs__control cs-event-regs__search-input"
+                  aria-label="Search registrations"
+                  value={query}
+                  placeholder="Search name, company or phone"
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setPage(1);
+                  }}
+                />
+                {query ? (
                   <button
                     type="button"
-                    className={active ? 'cs-event-regs__event cs-event-regs__event--active' : 'cs-event-regs__event'}
-                    aria-pressed={active}
-                    onClick={() => pick(event.id)}
-                  >
-                    <span className="cs-event-regs__event-title">{event.title}</span>
-                    <span className="cs-event-regs__event-meta">
-                      /{event.slug} · {event.total} registered{event.status === 'published' ? '' : ' (draft)'}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-
-          {selected ? (
-            <>
-              <div className="cs-event-regs__kpis">
-                <div>
-                  <span className="cs-event-regs__kpi-value">{data?.total ?? selected.total}</span>
-                  <span className="cs-event-regs__kpi-label">registered</span>
-                </div>
-                {cabCount !== null ? (
-                  <div>
-                    <span className="cs-event-regs__kpi-value">{cabCount}</span>
-                    <span className="cs-event-regs__kpi-label">need a cab</span>
-                  </div>
-                ) : null}
-                <div>
-                  <span className="cs-event-regs__kpi-value cs-event-regs__kpi-value--small">
-                    {selected.latestAt ? when(selected.latestAt) : 'None yet'}
-                  </span>
-                  <span className="cs-event-regs__kpi-label">latest registration</span>
-                </div>
-              </div>
-
-              <div className="cs-event-regs__filters">
-                <label>
-                  Search
-                  <input
-                    type="search"
-                    value={query}
-                    placeholder="Name, company or phone"
-                    onChange={(e) => {
-                      setQuery(e.target.value);
+                    className="cs-event-regs__clear"
+                    onClick={() => {
+                      setQuery('');
                       setPage(1);
                     }}
-                  />
-                </label>
-                {hasCab ? (
-                  <label>
-                    Cab required
-                    <select
-                      value={cab}
-                      onChange={(e) => {
-                        setCab(e.target.value as CabFilter);
+                  >
+                    Clear
+                  </button>
+                ) : null}
+              </div>
+              {hasCab ? (
+                <fieldset className="cs-event-regs__segments">
+                  <legend className="cs-event-regs__sr">Cab filter</legend>
+                  {CAB_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={cab === option.value}
+                      className={cab === option.value ? 'cs-event-regs__segment cs-event-regs__segment--on' : 'cs-event-regs__segment'}
+                      onClick={() => {
+                        setCab(option.value);
                         setPage(1);
                       }}
                     >
-                      <option value="all">All</option>
-                      <option value="yes">Yes</option>
-                      <option value="no">No</option>
-                    </select>
-                  </label>
-                ) : null}
-                <span className="cs-event-regs__count">
-                  {filtered.length} of {data?.entries.length ?? 0} shown
+                      {option.label}
+                    </button>
+                  ))}
+                </fieldset>
+              ) : null}
+              <span className="cs-event-regs__count">
+                {filtered.length} of {data?.entries.length ?? 0}
+              </span>
+            </div>
+
+            {data?.truncated ? (
+              <p className="cs-event-regs__note">
+                Showing the newest {data.entries.length} of {data.total}. Export the CSV for the full list.
+              </p>
+            ) : null}
+
+            {!data && !error ? (
+              <div className="cs-event-regs__skeleton" aria-busy="true" aria-label="Loading registrations">
+                {SKELETON_ROWS.map((n) => (
+                  <span key={n} className="cs-event-regs__skeleton-row" />
+                ))}
+              </div>
+            ) : null}
+
+            {data && rows.length === 0 ? (
+              <div className="cs-event-regs__empty">
+                <strong>{emptyAll ? 'No registrations yet' : 'No matching registrations'}</strong>
+                <span>
+                  {emptyAll
+                    ? 'People who register on the event page will appear here.'
+                    : 'Try a different search or clear the cab filter.'}
                 </span>
               </div>
+            ) : null}
 
-              {!data && !error ? <div className="cs-analytics__empty">Loading registrations…</div> : null}
-              {data?.truncated ? (
-                <div className="cs-analytics__empty">Showing the newest {data.entries.length} of {data.total}. Export the CSV for the full list.</div>
-              ) : null}
-              {data && data.entries.length === 0 ? <div className="cs-analytics__empty">No registrations yet.</div> : null}
-              {data && data.entries.length > 0 && filtered.length === 0 ? (
-                <div className="cs-analytics__empty">No registrations match those filters.</div>
-              ) : null}
-
-              {rows.length > 0 ? (
-                <div className="cs-event-regs__table-wrap">
-                  <table className="cs-event-regs__table">
-                    <thead>
-                      <tr>
-                        <th>Submitted</th>
-                        {columns.filter(showColumn).map((c) => (
-                          <th key={c.name}>{c.label}</th>
-                        ))}
-                        <th aria-label="Actions" />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((entry) => (
-                        <tr key={entry.id}>
-                          <td className="cs-event-regs__nowrap">{when(entry.createdAt)}</td>
-                          {columns.filter(showColumn).map((c) => (
-                            <td key={c.name}>{cell(entry.fields[c.name])}</td>
-                          ))}
-                          <td className="cs-event-regs__row-actions">
-                            {confirming === entry.id ? (
-                              <>
-                                <button
-                                  type="button"
-                                  className="cs-btn cs-btn--danger"
-                                  disabled={busy}
-                                  onClick={() => void remove(entry.id)}
-                                >
-                                  Delete for good
-                                </button>
-                                <button type="button" className="cs-btn cs-btn--subtle" onClick={() => setConfirming(null)}>
-                                  Keep
-                                </button>
-                              </>
-                            ) : (
-                              <button type="button" className="cs-btn cs-btn--subtle" onClick={() => setConfirming(entry.id)}>
-                                Delete
-                              </button>
-                            )}
-                          </td>
-                        </tr>
+            {rows.length > 0 ? (
+              <div className="cs-event-regs__table-wrap">
+                <table className="cs-event-regs__table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Submitted</th>
+                      {columns.map((c) => (
+                        <th key={c.name} scope="col">
+                          {c.label}
+                        </th>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : null}
+                      <th scope="col">
+                        <span className="cs-event-regs__sr">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((entry) => (
+                      <tr key={entry.id}>
+                        <td className="cs-event-regs__when">
+                          {dayOf(entry.createdAt)}
+                          <span className="cs-event-regs__when-time">{timeOf(entry.createdAt)}</span>
+                        </td>
+                        {columns.map((c, index) => (
+                          <td key={c.name}>{renderValue(c, entry.fields[c.name], index)}</td>
+                        ))}
+                        <td className="cs-event-regs__row-actions">
+                          {confirming === entry.id ? (
+                            <>
+                              <button
+                                type="button"
+                                className="cs-btn cs-btn--danger"
+                                disabled={busy}
+                                onClick={() => void remove(entry.id)}
+                              >
+                                Delete for good
+                              </button>
+                              <button type="button" className="cs-btn cs-btn--subtle" onClick={() => setConfirming(null)}>
+                                Keep
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className="cs-event-regs__delete"
+                              aria-label={`Delete registration from ${cell(entry.fields[columns[0]?.name ?? ''])}`}
+                              onClick={() => setConfirming(entry.id)}
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
 
-              {pages > 1 ? (
-                <div className="cs-event-regs__pager">
+            {data && filtered.length > 0 ? (
+              <footer className="cs-event-regs__pager">
+                <span>
+                  {rangeStart} to {rangeEnd} of {filtered.length}
+                </span>
+                <div className="cs-event-regs__pager-buttons">
                   <button type="button" className="cs-btn cs-btn--subtle" disabled={current <= 1} onClick={() => setPage(current - 1)}>
                     Previous
                   </button>
-                  <span>
-                    Page {current} of {pages}
-                  </span>
                   <button type="button" className="cs-btn cs-btn--subtle" disabled={current >= pages} onClick={() => setPage(current + 1)}>
                     Next
                   </button>
                 </div>
-              ) : null}
-            </>
-          ) : null}
+              </footer>
+            ) : null}
+          </section>
         </>
       ) : null}
     </div>
