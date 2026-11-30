@@ -37,8 +37,8 @@ describe("buildAdvisoryFeed", () => {
     );
   });
 
-  it("titles each item with the advisory name and links to the advisory", () => {
-    expect(xml).toContain("<title>Node.js Brotli decoder out-of-bounds write</title>");
+  it("prefixes each item title with the security alert label and the advisory name and links to the advisory", () => {
+    expect(xml).toContain("<title>\u{1F6A8} Security Alert: Node.js Brotli decoder out-of-bounds write</title>");
     expect(xml).toContain(
       "<link>https://www.cleanstart.com/advisories/cve-2026-111497-nodejs-brotli</link>",
     );
