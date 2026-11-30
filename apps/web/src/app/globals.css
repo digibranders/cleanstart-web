@@ -7488,6 +7488,12 @@ body {
       animation-timeline: view();
       animation-range: entry 30% cover 70%;
     }
+
+    .cs-pqc-vf-tick {
+      animation: cs-pqc-vf-tick linear both;
+      animation-timeline: view();
+      animation-range: entry 22% cover 46%;
+    }
   }
 }
 
@@ -7498,6 +7504,18 @@ body {
 
   to {
     opacity: 1;
+  }
+}
+
+@keyframes cs-pqc-vf-tick {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
   }
 }
 
