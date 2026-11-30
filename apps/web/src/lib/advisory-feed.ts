@@ -19,9 +19,11 @@ const rfc822 = (iso: string): string => new Date(iso).toUTCString();
 
 /** Plain text of the first non-empty paragraph of an advisory body. */
 function firstParagraph(body: AdvisoryFeedRow["body"]): string {
-  for (const node of body?.root?.children ?? []) {
+  const root = body?.root;
+  if (!root) return "";
+  for (const node of root.children ?? []) {
     if (node.type !== "paragraph") continue;
-    const text = lexicalToPlainText({ root: { ...body!.root, children: [node] } });
+    const text = lexicalToPlainText({ root: { ...root, children: [node] } });
     if (text.trim()) return text.trim();
   }
   return "";
