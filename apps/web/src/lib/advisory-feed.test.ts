@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { buildAdvisoryFeed } from "./advisory-feed";
-import type { AdvisoryRow } from "./advisory-utils";
+import type { AdvisoryFeedRow } from "./advisory";
 
-const node: AdvisoryRow = {
+const node: AdvisoryFeedRow = {
   id: "2",
   title: "Node.js Brotli decoder out-of-bounds write",
   slug: "cve-2026-111497-nodejs-brotli",
@@ -14,6 +14,16 @@ const node: AdvisoryRow = {
   abstract: "A crafted Brotli stream <script> & friends.",
   publishedAt: "2026-10-26T00:00:00.000Z",
   displayPublishedAt: "2026-10-26T00:00:00.000Z",
+  body: {
+    root: {
+      type: "root",
+      children: [
+        { type: "heading", tag: "h2", children: [{ type: "text", text: "Overview" }] },
+        { type: "paragraph", children: [{ type: "text", text: "First paragraph & detail." }] },
+        { type: "paragraph", children: [{ type: "text", text: "Second paragraph." }] },
+      ],
+    },
+  } as NonNullable<AdvisoryFeedRow["body"]>,
 };
 
 describe("buildAdvisoryFeed", () => {
@@ -43,10 +53,11 @@ describe("buildAdvisoryFeed", () => {
     expect(xml).toContain("<lastBuildDate>Mon, 26 Oct 2026 00:00:00 GMT</lastBuildDate>");
   });
 
-  it("escapes markup in text and adds the CVSS rating and status", () => {
+  it("puts the summary, CVSS and status, and the body's first paragraph on separate lines", () => {
     expect(xml).toContain(
-      "<description>A crafted Brotli stream &lt;script&gt; &amp; friends. CVSS 9.2 Critical. Status: Fixed.</description>",
+      "<description><![CDATA[<p>A crafted Brotli stream &lt;script&gt; &amp; friends.</p><p>CVSS 9.2 Critical. Status: Fixed.</p><p>First paragraph &amp; detail.</p>]]></description>",
     );
+    expect(xml).not.toContain("Second paragraph");
   });
 
   it("stays valid with no advisories", () => {

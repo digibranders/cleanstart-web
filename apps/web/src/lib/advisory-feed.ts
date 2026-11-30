@@ -1,5 +1,7 @@
-import { advisoryStatusLabel, cvssRating, type AdvisoryRow } from "./advisory-utils";
+import type { AdvisoryFeedRow } from "./advisory";
+import { advisoryStatusLabel, cvssRating } from "./advisory-utils";
 import { effectivePublishedAt } from "./published-date";
+import { lexicalToPlainText } from "./renderLexical";
 
 export const ADVISORY_FEED_PATH = "/advisories/feed.xml";
 export const ADVISORY_FEED_TITLE = "CleanStart Security Advisories";
@@ -15,19 +17,30 @@ const escapeXml = (value: string): string =>
 /** RFC 822 date, the format RSS 2.0 requires. */
 const rfc822 = (iso: string): string => new Date(iso).toUTCString();
 
+/** Plain text of the first non-empty paragraph of an advisory body. */
+function firstParagraph(body: AdvisoryFeedRow["body"]): string {
+  for (const node of body?.root?.children ?? []) {
+    if (node.type !== "paragraph") continue;
+    const text = lexicalToPlainText({ root: { ...body!.root, children: [node] } });
+    if (text.trim()) return text.trim();
+  }
+  return "";
+}
+
 /** RSS 2.0 feed of published advisories, newest first as given. */
-export function buildAdvisoryFeed(advisories: AdvisoryRow[], siteUrl: string): string {
+export function buildAdvisoryFeed(advisories: AdvisoryFeedRow[], siteUrl: string): string {
   const listingUrl = `${siteUrl}/advisories`;
   const items = advisories.map((a) => {
     const url = `${listingUrl}/${a.slug}`;
     const publishedAt = effectivePublishedAt(a);
-    const summary = [
+    const paragraphs = [
       a.abstract?.trim(),
-      `CVSS ${a.cvssScore.toFixed(1)} ${cvssRating(a.cvssScore)}.`,
-      `Status: ${advisoryStatusLabel(a.fixStatus)}.`,
+      `CVSS ${a.cvssScore.toFixed(1)} ${cvssRating(a.cvssScore)}. Status: ${advisoryStatusLabel(a.fixStatus)}.`,
+      firstParagraph(a.body),
     ]
       .filter(Boolean)
-      .join(" ");
+      .map((text) => `<p>${escapeXml(text as string)}</p>`)
+      .join("");
     return [
       "<item>",
       `<title>${escapeXml(a.title)}</title>`,
@@ -35,7 +48,7 @@ export function buildAdvisoryFeed(advisories: AdvisoryRow[], siteUrl: string): s
       `<guid isPermaLink="true">${escapeXml(url)}</guid>`,
       publishedAt ? `<pubDate>${rfc822(publishedAt)}</pubDate>` : "",
       a.technology ? `<category>${escapeXml(a.technology.trim())}</category>` : "",
-      `<description>${escapeXml(summary)}</description>`,
+      `<description><![CDATA[${paragraphs}]]></description>`,
       "</item>",
     ]
       .filter(Boolean)
