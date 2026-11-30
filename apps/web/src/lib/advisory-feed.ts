@@ -4,6 +4,8 @@ import { effectivePublishedAt } from "./published-date";
 import { lexicalToPlainText } from "./renderLexical";
 
 export const ADVISORY_FEED_PATH = "/advisories/feed.xml";
+/** Prefixed to every item title; the feed consumer asked for it hardcoded. */
+export const ADVISORY_ITEM_TITLE_PREFIX = "\u{1F6A8} Security Alert: ";
 export const ADVISORY_FEED_TITLE = "CleanStart Security Advisories";
 
 const escapeXml = (value: string): string =>
@@ -45,7 +47,7 @@ export function buildAdvisoryFeed(advisories: AdvisoryFeedRow[], siteUrl: string
       .join("");
     return [
       "<item>",
-      `<title>${escapeXml(a.title)}</title>`,
+      `<title>${escapeXml(`${ADVISORY_ITEM_TITLE_PREFIX}${a.title}`)}</title>`,
       `<link>${escapeXml(url)}</link>`,
       `<guid isPermaLink="true">${escapeXml(url)}</guid>`,
       publishedAt ? `<pubDate>${rfc822(publishedAt)}</pubDate>` : "",
