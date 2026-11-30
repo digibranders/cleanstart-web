@@ -25,7 +25,7 @@ import { getPageGraph } from '@/lib/seo/compose-page';
  * and `nofollow`, add the route to the sitemap's STATIC_ROUTES, and seed its
  * pageRegistry row in prod.
  *
- * Band rhythm: dark hero, white, tinted, white (the staircase), DARK, so only one dark run
+ * Band rhythm: dark hero, white, tinted, white (the report panel), DARK, so only one dark run
  * reaches the footer's CTA card (the same shape as the telecom page).
  */
 export const metadata = buildPageMetadata({
