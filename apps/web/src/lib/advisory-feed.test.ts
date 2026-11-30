@@ -31,14 +31,16 @@ describe("buildAdvisoryFeed", () => {
 
   it("is an RSS 2.0 channel that points at itself", () => {
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
-    expect(xml).toContain('<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">');
+    expect(xml).toContain(
+      '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:cs="https://www.cleanstart.com/ns/advisory">',
+    );
     expect(xml).toContain(
       '<atom:link href="https://www.cleanstart.com/advisories/feed.xml" rel="self" type="application/rss+xml"/>',
     );
   });
 
-  it("prefixes each item title with the security alert label and the advisory name and links to the advisory", () => {
-    expect(xml).toContain("<title>\u{1F6A8} Security Alert: Node.js Brotli decoder out-of-bounds write</title>");
+  it("titles each item with the plain advisory name and links to the advisory", () => {
+    expect(xml).toContain("<title>Node.js Brotli decoder out-of-bounds write</title>");
     expect(xml).toContain(
       "<link>https://www.cleanstart.com/advisories/cve-2026-111497-nodejs-brotli</link>",
     );
@@ -53,11 +55,16 @@ describe("buildAdvisoryFeed", () => {
     expect(xml).toContain("<lastBuildDate>Mon, 26 Oct 2026 00:00:00 GMT</lastBuildDate>");
   });
 
-  it("puts the summary, CVSS and status, and the body's first paragraph on separate lines", () => {
+  it("gives each field its own element, with the alert prefix only on the subject", () => {
+    expect(xml).toContain("<description>A crafted Brotli stream &lt;script&gt; &amp; friends.</description>");
     expect(xml).toContain(
-      "<description><![CDATA[<p>A crafted Brotli stream &lt;script&gt; &amp; friends.</p><p>CVSS 9.2 Critical. Status: Fixed.</p><p>First paragraph &amp; detail.</p>]]></description>",
+      "<cs:subject>\u{1F6A8} Security Alert: Node.js Brotli decoder out-of-bounds write</cs:subject>",
     );
+    expect(xml).toContain("<cs:cvssScore>9.2</cs:cvssScore>");
+    expect(xml).toContain("<cs:status>Fixed</cs:status>");
+    expect(xml).toContain("<cs:description>First paragraph &amp; detail.</cs:description>");
     expect(xml).not.toContain("Second paragraph");
+    expect(xml).not.toContain("CDATA");
   });
 
   it("stays valid with no advisories", () => {
