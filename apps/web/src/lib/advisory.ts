@@ -65,6 +65,21 @@ export async function getAdvisories(): Promise<AdvisoryRow[]> {
   return res.docs;
 }
 
+export type AdvisoryFeedRow = AdvisoryRow & { body?: LexicalRoot | null };
+
+/**
+ * Every published advisory with its body, for the RSS feed only. Bodies push
+ * the response past Next's 2 MB data-cache ceiling, so this read is uncached;
+ * the feed route is dynamic and the CDN-side CMS cache still absorbs repeats.
+ */
+export async function getAdvisoriesForFeed(): Promise<AdvisoryFeedRow[]> {
+  const res = await fetchCMS<PayloadListResponse<AdvisoryFeedRow>>(
+    `/api/advisories?${PUBLISHED_FILTER}&depth=0&limit=1000&sort=-displayPublishedAt&${ROW_SELECT}&select[body]=true`,
+    { noStore: true },
+  );
+  return res.docs;
+}
+
 async function loadAdvisoryBySlug(slug: string, draft: boolean): Promise<AdvisoryDetail | null> {
   const filter = draft ? "" : `&${PUBLISHED_FILTER}`;
   const data = await fetchCMS<PayloadListResponse<AdvisoryDetail>>(
