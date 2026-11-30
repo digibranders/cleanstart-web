@@ -1,11 +1,12 @@
 import type { AdvisoryFeedRow } from "./advisory";
-import { advisoryStatusLabel, cvssRating } from "./advisory-utils";
+import { advisoryStatusLabel } from "./advisory-utils";
 import { effectivePublishedAt } from "./published-date";
 import { lexicalToPlainText } from "./renderLexical";
 
 export const ADVISORY_FEED_PATH = "/advisories/feed.xml";
-/** Prefixed to every item title; the feed consumer asked for it hardcoded. */
+/** Prefixed to the `cs:subject` of every item, for the email subject line. */
 export const ADVISORY_ITEM_TITLE_PREFIX = "\u{1F6A8} Security Alert: ";
+export const ADVISORY_FEED_NS = "https://www.cleanstart.com/ns/advisory";
 export const ADVISORY_FEED_TITLE = "CleanStart Security Advisories";
 
 const escapeXml = (value: string): string =>
@@ -37,22 +38,18 @@ export function buildAdvisoryFeed(advisories: AdvisoryFeedRow[], siteUrl: string
   const items = advisories.map((a) => {
     const url = `${listingUrl}/${a.slug}`;
     const publishedAt = effectivePublishedAt(a);
-    const paragraphs = [
-      a.abstract?.trim(),
-      `CVSS ${a.cvssScore.toFixed(1)} ${cvssRating(a.cvssScore)}. Status: ${advisoryStatusLabel(a.fixStatus)}.`,
-      firstParagraph(a.body),
-    ]
-      .filter(Boolean)
-      .map((text) => `<p>${escapeXml(text as string)}</p>`)
-      .join("");
     return [
       "<item>",
-      `<title>${escapeXml(`${ADVISORY_ITEM_TITLE_PREFIX}${a.title}`)}</title>`,
+      `<title>${escapeXml(a.title)}</title>`,
       `<link>${escapeXml(url)}</link>`,
       `<guid isPermaLink="true">${escapeXml(url)}</guid>`,
       publishedAt ? `<pubDate>${rfc822(publishedAt)}</pubDate>` : "",
       a.technology ? `<category>${escapeXml(a.technology.trim())}</category>` : "",
-      `<description><![CDATA[${paragraphs}]]></description>`,
+      `<description>${escapeXml(a.abstract?.trim() ?? "")}</description>`,
+      `<cs:subject>${escapeXml(`${ADVISORY_ITEM_TITLE_PREFIX}${a.title}`)}</cs:subject>`,
+      `<cs:cvssScore>${a.cvssScore.toFixed(1)}</cs:cvssScore>`,
+      `<cs:status>${escapeXml(advisoryStatusLabel(a.fixStatus))}</cs:status>`,
+      `<cs:description>${escapeXml(firstParagraph(a.body))}</cs:description>`,
       "</item>",
     ]
       .filter(Boolean)
@@ -62,7 +59,7 @@ export function buildAdvisoryFeed(advisories: AdvisoryFeedRow[], siteUrl: string
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+    `<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:cs="${ADVISORY_FEED_NS}">`,
     "<channel>",
     `<title>${ADVISORY_FEED_TITLE}</title>`,
     `<link>${escapeXml(listingUrl)}</link>`,
