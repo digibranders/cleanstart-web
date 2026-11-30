@@ -4,7 +4,7 @@ import { effectivePublishedAt } from "./published-date";
 import { lexicalToPlainText } from "./renderLexical";
 
 export const ADVISORY_FEED_PATH = "/advisories/feed.xml";
-/** Prefixed to the `cs:subject` of every item, for the email subject line. */
+/** Prefixed to every item `<title>`, which HubSpot uses as the email subject line. */
 export const ADVISORY_ITEM_TITLE_PREFIX = "\u{1F6A8} Security Alert: ";
 export const ADVISORY_FEED_NS = "https://www.cleanstart.com/ns/advisory";
 export const ADVISORY_FEED_TITLE = "CleanStart Security Advisories";
@@ -40,13 +40,13 @@ export function buildAdvisoryFeed(advisories: AdvisoryFeedRow[], siteUrl: string
     const publishedAt = effectivePublishedAt(a);
     return [
       "<item>",
-      `<title>${escapeXml(a.title)}</title>`,
+      `<title>${escapeXml(`${ADVISORY_ITEM_TITLE_PREFIX}${a.title}`)}</title>`,
       `<link>${escapeXml(url)}</link>`,
       `<guid isPermaLink="true">${escapeXml(url)}</guid>`,
       publishedAt ? `<pubDate>${rfc822(publishedAt)}</pubDate>` : "",
       a.technology ? `<category>${escapeXml(a.technology.trim())}</category>` : "",
       `<description>${escapeXml(a.abstract?.trim() ?? "")}</description>`,
-      `<cs:subject>${escapeXml(`${ADVISORY_ITEM_TITLE_PREFIX}${a.title}`)}</cs:subject>`,
+      `<cs:title>${escapeXml(a.title)}</cs:title>`,
       `<cs:cvssScore>${a.cvssScore.toFixed(1)}</cs:cvssScore>`,
       `<cs:status>${escapeXml(advisoryStatusLabel(a.fixStatus))}</cs:status>`,
       `<cs:description>${escapeXml(firstParagraph(a.body))}</cs:description>`,
