@@ -32,7 +32,7 @@ describe("buildAdvisoryFeed", () => {
   it("is an RSS 2.0 channel that points at itself", () => {
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
     expect(xml).toContain(
-      '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:cs="https://www.cleanstart.com/ns/advisory">',
+      '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cs="https://www.cleanstart.com/ns/advisory">',
     );
     expect(xml).toContain(
       '<atom:link href="https://www.cleanstart.com/advisories/feed.xml" rel="self" type="application/rss+xml"/>',
@@ -56,14 +56,17 @@ describe("buildAdvisoryFeed", () => {
   });
 
   it("gives each field its own element, with the plain title kept in cs:title", () => {
-    expect(xml).toContain("<description>A crafted Brotli stream &lt;script&gt; &amp; friends.</description>");
+    expect(xml).toContain(
+      "<description><![CDATA[<p>A crafted Brotli stream &lt;script&gt; &amp; friends.</p><p>First paragraph &amp; detail.</p>]]></description>",
+    );
+    expect(xml).toContain("<dc:creator>CVSS 9.2 (Critical) \u00B7 Fixed</dc:creator>");
+    expect(xml).toContain("<author>CVSS 9.2 (Critical) \u00B7 Fixed</author>");
     expect(xml).toContain("<cs:title>Node.js Brotli decoder out-of-bounds write</cs:title>");
     expect(xml).not.toContain("cs:subject");
     expect(xml).toContain("<cs:cvssScore>9.2</cs:cvssScore>");
     expect(xml).toContain("<cs:status>Fixed</cs:status>");
     expect(xml).toContain("<cs:description>First paragraph &amp; detail.</cs:description>");
     expect(xml).not.toContain("Second paragraph");
-    expect(xml).not.toContain("CDATA");
   });
 
   it("stays valid with no advisories", () => {
