@@ -3,10 +3,13 @@ import Image from 'next/image';
 import { ChevronRight } from 'lucide-react';
 import { Container, Section } from '@/components/layout';
 import { Reveal } from '@/components/ui/Reveal';
-import { H2_STYLE } from './type';
+import { BODY_STYLE, H2_STYLE } from './type';
 
 /*
- * "How It Works": four stages on one straight rail, as in the brief's mock.
+ * "Your Path to PQC Readiness": four stages on one straight rail: Discover,
+ * Assess, Deploy, Maintain. Each stage is a disc with its 3D icon, the verb as
+ * the heading, the brief's short subtitle in the brand gradient and its one
+ * sentence below.
  *
  * One packet runs the rail left to right and each station lights as it
  * arrives (a 9s cycle: the packet takes 6s, so stations light at 0, 2, 4 and
@@ -14,36 +17,48 @@ import { H2_STYLE } from './type';
  * opacity; positions use container-query units, so the packet travels the
  * rail's own width at any viewport.
  *
- * The brief gives titles only, so the stations carry no body copy. The rail is
- * the only connection drawn: nothing implies a return path, which the brief
- * does not state. Below lg the stations stack as rows on a vertical rail with
- * no packet; each station still lights in turn.
+ * The rail is the only connection drawn. "Maintain" is ongoing, but the brief
+ * does not draw a loop back to "Discover", so none is drawn. Below lg the
+ * stations stack as rows on a vertical rail with no packet; each station still
+ * lights in turn.
+ *
+ * Copy is the brief's, verbatim.
  */
 
 interface Stage {
-  title: string;
+  verb: string;
+  subtitle: string;
+  body: string;
   image: string;
   alt: string;
 }
 
 const STAGES: readonly [Stage, Stage, Stage, Stage] = [
   {
-    title: 'Hardened Images',
-    image: '/images/compare/icon-fips.webp',
-    alt: '3D icon of a shield with a rosette',
-  },
-  {
-    title: 'Component Visibility',
+    verb: 'Discover',
+    subtitle: 'Cryptographic Dependencies',
+    body: 'Identify cryptographic algorithms, libraries and components across your container images with CBOMs.',
     image: '/images/telecom/journey/discover-lens.webp',
     alt: '3D icon of a magnifying glass',
   },
   {
-    title: 'Verified Builds',
-    image: '/images/compare/icon-signed-artifact.webp',
-    alt: '3D icon of a signed and sealed artifact',
+    verb: 'Assess',
+    subtitle: 'PQC Readiness',
+    body: 'Evaluate cryptographic exposure across container images and identify areas that need migration.',
+    image: '/images/compare/icon-stig.webp',
+    alt: '3D icon of a checklist clipboard with a shield',
   },
   {
-    title: 'Continuous Updates',
+    verb: 'Deploy',
+    subtitle: 'PQC-Ready Images',
+    body: 'Adopt hardened images with supported post-quantum capabilities and hybrid key exchange.',
+    image: '/images/compare/icon-signed-artifact.webp',
+    alt: '3D icon of a sealed image box',
+  },
+  {
+    verb: 'Maintain',
+    subtitle: 'Ongoing Readiness',
+    body: 'Keep images updated and reassess cryptographic capabilities as standards and requirements evolve.',
     image: '/images/telecom/journey/gear.webp',
     alt: '3D icon of a gear',
   },
@@ -52,9 +67,9 @@ const STAGES: readonly [Stage, Stage, Stage, Stage] = [
 const DASHES =
   'repeating-linear-gradient(90deg, rgba(124,79,240,0.55) 0 6px, rgba(124,79,240,0) 6px 12px)';
 
-export function PqcHowItWorks(): React.ReactElement {
+export function PqcReadinessPath(): React.ReactElement {
   return (
-    <Section data-section="PqcHowItWorks" className="overflow-hidden" style={{ background: '#EFEDF7' }}>
+    <Section data-section="PqcReadinessPath" className="overflow-hidden" style={{ background: '#EFEDF7' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         aria-hidden
@@ -75,7 +90,7 @@ export function PqcHowItWorks(): React.ReactElement {
       <Container className="relative">
         <Reveal header className="text-center">
           <h2 style={{ ...H2_STYLE, color: '#111111' }}>
-            How It <span className="cs-text-gradient-impact">Works</span>
+            Your Path to <span className="cs-text-gradient-impact">PQC Readiness</span>
           </h2>
         </Reveal>
 
@@ -134,8 +149,8 @@ export function PqcHowItWorks(): React.ReactElement {
             <ol className="relative m-0 grid list-none grid-cols-1 gap-8 p-0 lg:grid-cols-4 lg:gap-0">
               {STAGES.map((stage, i) => (
                 <li
-                  key={stage.title}
-                  className="flex items-center gap-5 lg:flex-col lg:gap-0 lg:text-center"
+                  key={stage.verb}
+                  className="flex items-start gap-5 lg:flex-col lg:items-center lg:gap-0 lg:text-center"
                 >
                   <div
                     className="cs-pqc-disc relative z-[1] flex shrink-0 items-center justify-center rounded-full"
@@ -163,20 +178,33 @@ export function PqcHowItWorks(): React.ReactElement {
                       />
                     </div>
                   </div>
-                  <h3
-                    className="lg:mt-7"
-                    style={{
-                      margin: 0,
-                      fontFamily: 'var(--font-display)',
-                      fontSize: 'var(--fs-h4)',
-                      fontWeight: 600,
-                      letterSpacing: '-0.03em',
-                      lineHeight: 1.25,
-                      color: '#111111',
-                    }}
-                  >
-                    {stage.title}
-                  </h3>
+                  <div className="min-w-0 lg:mt-7 lg:max-w-[272px]">
+                    <h3
+                      style={{
+                        margin: 0,
+                        fontFamily: 'var(--font-display)',
+                        fontSize: 'var(--fs-h3)',
+                        fontWeight: 600,
+                        letterSpacing: '-0.035em',
+                        lineHeight: 1.2,
+                        color: '#111111',
+                      }}
+                    >
+                      {stage.verb}
+                    </h3>
+                    <p
+                      className="cs-text-gradient-impact"
+                      style={{
+                        ...BODY_STYLE,
+                        marginTop: '6px',
+                        fontWeight: 600,
+                        display: 'inline-block',
+                      }}
+                    >
+                      {stage.subtitle}
+                    </p>
+                    <p style={{ ...BODY_STYLE, marginTop: '8px', color: 'rgba(17,17,17,0.68)' }}>{stage.body}</p>
+                  </div>
                 </li>
               ))}
             </ol>

@@ -14,7 +14,9 @@ import { PqcHeroArt } from './PqcHeroArt';
  * image on every screen, so it loads eagerly at high priority instead of waiting
  * on the default lazy-load.
  *
- * Headline, supporting line and button label are the brief's, verbatim.
+ * Headline, supporting line and both button labels are the brief's, verbatim.
+ * The brief names no destination for "Free PQC Assessment" and no assessment
+ * page exists, so it goes to the demo form tagged with its source.
  */
 export function PqcHero(): React.ReactElement {
   return (
@@ -85,25 +87,39 @@ export function PqcHero(): React.ReactElement {
                 color: 'rgba(255,255,255,0.8)',
               }}
             >
-              Build on hardened, verifiable software foundations for the next generation of
-              cryptography.
+              Know your cryptographic exposure. Build for what&rsquo;s next.
             </p>
           </HeroReveal>
 
           <HeroReveal y={30} delay={0.25} duration={0.8}>
-            <Link
-              href="/cleanstart-images"
-              className="cs-btn-blue"
-              style={
-                {
-                  '--cs-btn-h': '44px',
-                  '--cs-btn-px': '24px',
-                  '--cs-btn-fs': '16px',
-                } as React.CSSProperties
-              }
-            >
-              <span>Explore Clean Images</span>
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3 md:justify-start">
+              <Link
+                href="/book-a-demo?source=pqc-page&source_cta=free-assessment"
+                className="cs-btn-blue"
+                style={
+                  {
+                    '--cs-btn-h': '44px',
+                    '--cs-btn-px': '24px',
+                    '--cs-btn-fs': '16px',
+                  } as React.CSSProperties
+                }
+              >
+                <span>Free PQC Assessment</span>
+              </Link>
+              <Link
+                href="/cleanstart-images"
+                className="cs-btn-glass"
+                style={
+                  {
+                    '--cs-btn-h': '44px',
+                    '--cs-btn-px': '24px',
+                    '--cs-btn-fs': '16px',
+                  } as React.CSSProperties
+                }
+              >
+                Explore Clean Images
+              </Link>
+            </div>
           </HeroReveal>
         </div>
 

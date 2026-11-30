@@ -4,8 +4,8 @@ import { Footer } from '@/components/sections/Footer';
 import { FadeUp } from '@/components/ui/FadeUp';
 import { PqcHero } from '@/components/sections/pqc/PqcHero';
 import { PqcChallenge } from '@/components/sections/pqc/PqcChallenge';
-import { PqcHowItWorks } from '@/components/sections/pqc/PqcHowItWorks';
-import { PqcCapabilities } from '@/components/sections/pqc/PqcCapabilities';
+import { PqcReadinessPath } from '@/components/sections/pqc/PqcReadinessPath';
+import { PqcVerification } from '@/components/sections/pqc/PqcVerification';
 import { PqcIndustries } from '@/components/sections/pqc/PqcIndustries';
 import { PqcCTA } from '@/components/sections/pqc/PqcCTA';
 import { buildPageMetadata } from '@/lib/seo/canonical';
@@ -16,21 +16,23 @@ import { getPageGraph } from '@/lib/seo/compose-page';
 /*
  * /post-quantum-cryptography
  *
- * Landing page built from the client's "PQC LP" brief. DRAFT: noindex and
- * nofollow, absent from the sitemap and from the nav, and linked from nowhere,
- * until the copy and the claims in the capability cards are signed off. Title
- * and description are ours, pending SEO review. To launch: drop `noindex` and
- * `nofollow`, add the route to the sitemap's STATIC_ROUTES, link it from the
- * nav, and seed its pageRegistry row in prod.
+ * Landing page built from the client's "PQC LP" brief (second version: the
+ * capability cards are gone, replaced by the readiness path and the
+ * verification steps). DRAFT: noindex and nofollow and absent from the sitemap.
+ * It is linked from the Solutions menu, under Compliance, so reviewers can
+ * reach it; unlink it there if it must stay hidden when this branch ships.
+ * Title and description are ours, pending SEO review. To launch: drop `noindex`
+ * and `nofollow`, add the route to the sitemap's STATIC_ROUTES, and seed its
+ * pageRegistry row in prod.
  *
- * Band rhythm: dark hero, white, tinted, white, DARK, so only one dark run
+ * Band rhythm: dark hero, white, tinted, white (the staircase), DARK, so only one dark run
  * reaches the footer's CTA card (the same shape as the telecom page).
  */
 export const metadata = buildPageMetadata({
   title: 'Post-Quantum Cryptography Software Foundations | CleanStart',
   absoluteTitle: true,
   description:
-    'Build on hardened, verifiable software foundations for post-quantum cryptography: validated libraries, ML-KEM, ML-DSA and SLH-DSA support, SBOMs and CBOMs.',
+    'Know your cryptographic exposure and build for what is next: find algorithms with CBOMs, assess PQC readiness, deploy hardened images and verify what is negotiated.',
   path: '/post-quantum-cryptography',
   eyebrow: 'Solutions',
   noindex: true,
@@ -53,10 +55,10 @@ export default async function PostQuantumCryptographyPage(): Promise<React.React
           <PqcChallenge />
         </FadeUp>
         <FadeUp>
-          <PqcHowItWorks />
+          <PqcReadinessPath />
         </FadeUp>
         <FadeUp>
-          <PqcCapabilities />
+          <PqcVerification />
         </FadeUp>
         <FadeUp>
           <PqcIndustries />

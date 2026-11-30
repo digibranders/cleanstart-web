@@ -4,7 +4,7 @@ import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import type { LucideIcon } from 'lucide-react';
-import { Boxes, FileClock, Network, RefreshCw } from 'lucide-react';
+import { Atom, Boxes, Route, Unplug } from 'lucide-react';
 import { Container, Section } from '@/components/layout';
 import { Reveal } from '@/components/ui/Reveal';
 import { BODY_STYLE, H2_STYLE } from './type';
@@ -20,11 +20,13 @@ import { BODY_STYLE, H2_STYLE } from './type';
  * The left column sticks while the chain scrolls past: a dark card holding a
  * stack of glass slabs under the page's padlock cube, the dependency layers the
  * first problem names. The stack answers whichever problem is at the middle of
- * the viewport: it carries a signal down through its layers (dependencies),
- * the lower layers turn amber (legacy), the layers pull apart and are joined by
- * dashed links (migration), then each layer is refreshed in turn (adaptation).
- * No text is added; the state change is the only message. Slabs are the telecom
- * journey's existing renders, each floating on its own delay.
+ * the viewport. Dependencies: a signal runs down through every layer.
+ * Quantum threats: the lower layers turn amber and a hot signal falls on them.
+ * Implementation gaps: the layers pull apart and only the first link holds, the
+ * second is broken (capable, but not wired in). Complex migration: the link
+ * completes and each layer is refreshed in turn inside a slow ring. No text is
+ * added; the state change is the only message. Slabs are the telecom journey's
+ * existing renders, each floating on its own delay.
  *
  * Line icons in violet tiles, as in TelecomRisks: these are hazards, and
  * drawing them as the glossy 3D objects used for the solution would make them
@@ -43,22 +45,22 @@ const CHALLENGES: readonly [Challenge, Challenge, Challenge, Challenge] = [
   {
     Icon: Boxes,
     title: 'Cryptographic Dependencies',
-    body: 'Applications inherit cryptographic capabilities from underlying libraries and components.',
+    body: 'Applications inherit cryptographic algorithms from underlying libraries and components, often without teams knowing what\u2019s in use.',
   },
   {
-    Icon: FileClock,
-    title: 'Legacy Software',
-    body: 'Older libraries and runtimes may lack support for post-quantum algorithms.',
+    Icon: Atom,
+    title: 'Quantum Computing Threats',
+    body: 'Quantum computers could break widely used public-key algorithms, putting sensitive data encrypted today at future risk.',
   },
   {
-    Icon: Network,
-    title: 'Migration Complexity',
-    body: 'Identifying and updating cryptographic dependencies across environments is challenging.',
+    Icon: Unplug,
+    title: 'PQC Implementation Gaps',
+    body: 'PQC-capable libraries alone aren\u2019t enough. Applications must be configured to use post-quantum algorithms.',
   },
   {
-    Icon: RefreshCw,
-    title: 'Continuous Adaptation',
-    body: 'Cryptographic standards evolve. Your software foundations must keep pace.',
+    Icon: Route,
+    title: 'Complex Migration Paths',
+    body: 'Cryptography spans applications, libraries and infrastructure, making coordinated migration across software environments difficult.',
   },
 ];
 
@@ -101,7 +103,8 @@ function DependencyStack(): React.ReactElement {
       ))}
 
       <svg className="cs-pqc-ch-links" viewBox="0 0 100 105" preserveAspectRatio="xMidYMid meet" fill="none">
-        <path d="M44 61 L56 76 L44 90" />
+        <path className="cs-pqc-ch-link-a" d="M44 61 L56 76" />
+        <path className="cs-pqc-ch-link-b" d="M56 76 L44 90" />
         <circle cx="44" cy="61" r="1.6" />
         <circle cx="56" cy="76" r="1.6" />
         <circle cx="44" cy="90" r="1.6" />
@@ -233,7 +236,7 @@ export function PqcChallenge(): React.ReactElement {
                     >
                       {title}
                     </h3>
-                    <p style={{ ...BODY_STYLE, marginTop: '10px', maxWidth: '44ch', color: 'rgba(17,17,17,0.68)' }}>
+                    <p style={{ ...BODY_STYLE, marginTop: '10px', maxWidth: '48ch', color: 'rgba(17,17,17,0.68)' }}>
                       {body}
                     </p>
                   </div>

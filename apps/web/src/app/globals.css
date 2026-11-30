@@ -7593,13 +7593,19 @@ body {
 }
 
 /* 0: a signal runs down through every layer. */
-.cs-pqc-ch-stage[data-step="0"] .cs-pqc-ch-packet,
-.cs-pqc-ch-stage[data-step="3"] .cs-pqc-ch-packet {
+.cs-pqc-ch-stage[data-step="0"] .cs-pqc-ch-packet {
   opacity: 1;
   animation: cs-pqc-ch-drop 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
-/* 1: the lower layers age; the signal stops at them. */
+/* 1: a threat falls on the layers; the lower ones turn amber. */
+.cs-pqc-ch-stage[data-step="1"] .cs-pqc-ch-packet {
+  opacity: 1;
+  background: radial-gradient(circle, #fff 0%, #f5a524 55%, #d9480f 100%);
+  box-shadow: 0 0 14px 4px rgba(245, 165, 36, 0.65);
+  animation: cs-pqc-ch-drop 1.7s cubic-bezier(0.55, 0, 0.9, 0.6) infinite;
+}
+
 .cs-pqc-ch-stage[data-step="1"] .cs-pqc-ch-slab {
   filter: sepia(1) saturate(2.4) hue-rotate(-14deg) brightness(0.82);
 }
@@ -7612,24 +7618,36 @@ body {
   opacity: 1;
 }
 
-/* 2: the layers pull apart and are joined by links. */
-.cs-pqc-ch-stage[data-step="2"] .cs-pqc-ch-slab {
+/* 2: the layers pull apart and only the first link holds; the second is broken. */
+.cs-pqc-ch-stage[data-step="2"] .cs-pqc-ch-slab,
+.cs-pqc-ch-stage[data-step="3"] .cs-pqc-ch-slab {
   transform: translateX(calc(var(--side) * 6cqw));
 }
 
-.cs-pqc-ch-stage[data-step="2"] .cs-pqc-ch-beam-a {
+.cs-pqc-ch-stage[data-step="2"] .cs-pqc-ch-beam-a,
+.cs-pqc-ch-stage[data-step="3"] .cs-pqc-ch-beam-a {
   opacity: 0;
 }
 
-.cs-pqc-ch-stage[data-step="2"] .cs-pqc-ch-links {
+.cs-pqc-ch-stage[data-step="2"] .cs-pqc-ch-links,
+.cs-pqc-ch-stage[data-step="3"] .cs-pqc-ch-links {
   opacity: 1;
 }
 
-.cs-pqc-ch-stage[data-step="2"] .cs-pqc-ch-links path {
+.cs-pqc-ch-link-b {
+  transition: opacity 0.6s ease;
+}
+
+.cs-pqc-ch-stage[data-step="2"] .cs-pqc-ch-link-b {
+  opacity: 0.18;
+}
+
+.cs-pqc-ch-stage[data-step="2"] .cs-pqc-ch-link-a,
+.cs-pqc-ch-stage[data-step="3"] .cs-pqc-ch-links path {
   animation: cs-pqc-ch-dash 1.2s linear infinite;
 }
 
-/* 3: each layer is refreshed in turn, inside a slow ring. */
+/* 3: the link completes and each layer is refreshed in turn, inside a slow ring. */
 .cs-pqc-ch-stage[data-step="3"] .cs-pqc-ch-slab {
   animation: cs-pqc-ch-refresh 3.6s ease-in-out calc(var(--i) * 0.5s) infinite;
 }
