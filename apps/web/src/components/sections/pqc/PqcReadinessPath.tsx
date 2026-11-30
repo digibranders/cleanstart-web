@@ -96,7 +96,7 @@ export function PqcReadinessPath(): React.ReactElement {
 
         <Reveal delay={0.12} y={24}>
           <div
-            className="relative mx-auto max-w-[1100px] [--disc:96px] lg:[--disc:clamp(112px,10.5vw,148px)]"
+            className="relative mx-auto max-w-[1240px] [--disc:96px] lg:[--disc:clamp(112px,10.5vw,148px)]"
             style={{ marginTop: 'clamp(44px, 5vw, 72px)' }}
           >
             {/* Desktop rail, behind the discs: track, flowing dashes, chevrons, packet. */}
@@ -146,7 +146,7 @@ export function PqcReadinessPath(): React.ReactElement {
               }}
             />
 
-            <ol className="relative m-0 grid list-none grid-cols-1 gap-8 p-0 lg:grid-cols-4 lg:gap-0">
+            <ol className="relative m-0 grid list-none grid-cols-1 gap-10 p-0 lg:grid-cols-4 lg:gap-0">
               {STAGES.map((stage, i) => (
                 <li
                   key={stage.verb}
@@ -178,7 +178,7 @@ export function PqcReadinessPath(): React.ReactElement {
                       />
                     </div>
                   </div>
-                  <div className="min-w-0 lg:mt-7 lg:max-w-[272px]">
+                  <div className="min-w-0 lg:mt-8 lg:max-w-[264px] lg:px-3 xl:px-0">
                     <h3
                       style={{
                         margin: 0,
