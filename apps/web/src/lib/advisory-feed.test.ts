@@ -39,8 +39,8 @@ describe("buildAdvisoryFeed", () => {
     );
   });
 
-  it("titles each item with the plain advisory name and links to the advisory", () => {
-    expect(xml).toContain("<title>Node.js Brotli decoder out-of-bounds write</title>");
+  it("headlines each item with the alert prefix and the advisory name, and links to the advisory", () => {
+    expect(xml).toContain("<title>\u{1F6A8} Security Alert: Node.js Brotli decoder out-of-bounds write</title>");
     expect(xml).toContain(
       "<link>https://www.cleanstart.com/advisories/cve-2026-111497-nodejs-brotli</link>",
     );
@@ -55,11 +55,10 @@ describe("buildAdvisoryFeed", () => {
     expect(xml).toContain("<lastBuildDate>Mon, 26 Oct 2026 00:00:00 GMT</lastBuildDate>");
   });
 
-  it("gives each field its own element, with the alert prefix only on the subject", () => {
+  it("gives each field its own element, with the plain title kept in cs:title", () => {
     expect(xml).toContain("<description>A crafted Brotli stream &lt;script&gt; &amp; friends.</description>");
-    expect(xml).toContain(
-      "<cs:subject>\u{1F6A8} Security Alert: Node.js Brotli decoder out-of-bounds write</cs:subject>",
-    );
+    expect(xml).toContain("<cs:title>Node.js Brotli decoder out-of-bounds write</cs:title>");
+    expect(xml).not.toContain("cs:subject");
     expect(xml).toContain("<cs:cvssScore>9.2</cs:cvssScore>");
     expect(xml).toContain("<cs:status>Fixed</cs:status>");
     expect(xml).toContain("<cs:description>First paragraph &amp; detail.</cs:description>");
