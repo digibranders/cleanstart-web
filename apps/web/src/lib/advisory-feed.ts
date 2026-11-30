@@ -1,5 +1,5 @@
 import type { AdvisoryFeedRow } from "./advisory";
-import { advisoryStatusLabel } from "./advisory-utils";
+import { advisoryStatusLabel, cvssRating } from "./advisory-utils";
 import { effectivePublishedAt } from "./published-date";
 import { lexicalToPlainText } from "./renderLexical";
 
@@ -38,6 +38,11 @@ export function buildAdvisoryFeed(advisories: AdvisoryFeedRow[], siteUrl: string
   const items = advisories.map((a) => {
     const url = `${listingUrl}/${a.slug}`;
     const publishedAt = effectivePublishedAt(a);
+    const severity = `CVSS ${a.cvssScore.toFixed(1)} (${cvssRating(a.cvssScore)}) \u00B7 ${advisoryStatusLabel(a.fixStatus)}`;
+    const paragraphs = [a.abstract?.trim(), firstParagraph(a.body)]
+      .filter(Boolean)
+      .map((text) => `<p>${escapeXml(text as string)}</p>`)
+      .join("");
     return [
       "<item>",
       `<title>${escapeXml(`${ADVISORY_ITEM_TITLE_PREFIX}${a.title}`)}</title>`,
@@ -45,7 +50,11 @@ export function buildAdvisoryFeed(advisories: AdvisoryFeedRow[], siteUrl: string
       `<guid isPermaLink="true">${escapeXml(url)}</guid>`,
       publishedAt ? `<pubDate>${rfc822(publishedAt)}</pubDate>` : "",
       a.technology ? `<category>${escapeXml(a.technology.trim())}</category>` : "",
-      `<description>${escapeXml(a.abstract?.trim() ?? "")}</description>`,
+      // HubSpot's RSS email reads only fixed tokens: Author carries CVSS and status,
+      // Summary carries the abstract then the first body paragraph.
+      `<dc:creator>${escapeXml(severity)}</dc:creator>`,
+      `<author>${escapeXml(severity)}</author>`,
+      `<description><![CDATA[${paragraphs}]]></description>`,
       `<cs:title>${escapeXml(a.title)}</cs:title>`,
       `<cs:cvssScore>${a.cvssScore.toFixed(1)}</cs:cvssScore>`,
       `<cs:status>${escapeXml(advisoryStatusLabel(a.fixStatus))}</cs:status>`,
@@ -59,7 +68,7 @@ export function buildAdvisoryFeed(advisories: AdvisoryFeedRow[], siteUrl: string
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    `<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:cs="${ADVISORY_FEED_NS}">`,
+    `<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cs="${ADVISORY_FEED_NS}">`,
     "<channel>",
     `<title>${ADVISORY_FEED_TITLE}</title>`,
     `<link>${escapeXml(listingUrl)}</link>`,
