@@ -51,8 +51,8 @@ export function CleanSightHero(): React.ReactElement {
                   textWrap: "balance",
                 }}
               >
-                Discover software assets, dependencies, and inherited risk across
-                modern environments.
+                Discover software assets, dependencies, compliance readiness and
+                inherited risk across environments.
               </p>
             </HeroReveal>
 

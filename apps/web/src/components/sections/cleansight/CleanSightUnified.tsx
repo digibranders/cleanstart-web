@@ -25,7 +25,7 @@ type LoopNode = {
 const NODES: readonly [LoopNode, LoopNode, LoopNode, LoopNode] = [
   {
     title: 'Continuous Discovery',
-    body: 'Discover software assets across modern environments.',
+    body: 'Discover software and cryptographic assets across modern environments.',
     angle: -90,
     from: '#1E6FE8',
     to: '#4B92F5',
@@ -33,7 +33,7 @@ const NODES: readonly [LoopNode, LoopNode, LoopNode, LoopNode] = [
   },
   {
     title: 'Verified Inventories',
-    body: 'Maintain verified inventories, SBOMs, and provenance.',
+    body: 'Maintain verified inventories, SBOMs, CBOMs, and provenance.',
     angle: 0,
     from: '#14A18E',
     to: '#1FC0A6',
@@ -48,8 +48,8 @@ const NODES: readonly [LoopNode, LoopNode, LoopNode, LoopNode] = [
     Icon: RefreshCw,
   },
   {
-    title: 'Inherited Risk Analysis',
-    body: 'Correlate inherited software risk across environments.',
+    title: 'Risk & Compliance Analysis',
+    body: 'Correlate inherited risk and assess compliance readiness across frameworks.',
     angle: 180,
     from: '#F43F5E',
     to: '#FB7185',
@@ -203,7 +203,8 @@ export function CleanSightUnified(): React.ReactElement {
                 }}
               >
                 Establish continuous software supply chain posture through
-                discovery, risk analysis, verified inventories, and remediation.
+                discovery, verified inventories, risk and compliance analysis,
+                and remediation.
               </p>
             </Reveal>
           </div>
