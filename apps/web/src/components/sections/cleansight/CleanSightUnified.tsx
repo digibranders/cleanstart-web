@@ -283,7 +283,7 @@ export function CleanSightUnified(): React.ReactElement {
                     <NodeBadge node={node} size={76} />
                     <div
                       className={labelClass}
-                      style={{ width: placement === 'below' ? 128 : 158 }}
+                      style={{ width: placement === 'below' ? 150 : 192 }}
                     >
                       <p
                         className="font-display font-semibold"
