@@ -1,6 +1,7 @@
 import { companyFromDomainHandler } from './company-from-domain';
 import { confirmationHandler } from './confirmation';
 import { eventAlertHandler } from './event-alert';
+import { eventSheetHandler } from './event-sheet';
 import { hubspotHandler } from './hubspot';
 import { notificationHandler } from './notification';
 import { registerSecondaryHandler } from './registry';
@@ -34,9 +35,10 @@ export const registerLeadHandlers = (): void => {
   registerSecondaryHandler(confirmationHandler);
   registerSecondaryHandler(notificationHandler);
   registerSecondaryHandler(eventAlertHandler);
+  registerSecondaryHandler(eventSheetHandler);
 };
 
-export { companyFromDomainHandler, confirmationHandler, eventAlertHandler, hubspotHandler, notificationHandler };
+export { companyFromDomainHandler, confirmationHandler, eventAlertHandler, eventSheetHandler, hubspotHandler, notificationHandler };
 export { hubspotGdprDeleteByEmail } from './hubspot';
 export {
   registerSecondaryHandler,
