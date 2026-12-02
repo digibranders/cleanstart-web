@@ -1,6 +1,6 @@
 'use client';
 
-import { Combobox, type ComboboxOption, Popover, Tooltip } from '@cleanstart/ui';
+import { Combobox, type ComboboxOption, ConfirmDialog, Popover, Tooltip } from '@cleanstart/ui';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { ReactElement } from 'react';
@@ -125,7 +125,14 @@ function EventPicker({
         </span>
         <span className="cs-event-regs__caret" aria-hidden="true" />
       </button>
-      <Popover open={open} onClose={close} anchorRef={anchorRef} matchAnchorWidth ariaLabel="Choose an event">
+      <Popover
+        open={open}
+        onClose={close}
+        anchorRef={anchorRef}
+        matchAnchorWidth
+        ariaLabel="Choose an event"
+        className="cs-event-regs__popover"
+      >
         <Combobox
           options={options}
           value={String(selected.id)}
@@ -237,6 +244,7 @@ export function EventRegistrationsClient(): ReactElement {
         credentials: 'include',
       });
       if (!res.ok) {
+        setConfirming(null);
         setError('Could not delete that registration.');
         return;
       }
@@ -273,6 +281,8 @@ export function EventRegistrationsClient(): ReactElement {
   };
 
   const emptyAll = data !== null && data.entries.length === 0;
+  const pending = data?.entries.find((entry) => entry.id === confirming) ?? null;
+  const pendingName = pending ? cell(pending.fields[data?.columns[0]?.name ?? '']) || 'This registration' : '';
 
   return (
     <div className="cs-event-regs">
@@ -464,30 +474,14 @@ export function EventRegistrationsClient(): ReactElement {
                           <td key={c.name}>{renderValue(c, entry.fields[c.name], index)}</td>
                         ))}
                         <td className="cs-event-regs__row-actions">
-                          {confirming === entry.id ? (
-                            <>
-                              <button
-                                type="button"
-                                className="cs-btn cs-btn--danger"
-                                disabled={busy}
-                                onClick={() => void remove(entry.id)}
-                              >
-                                Delete for good
-                              </button>
-                              <button type="button" className="cs-btn cs-btn--subtle" onClick={() => setConfirming(null)}>
-                                Keep
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              className="cs-event-regs__delete"
-                              aria-label={`Delete registration from ${cell(entry.fields[columns[0]?.name ?? ''])}`}
-                              onClick={() => setConfirming(entry.id)}
-                            >
-                              Delete
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            className="cs-event-regs__delete"
+                            aria-label={`Delete registration from ${cell(entry.fields[columns[0]?.name ?? ''])}`}
+                            onClick={() => setConfirming(entry.id)}
+                          >
+                            Delete
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -514,6 +508,27 @@ export function EventRegistrationsClient(): ReactElement {
           </section>
         </>
       ) : null}
+
+      <ConfirmDialog
+        open={pending !== null}
+        onClose={() => {
+          if (!busy) setConfirming(null);
+        }}
+        onConfirm={() => (pending ? remove(pending.id) : undefined)}
+        title="Delete this registration?"
+        tone="danger"
+        confirmLabel="Delete registration"
+        cancelLabel="Keep it"
+        busy={busy}
+        description={
+          pending ? (
+            <>
+              <strong>{pendingName}</strong> will be removed from the database for good. The event count and the CSV
+              export will drop by one. This cannot be undone.
+            </>
+          ) : null
+        }
+      />
     </div>
   );
 }

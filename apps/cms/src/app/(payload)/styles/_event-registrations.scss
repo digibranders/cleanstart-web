@@ -594,3 +594,34 @@
     animation: none;
   }
 }
+
+// The event picker's popover renders outside .cs-event-regs, so it is styled
+// here. Rows are reset (no native button border or fill) and take theme tokens.
+.cs-popover.cs-event-regs__popover {
+  .cs-combobox__list {
+    padding: 6px;
+  }
+
+  .cs-combobox__option {
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--theme-text);
+    font: inherit;
+    box-shadow: none;
+    transition: background-color var(--cs-motion-hover, 150ms ease);
+
+    &.is-active {
+      background: var(--theme-elevation-100);
+    }
+
+    &.is-selected {
+      background: var(--cs-tint-brand-soft, var(--theme-elevation-100));
+      box-shadow: inset 2px 0 0 var(--cs-cyan-500, currentColor);
+    }
+
+    &.is-selected.is-active {
+      background: var(--cs-tint-brand-medium, var(--theme-elevation-150));
+    }
+  }
+}

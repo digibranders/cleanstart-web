@@ -4,6 +4,7 @@ import { useEffect, type ReactElement } from 'react';
 
 const TARGET_HREF = '/admin/event-registrations';
 const ANCHOR_HREF = '/admin/collections/eventPages';
+const ANCHOR_LABEL = 'Event Registrations';
 const LINK_ID = 'cs-nav-event-registrations';
 const TICK_MS = 1_000;
 
@@ -17,9 +18,14 @@ const TICK_MS = 1_000;
 export const EventRegistrationsNavLink = (): ReactElement | null => {
   useEffect(() => {
     const place = (): void => {
-      const anchor = document.querySelector<HTMLElement>(
-        `.nav__link[href^="${ANCHOR_HREF}"], a.nav__link[href^="${ANCHOR_HREF}"]`,
-      );
+      // On its own collection page the active link renders as a div with no
+      // href, so fall back to matching the label text.
+      const anchor =
+        document.querySelector<HTMLElement>(`a.nav__link[href^="${ANCHOR_HREF}"]`) ??
+        Array.from(document.querySelectorAll<HTMLElement>('.nav__link')).find(
+          (el) => el.querySelector('.nav__link-label')?.textContent?.trim() === ANCHOR_LABEL,
+        ) ??
+        null;
       const existing = document.getElementById(LINK_ID);
       if (!anchor) {
         existing?.remove();
