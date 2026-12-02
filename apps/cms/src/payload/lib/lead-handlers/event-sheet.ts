@@ -16,7 +16,10 @@ export const eventSheetHandler: LeadHandler = {
     if (!spreadsheetId) return { handler: NAME, status: 'skipped', reason: 'no-sheet-configured' };
 
     try {
-      await appendRegistrations(spreadsheetId, source.slice('event:'.length), ctx.formFieldDefs ?? [], [
+      const slug = source.slice('event:'.length);
+      const found = await ctx.payload.find({ collection: 'eventPages', where: { slug: { equals: slug } }, limit: 1, depth: 0, overrideAccess: true });
+      const title = String(found.docs[0]?.title ?? slug);
+      await appendRegistrations(spreadsheetId, { slug, title }, ctx.formFieldDefs ?? [], [
         { leadId: ctx.leadId, createdAt: new Date(), fields: submission.fields },
       ]);
       return { handler: NAME, status: 'synced' };

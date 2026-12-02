@@ -11,7 +11,7 @@ vi.mock('../event-pages/sheet', () => ({
 const sub = (source: string | undefined): LeadSubmission =>
   ({ formId: 1, formSchemaVersion: 1, fields: {}, source }) as LeadSubmission;
 const ctx = (over: Partial<LeadHandlerContext> = {}): LeadHandlerContext =>
-  ({ leadId: 5, duplicateOfLeadId: undefined, formFieldDefs: [], ...over }) as LeadHandlerContext;
+  ({ payload: { find: async () => ({ docs: [{ title: 'Dinner' }] }) }, leadId: 5, duplicateOfLeadId: undefined, formFieldDefs: [], ...over }) as LeadHandlerContext;
 
 describe('eventSheetHandler', () => {
   it('skips non-event leads', async () => {

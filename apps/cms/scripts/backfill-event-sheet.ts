@@ -8,7 +8,7 @@
  */
 import { getPayload } from 'payload';
 
-import { appendRegistrations, eventSheetId } from '../src/payload/lib/event-pages/sheet.ts';
+import { appendRegistrations, eventSheetId, syncOverview } from '../src/payload/lib/event-pages/sheet.ts';
 import payloadConfig from '../src/payload.config.ts';
 
 const spreadsheetId = eventSheetId();
@@ -32,10 +32,14 @@ for (const event of events.docs) {
   const defs = typeof form === 'object' && form ? (form.fields ?? []) : [];
   const written = await appendRegistrations(
     spreadsheetId,
-    slug,
+    { slug, title: String(event.title ?? slug) },
     defs,
     leads.docs.map((l) => ({ leadId: l.id, createdAt: new Date(l.createdAt), fields: (l.fields ?? {}) as Record<string, unknown> })),
   );
   console.log(`${slug}: ${written} of ${leads.docs.length} written`);
 }
+await syncOverview(
+  spreadsheetId,
+  events.docs.map((e) => ({ slug: String(e.slug), title: String(e.title ?? e.slug) })),
+);
 process.exit(0);
