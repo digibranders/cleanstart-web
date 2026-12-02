@@ -196,7 +196,7 @@ export function EventRegistrationsClient(): ReactElement {
                   >
                     <span className="cs-event-regs__event-title">{event.title}</span>
                     <span className="cs-event-regs__event-meta">
-                      {event.total} registered{event.status === 'published' ? '' : ' (draft)'}
+                      /{event.slug} · {event.total} registered{event.status === 'published' ? '' : ' (draft)'}
                     </span>
                   </button>
                 </li>
