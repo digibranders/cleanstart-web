@@ -8,8 +8,9 @@
  * Pick up and drop are required only when `cab_required` is "yes", through the
  * field-level `conditions` group (which the lead validator honours).
  *
- * No `hubspotFormGuid` and no CRM handlers: the form has no email, which the
- * HubSpot relay needs. Leads are stored in the CMS database only.
+ * No `hubspotFormGuid` and no CRM handlers: leads are stored in the CMS database
+ * only. The Email ID field is for the organisers and the sheet; adding a GUID
+ * later would start the HubSpot relay.
  *
  * Alert recipients: set EVENT_NOTIFY_EMAILS (comma separated) and the default
  * form's "Notify recipients" list is filled with them when it is empty. Those
@@ -69,10 +70,11 @@ const ensureForm = async (payload: Awaited<ReturnType<typeof getPayload>>): Prom
       name: 'Event Registration',
       slug: SLUG,
       description:
-        'Default registration form for events on events.cleanstart.com. No email field, so no HubSpot relay.',
+        'Default registration form for events on events.cleanstart.com. No HubSpot form GUID, so no HubSpot relay.',
       submitLabel: 'Register',
       fields: [
         { name: 'full_name', type: 'text', label: 'Full Name', required: true },
+        { name: 'email', type: 'email', label: 'Email ID', required: true },
         { name: 'designation', type: 'text', label: 'Designation', required: true },
         { name: 'company', type: 'text', label: 'Company Name', required: true },
         { name: 'phone', type: 'tel', label: 'Phone Number', required: true },
