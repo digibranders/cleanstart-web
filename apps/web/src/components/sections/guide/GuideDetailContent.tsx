@@ -193,6 +193,7 @@ function TableOfContents({ toc }: { toc?: TocEntry[] | null | undefined }): Reac
 
   // Keep the highlighted entry inside the TOC's own scroll box as the reader
   // moves down the article. Adjusts the box only, never the page scroll.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: activeId is the trigger; the effect reads the active entry from the DOM
   useEffect(() => {
     const nav = navRef.current;
     const box = nav?.parentElement;
