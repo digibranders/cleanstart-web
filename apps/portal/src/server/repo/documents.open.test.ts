@@ -26,7 +26,7 @@ describe('getDocumentForOpen', () => {
     const { viewer } = await partnerFixture('channel');
     const doc = await makeDocument(db, { originalName: 'sheet.pdf', mime: 'application/pdf' });
     const target = await withViewer(viewer, (tx) => getDocumentForOpen(tx, viewer, doc.id));
-    expect(target).toEqual({ fileKey: doc.fileKey, originalName: 'sheet.pdf', mime: 'application/pdf' });
+    expect(target).toEqual({ fileKey: doc.fileKey, originalName: 'sheet.pdf', mime: 'application/pdf', posterKey: null, captionsKey: null });
   });
 
   it('answers NotFoundError (404, never 403) outside the category audience', async () => {

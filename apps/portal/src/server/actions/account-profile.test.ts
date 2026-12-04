@@ -61,12 +61,12 @@ describe('updateProfileAction', () => {
 });
 
 describe('setNotificationPrefsAction', () => {
-  it('stores the five switches', async () => {
+  it('stores every switch', async () => {
     const viewer = await asPartner(db, {});
     harness.viewer = viewer;
-    const next = { decision: false, stage: true, expiry: false, docs: true, team: true };
+    const next = { decision: false, stage: true, expiry: false, docs: true, team: true, messages: false };
     expect(await setNotificationPrefsAction(next)).toEqual({ ok: true, data: next });
-    expect(await db.select().from(notificationPrefs).where(eq(notificationPrefs.userId, viewer.id))).toHaveLength(5);
+    expect(await db.select().from(notificationPrefs).where(eq(notificationPrefs.userId, viewer.id))).toHaveLength(Object.keys(next).length);
   });
 
   it('rejects a missing switch', async () => {
