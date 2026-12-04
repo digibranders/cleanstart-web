@@ -9,8 +9,9 @@ import { BODY_STYLE, H2_STYLE } from './type';
  * "From Capability to Verification": five checks, each stronger evidence than
  * the one before, drawn as a verification report. One dark panel holds the five
  * checks as rows (numeral, name, sentence, a tick); beside them sits the 3D
- * shield with a rosette, the thing the checks lead to: validation against NIST
- * records. Below lg the shield drops under the rows.
+ * shield with a rosette, the thing the checks lead to: evidence tied to one
+ * image digest. Below lg the shield drops under the rows. The band behind the
+ * panel is the tinted one, so it alternates with the white Foundations band above.
  *
  * Each row brightens as it scrolls into view and its tick lands just after, so
  * the report appears to be checked off as the visitor reads it. That is CSS
@@ -31,33 +32,33 @@ const STEPS: readonly [Step, Step, Step, Step, Step] = [
   {
     n: '01',
     title: 'Installed',
-    body: 'Verify that the image contains a cryptographic library with the required PQC capabilities.',
+    body: 'Verify that the image contains cryptographic libraries with the required PQC capabilities.',
   },
   {
     n: '02',
     title: 'Linked',
-    body: 'Confirm that the application or service is linked to the identified cryptographic library.',
+    body: 'Assess whether applications or services are linked to the identified cryptographic implementation.',
   },
   {
     n: '03',
     title: 'Configured',
-    body: 'Check whether supported services are configured to use post-quantum or hybrid mechanisms.',
+    body: 'Assess whether supported services are configured to use post-quantum or hybrid mechanisms.',
   },
   {
     n: '04',
-    title: 'Negotiated',
-    body: 'Test the running service to verify which key exchange mechanism is actually negotiated.',
+    title: 'Enabled',
+    body: 'Determine whether supported PQC capabilities are enabled for use.',
   },
   {
     n: '05',
-    title: 'Validated',
-    body: 'Cross-reference the cryptographic implementation and module against applicable NIST validation records.',
+    title: 'Traceable',
+    body: 'Associate cryptographic assessment evidence with the specific image digest.',
   },
 ];
 
 export function PqcVerification(): React.ReactElement {
   return (
-    <Section data-section="PqcVerification" className="overflow-hidden bg-white">
+    <Section data-section="PqcVerification" className="overflow-hidden" style={{ background: '#EFEDF7' }}>
       <Container className="relative">
         <Reveal header className="text-center">
           <h2 style={{ ...H2_STYLE, color: '#111111' }}>

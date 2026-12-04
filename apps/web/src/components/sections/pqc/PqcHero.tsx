@@ -87,7 +87,7 @@ export function PqcHero(): React.ReactElement {
                 color: 'rgba(255,255,255,0.8)',
               }}
             >
-              Know your cryptographic exposure. Build for what&rsquo;s next.
+              Know where your cryptography stands. Build for what&rsquo;s next.
             </p>
           </HeroReveal>
 

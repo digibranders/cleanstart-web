@@ -5,6 +5,7 @@ import { FadeUp } from '@/components/ui/FadeUp';
 import { PqcHero } from '@/components/sections/pqc/PqcHero';
 import { PqcChallenge } from '@/components/sections/pqc/PqcChallenge';
 import { PqcReadinessPath } from '@/components/sections/pqc/PqcReadinessPath';
+import { PqcFoundations } from '@/components/sections/pqc/PqcFoundations';
 import { PqcVerification } from '@/components/sections/pqc/PqcVerification';
 import { PqcIndustries } from '@/components/sections/pqc/PqcIndustries';
 import { PqcCTA } from '@/components/sections/pqc/PqcCTA';
@@ -16,9 +17,9 @@ import { getPageGraph } from '@/lib/seo/compose-page';
 /*
  * /post-quantum-cryptography
  *
- * Landing page built from the client's "PQC LP" brief (second version: the
- * capability cards are gone, replaced by the readiness path and the
- * verification steps). DRAFT: noindex and nofollow and absent from the sitemap.
+ * Landing page built from the client's "PQC LP" brief (third version: the
+ * readiness path, the five software foundations and the verification steps).
+ * DRAFT: noindex and nofollow and absent from the sitemap.
  * It is linked from the Solutions menu, under Compliance, so reviewers can
  * reach it; unlink it there if it must stay hidden when this branch ships.
  * Title and description are ours (description is under 160 characters). To
@@ -26,8 +27,9 @@ import { getPageGraph } from '@/lib/seo/compose-page';
  * STATIC_ROUTES, move it from INTENTIONALLY_UNREGISTERED to PAGE_REGISTRY_SEED
  * and seed its pageRegistry row in prod.
  *
- * Band rhythm: dark hero, white, tinted, white (the report panel), DARK, so only one dark run
- * reaches the footer's CTA card (the same shape as the telecom page).
+ * Band rhythm: dark hero, white, tinted, white (the five foundations), tinted (the
+ * report panel), DARK, so only one dark run reaches the footer's CTA card (the same
+ * shape as the telecom page).
  */
 export const metadata = buildPageMetadata({
   title: 'Post-Quantum Cryptography Software Foundations | CleanStart',
@@ -57,6 +59,9 @@ export default async function PostQuantumCryptographyPage(): Promise<React.React
         </FadeUp>
         <FadeUp>
           <PqcReadinessPath />
+        </FadeUp>
+        <FadeUp>
+          <PqcFoundations />
         </FadeUp>
         <FadeUp>
           <PqcVerification />
