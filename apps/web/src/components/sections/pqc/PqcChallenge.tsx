@@ -45,22 +45,22 @@ const CHALLENGES: readonly [Challenge, Challenge, Challenge, Challenge] = [
   {
     Icon: Boxes,
     title: 'Cryptographic Dependencies',
-    body: 'Applications inherit cryptographic algorithms from underlying libraries and components, often without teams knowing what\u2019s in use.',
+    body: 'Applications inherit cryptographic algorithms from underlying libraries and components, often without teams knowing exactly what\u2019s in use.',
   },
   {
     Icon: Atom,
     title: 'Quantum Computing Threats',
-    body: 'Quantum computers could break widely used public-key algorithms, putting sensitive data encrypted today at future risk.',
+    body: 'Future quantum capabilities could undermine widely used public-key cryptography, putting sensitive data at risk.',
   },
   {
     Icon: Unplug,
     title: 'PQC Implementation Gaps',
-    body: 'PQC-capable libraries alone aren\u2019t enough. Applications must be configured to use post-quantum algorithms.',
+    body: 'Having PQC-capable libraries is not enough. Applications and services must be configured to use supported post-quantum mechanisms.',
   },
   {
     Icon: Route,
     title: 'Complex Migration Paths',
-    body: 'Cryptography spans applications, libraries and infrastructure, making coordinated migration across software environments difficult.',
+    body: 'Cryptographic changes span applications, libraries and infrastructure, making compatibility testing and coordinated migration essential.',
   },
 ];
 
