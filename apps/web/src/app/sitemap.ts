@@ -137,6 +137,7 @@ const STATIC_ROUTES: ReadonlyArray<{ path: string }> = [
   { path: '/news' },
   { path: '/partners' },
   { path: '/podcast' },
+  { path: '/post-quantum-cryptography' },
   { path: '/pricing' },
   // `/privacy-policy` is emitted from the legalDocuments block below (via
   // `legalHref`), which carries a real CMS lastmod. Listing it here too would
@@ -169,6 +170,22 @@ function entry(path: string, lastModified?: string): MetadataRoute.Sitemap[numbe
   };
 }
 
+/**
+ * Paths with a CMS `redirects` row. The proxy serves a 301 for these before the
+ * page renders, so a still-published doc at that path (e.g. a knowledge-hub
+ * article retired into a guide) must not be listed: a redirecting URL in the
+ * sitemap is a "non-indexable URL in sitemap" error. A failed read fails the
+ * sitemap, as `fetchDocs` does. The Redirects collection purges no tag, so a new
+ * row drops its path from here within the hour.
+ */
+async function redirectedPaths(): Promise<Set<string>> {
+  const data = await fetchCMS<CmsList<{ from: string }>>(
+    '/api/redirects?depth=0&limit=1000&select[from]=true',
+    { revalidateSeconds: 3600, tags: ['sitemap:redirects'] },
+  );
+  return new Set((data.docs ?? []).map((r) => r.from));
+}
+
 /** Empty until the page is public; a YouTube or CMS outage leaves the rest of the sitemap intact. */
 async function publicVideos(): Promise<Video[]> {
   if (!VIDEOS_PAGE_PUBLIC) return [];
@@ -195,6 +212,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     knowledgeBase,
     advisories,
     videos,
+    redirected,
   ] = await Promise.all([
       fetchDocs('blogs', BLOG_FILTER),
       fetchDocs('case-studies', BLOG_FILTER),
@@ -208,9 +226,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       fetchDocs('knowledgeBase', BLOG_FILTER),
       fetchDocs('advisories', BLOG_FILTER),
       publicVideos(),
+      redirectedPaths(),
     ]);
 
-  return [
+  const entries: MetadataRoute.Sitemap = [
     ...STATIC_ROUTES.map((r) => entry(r.path)),
     // `getVideos` is newest first, so the first video dates the listing.
     ...(videos.length > 0 ? [entry('/videos', videos[0]?.publishedAt)] : []),
@@ -231,4 +250,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // sitemap alongside its own destination.
     ...legal.map((d) => entry(legalHref(d.slug), effectiveModifiedAt(d))),
   ];
+  return entries.filter((e) => !redirected.has(e.url.slice(SITE_URL.length)));
 }

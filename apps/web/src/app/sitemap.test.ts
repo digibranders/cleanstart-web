@@ -46,6 +46,22 @@ describe("sitemap", () => {
     expect(urls).not.toContain("https://www.cleanstart.com/blogs/hidden");
   });
 
+  it("drops a published doc whose path has a CMS redirect", async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      const collection = collectionOf(url);
+      if (collection === "redirects") return ok([{ from: "/knowledge-hub/retired" }]);
+      if (collection === "knowledgeBase")
+        return ok([
+          { slug: "retired", publishedAt: "2025-02-20T00:00:00.000Z" },
+          { slug: "live", publishedAt: "2025-02-20T00:00:00.000Z" },
+        ]);
+      return ok([]);
+    });
+    const urls = (await (await load())()).map((e) => e.url);
+    expect(urls).toContain("https://www.cleanstart.com/knowledge-hub/live");
+    expect(urls).not.toContain("https://www.cleanstart.com/knowledge-hub/retired");
+  });
+
   it("lists /videos and every video page only once the page is public, without reading the videos collection", async () => {
     fetchMock.mockImplementation(async () => ok([]));
     const urls = (await (await load())()).map((e) => e.url);
