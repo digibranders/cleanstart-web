@@ -1,0 +1,172 @@
+import { notFound } from "next/navigation";
+import { CareerDetailHero } from "@/components/sections/careers/CareerDetailHero";
+import { CareerDetailContent } from "@/components/sections/careers/CareerDetailContent";
+import { JobApplyForm } from "@/components/sections/careers/JobApplyForm";
+import type { LexicalRoot } from "@/lib/blog";
+import {
+  experienceDisplay,
+  jobDepartment,
+  getJobBySlug,
+  getJobBySlugDraft,
+  jobValidThrough,
+  locationDisplay,
+  resolvedLocations,
+  type JobEmploymentType,
+} from "@/lib/jobs";
+import { CAREERS_LISTING_PATH } from "@/lib/jobs-utils";
+import { breadcrumbSchema, jobPostingSchema } from "@/lib/seo/jsonld";
+import { JsonLdGraph } from "@/components/JsonLdGraph";
+import { buildPageGraph, seoOverride } from "@/lib/seo/compose-page";
+
+const SCHEMA_EMPLOYMENT_TYPE: Record<JobEmploymentType, string> = {
+  "full-time": "FULL_TIME",
+  "part-time": "PART_TIME",
+  contract: "CONTRACTOR",
+  internship: "INTERN",
+};
+
+/**
+ * Job posting body (hero, content, apply form, JSON-LD) without page chrome.
+ * Shared by apps/careers (live route) and the www draft preview route.
+ */
+export async function JobDetail({
+  slug,
+  draft = false,
+}: {
+  slug: string;
+  draft?: boolean | undefined;
+}): Promise<React.ReactElement> {
+  const job = draft
+    ? await getJobBySlugDraft(slug)
+    : await getJobBySlug(slug);
+  if (!job) notFound();
+
+  // Older CMS bodies prefix the content with a single-line italic department
+  // label (e.g. "Marketing", "Sales") as the first paragraph. Lift that line
+  // into the hero meta and strip it from the body so it doesn't render twice.
+  const { departmentFromBody, bodyWithoutDeptLine } = extractLeadingDepartment(
+    job.body ?? null,
+  );
+
+  const departmentLabel = jobDepartment(job)?.name ?? departmentFromBody ?? null;
+  const experienceLabel = experienceDisplay(job);
+
+  const meta = [
+    { label: "Location", value: locationDisplay(job) },
+    ...(departmentLabel
+      ? [{ label: "Department", value: departmentLabel }]
+      : []),
+    ...(experienceLabel
+      ? [{ label: "Experience", value: experienceLabel }]
+      : []),
+  ];
+
+  // JobPosting requires a description. Build it from the body paragraphs,
+  // falling back to a one-line summary when the body is empty.
+  const jobDescription =
+    (bodyWithoutDeptLine?.root?.children ?? [])
+      .map((node) => collectText(node as unknown as LexicalTextLike).trim())
+      .filter(Boolean)
+      .join("\n\n") ||
+    `Apply for the ${job.title} role at CleanStart${
+      departmentLabel ? ` in ${departmentLabel}` : ""
+    } (${locationDisplay(job)}).`;
+
+  return (
+    <>
+      <JsonLdGraph
+        id={`career-jsonld-${job.slug}`}
+        graph={buildPageGraph({
+          nodes: [
+            breadcrumbSchema([
+              { name: "Careers", path: CAREERS_LISTING_PATH },
+              { name: job.title },
+            ]),
+            // Omit JobPosting on closed roles , Google penalises expired postings
+            // that linger in the index, and closed roles are already noindex.
+            ...(job.hiringStatus !== "closed"
+              ? [
+                  jobPostingSchema({
+                    title: job.title,
+                    description: jobDescription,
+                    path: `/job/${job.slug}`,
+                    datePosted: job.publishedAt ?? job.updatedAt ?? undefined,
+                    validThrough: jobValidThrough(job),
+                    employmentType: job.employmentType
+                      ? SCHEMA_EMPLOYMENT_TYPE[job.employmentType]
+                      : undefined,
+                    locations: resolvedLocations(job).map((l) => ({
+                      name: l.name,
+                      isoCountry: l.isoCountry,
+                      type: l.type,
+                    })),
+                    remote: job.remote ?? undefined,
+                    baseSalary: job.salaryRange ?? undefined,
+                    identifier: job.slug,
+                  }),
+                ]
+              : []),
+          ],
+          override: seoOverride(job.seo),
+        })}
+      />
+      <CareerDetailHero title={job.title} meta={meta} />
+      <CareerDetailContent
+        body={bodyWithoutDeptLine}
+        descriptionPdf={job.descriptionPdf}
+        jobTitle={job.title}
+      />
+      {/* CMS-native, open roles accept applications on-site. ATS roles keep
+          their existing external-link behaviour (no form rendered). */}
+      {job.source === "cms" && job.hiringStatus === "open" ? (
+        <JobApplyForm jobSlug={job.slug} jobTitle={job.title} />
+      ) : null}
+    </>
+  );
+}
+
+interface LexicalTextLike {
+  type: string;
+  text?: string;
+  children?: LexicalTextLike[];
+}
+
+function collectText(node: LexicalTextLike): string {
+  if (typeof node.text === "string") return node.text;
+  if (!Array.isArray(node.children)) return "";
+  return node.children.map(collectText).join("");
+}
+
+/**
+ * Lifts the leading "department" line from a job's lexical body into the hero
+ * meta row. The CMS body for legacy jobs starts with a single short paragraph
+ * (one-to-three words) naming the department , we strip it so it doesn't
+ * appear above the Overview heading.
+ */
+function extractLeadingDepartment(
+  body: LexicalRoot | null,
+): {
+  departmentFromBody: string | null;
+  bodyWithoutDeptLine: LexicalRoot | null;
+} {
+  if (!body?.root?.children?.length) {
+    return { departmentFromBody: null, bodyWithoutDeptLine: body };
+  }
+  const [first, ...rest] = body.root.children;
+  if (!first || (first as { type?: string }).type !== "paragraph") {
+    return { departmentFromBody: null, bodyWithoutDeptLine: body };
+  }
+  const text = collectText(first as unknown as LexicalTextLike).trim();
+  // Heuristic: short single-line label (≤32 chars, no punctuation other than
+  // hyphen/ampersand/space). Long paragraphs are body copy and must stay.
+  if (!text || text.length > 32 || /[.!?,:;]/.test(text)) {
+    return { departmentFromBody: null, bodyWithoutDeptLine: body };
+  }
+  return {
+    departmentFromBody: text,
+    bodyWithoutDeptLine: {
+      ...body,
+      root: { ...body.root, children: rest },
+    },
+  };
+}

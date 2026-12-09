@@ -121,4 +121,42 @@ describe('indexNowPublishAfterChangeHook', () => {
     } as unknown as Parameters<ReturnType<typeof indexNowPublishAfterChangeHook>>[0]);
     expect(submitSpy.mock.calls[0]?.[0].baseUrl).toBe('https://cleanstart.com');
   });
+
+  describe('jobs host', () => {
+    const publishJob = async (): Promise<void> => {
+      process.env.INDEXNOW_KEY = 'k';
+      submitSpy.mockResolvedValueOnce({ kind: 'submitted' } as never);
+      await indexNowPublishAfterChangeHook('jobs')({
+        doc: { id: 1, slug: 'sre', _status: 'published' },
+        previousDoc: { _status: 'draft' },
+        req: makeReq(),
+      } as unknown as Parameters<ReturnType<typeof indexNowPublishAfterChangeHook>>[0]);
+    };
+
+    it('submits on the www host while CAREERS_SITE_URL is unset', async () => {
+      vi.stubEnv('CAREERS_SITE_URL', '');
+      await publishJob();
+      expect(submitSpy.mock.calls[0]?.[0].baseUrl).toBe('https://cleanstart.com');
+      expect(submitSpy.mock.calls[0]?.[0].urls[0]).toMatch(/^https:\/\/cleanstart\.com\//);
+    });
+
+    it('submits on the careers host when CAREERS_SITE_URL is set', async () => {
+      vi.stubEnv('CAREERS_SITE_URL', 'https://careers.cleanstart.com/');
+      await publishJob();
+      expect(submitSpy.mock.calls[0]?.[0].baseUrl).toBe('https://careers.cleanstart.com');
+      expect(submitSpy.mock.calls[0]?.[0].urls[0]).toMatch(/^https:\/\/careers\.cleanstart\.com\//);
+    });
+
+    it('keeps non-job collections on www when CAREERS_SITE_URL is set', async () => {
+      vi.stubEnv('CAREERS_SITE_URL', 'https://careers.cleanstart.com');
+      process.env.INDEXNOW_KEY = 'k';
+      submitSpy.mockResolvedValueOnce({ kind: 'submitted' } as never);
+      await indexNowPublishAfterChangeHook('blogs')({
+        doc: { id: 1, slug: 'x', _status: 'published' },
+        previousDoc: { _status: 'draft' },
+        req: makeReq(),
+      } as unknown as Parameters<ReturnType<typeof indexNowPublishAfterChangeHook>>[0]);
+      expect(submitSpy.mock.calls[0]?.[0].baseUrl).toBe('https://cleanstart.com');
+    });
+  });
 });

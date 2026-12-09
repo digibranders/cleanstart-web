@@ -1,3 +1,5 @@
+import { resolveCareersSiteUrl } from './site-url';
+
 /**
  * Public URL prefix per collection. Single source of truth — consumed by
  * the slug-change redirect hook, the SEO sidebar (URL history / inbound /
@@ -56,13 +58,14 @@ const LISTING_PATH_OVERRIDE: Record<string, string> = {
   videoTopics: '/videos',
   events: '/events',
   webinars: '/webinars',
-  jobs: '/careers',
+  // jobs is resolved in listingPathForCollection: '/careers' on www, '/' on the careers host.
   // case-studies needs no entry: its listing and its detail prefix are both
   // `/case-studies`, so the ROUTE_PREFIX fallback already resolves correctly.
 };
 
 /** Index-page path for a collection, preferring an explicit listing override. */
 export const listingPathForCollection = (collection: string): string | null => {
+  if (collection === 'jobs') return resolveCareersSiteUrl() ? '/' : '/careers';
   const override = LISTING_PATH_OVERRIDE[collection];
   if (override) return override;
   return (ROUTE_PREFIX as Record<string, string>)[collection] ?? null;

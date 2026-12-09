@@ -3,7 +3,7 @@ import {
   FilterSidebarCard,
   MobileTabStrip,
 } from "@/components/sections/_shared/SidebarFilters";
-import type { JobDepartmentOption, JobLocation } from "@/lib/jobs-utils";
+import { careersListingHref, type JobDepartmentOption, type JobLocation } from "@/lib/jobs-utils";
 
 interface CareersSidebarProps {
   activeDepartment: string;
@@ -33,7 +33,7 @@ export function CareersSidebar({
     if (department) params.set("department", department);
     if (location) params.set("location", location);
     if (searchQuery) params.set("q", searchQuery);
-    return `/careers${params.size ? `?${params.toString()}` : ""}`;
+    return careersListingHref(params.toString());
   };
 
   return (

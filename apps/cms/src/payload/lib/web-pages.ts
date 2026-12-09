@@ -1,3 +1,5 @@
+import { listingPathForCollection } from './route-prefixes';
+
 /**
  * Verified map of CMS collections → their live apps/web page URLs, used by the
  * cache-purge feature. Deliberately separate from `route-prefixes.ts`
@@ -48,7 +50,8 @@ export const purgePathsForDoc = (
   const entry = PURGEABLE_COLLECTIONS[collection];
   if (!entry) return [];
   const paths: string[] = [];
-  if (entry.listingPath) paths.push(entry.listingPath);
+  const listing = collection === 'jobs' ? listingPathForCollection('jobs') : entry.listingPath;
+  if (listing) paths.push(listing);
   if (entry.detailPrefix && typeof doc.slug === 'string' && doc.slug.length > 0) {
     paths.push(`${entry.detailPrefix}/${doc.slug}`);
   }

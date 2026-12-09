@@ -1,5 +1,6 @@
 import { absoluteUrl } from '../jsonld/url';
-import { ROUTE_PREFIX } from '../route-prefixes';
+import { listingPathForCollection, ROUTE_PREFIX } from '../route-prefixes';
+import { siteUrlForCollection } from '../site-url';
 import type { ChangeFreq, NewsSitemapEntry, SitemapEntry } from './xml';
 
 /**
@@ -89,7 +90,7 @@ const buildLoc = (
   if (typeof doc.slug !== 'string' || doc.slug.length === 0) return null;
   const prefix = (ROUTE_PREFIX as Record<string, string>)[collection];
   if (!prefix) return null;
-  return absoluteUrl(baseUrl, `${prefix}/${doc.slug}`);
+  return absoluteUrl(siteUrlForCollection(collection, baseUrl), `${prefix}/${doc.slug}`);
 };
 
 /**
@@ -192,7 +193,10 @@ export const collectSitemapEntries = async (
 
     if (config.listingPath) {
       entries.push({
-        loc: absoluteUrl(baseUrl, config.listingPath),
+        loc: absoluteUrl(
+          siteUrlForCollection(config.collection, baseUrl),
+          config.collection === 'jobs' ? (listingPathForCollection('jobs') ?? config.listingPath) : config.listingPath,
+        ),
         lastmod: listingLastmod,
         changefreq: config.defaultChangeFreq,
         priority: Math.min(1, config.defaultPriority + 0.1),

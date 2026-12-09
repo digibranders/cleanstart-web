@@ -7,6 +7,14 @@
 // types are declared here (the canonical home) and re-exported from `jobs.ts`;
 // runtime values import the types type-only, so there is no runtime cycle.
 
+/** Listing URL path: "/careers" on www, "/" on careers.cleanstart.com (set per app via env). */
+export const CAREERS_LISTING_PATH: string = process.env.NEXT_PUBLIC_CAREERS_LISTING_PATH ?? "/careers";
+
+export function careersListingHref(query?: string): string {
+  if (!query) return CAREERS_LISTING_PATH;
+  return CAREERS_LISTING_PATH === "/" ? `/?${query}` : `${CAREERS_LISTING_PATH}?${query}`;
+}
+
 export type JobDepartment =
   | "engineering"
   | "sales"

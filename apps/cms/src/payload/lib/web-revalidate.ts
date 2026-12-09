@@ -19,6 +19,11 @@
  *                                trigger one broad revalidation after the run
  *                                if the content needs to go live sooner.
  *
+ *   - CAREERS_REVALIDATE_URL / CAREERS_REVALIDATE_SECRET: the same pair for the
+ *                                careers app, used when a request sets
+ *                                `target: 'careers'`. WEB_REVALIDATE_SUPPRESS
+ *                                silences both targets.
+ *
  * When the URL/secret are unset, the helper logs once and no-ops. We never
  * block a write operation on a revalidation failure — the worst case
  * without revalidation is "URLs may be stale for up to the ISR TTL".
@@ -29,9 +34,14 @@ import type { Payload } from 'payload';
 const REVALIDATE_TIMEOUT_MS = 5_000;
 
 let warnedDisabled = false;
+let warnedCareersDisabled = false;
 let warnedSuppressed = false;
 
+export type RevalidateTarget = 'web' | 'careers';
+
 export interface RevalidateRequest {
+  /** Which Next.js app to purge. Defaults to `'web'`. */
+  target?: RevalidateTarget;
   tags?: readonly string[];
   paths?: readonly string[];
   /**
@@ -110,15 +120,20 @@ export const revalidateWeb = async (
     return { ok: false, disabled: true };
   }
 
-  const url = process.env.WEB_REVALIDATE_URL;
-  const secret = process.env.WEB_REVALIDATE_SECRET;
+  const careers = request.target === 'careers';
+  const url = careers ? process.env.CAREERS_REVALIDATE_URL : process.env.WEB_REVALIDATE_URL;
+  const secret = careers ? process.env.CAREERS_REVALIDATE_SECRET : process.env.WEB_REVALIDATE_SECRET;
   if (!url || !secret) {
-    if (!warnedDisabled) {
+    if (careers ? !warnedCareersDisabled : !warnedDisabled) {
       payload.logger.info(
-        '[web-revalidate] WEB_REVALIDATE_URL / WEB_REVALIDATE_SECRET unset; ' +
-          'cross-process cache invalidation is disabled (ISR will catch up within the TTL).',
+        careers
+          ? '[web-revalidate] CAREERS_REVALIDATE_URL / CAREERS_REVALIDATE_SECRET unset; ' +
+              'careers cache invalidation is disabled (ISR will catch up within the TTL).'
+          : '[web-revalidate] WEB_REVALIDATE_URL / WEB_REVALIDATE_SECRET unset; ' +
+              'cross-process cache invalidation is disabled (ISR will catch up within the TTL).',
       );
-      warnedDisabled = true;
+      if (careers) warnedCareersDisabled = true;
+      else warnedDisabled = true;
     }
     return { ok: false, disabled: true };
   }

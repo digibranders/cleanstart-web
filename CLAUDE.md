@@ -24,6 +24,18 @@ The partner portal moved to its own repository, `digibranders/cleanstart-partner
 
 ---
 
+## Careers site
+
+`apps/careers` serves `careers.cleanstart.com`: the listing at `/` and postings at `/job/[slug]`. The www paths `/careers`, `/careers/:slug`, `/job/:slug` and `/jobs` 308 to it (`apps/web/next.config.ts`).
+
+- **One copy of the code.** `apps/careers` maps `@/*` to `../web/src/*` and keeps its own files under `~/*`. Everything the careers pages use (components, `lib/jobs`, SEO, forms, consent) stays in `apps/web/src`, because both apps compile it. Do not move or fork it into `apps/careers`.
+- **Shared job body.** `apps/web/src/components/sections/careers/JobDetail.tsx` renders the posting without Header, Footer or `<main>`. `apps/careers` wraps it in `<main>`; the www editor draft preview (`/preview/jobs/[slug]`) wraps it in www chrome.
+- **Host differences come from env.** `NEXT_PUBLIC_SITE_URL=https://careers.cleanstart.com` drives canonicals and JSON-LD; `NEXT_PUBLIC_CAREERS_LISTING_PATH=/` makes `careersListingHref()` emit `/`. See `apps/careers/.env.example`.
+- **CMS env vars** (off until cutover): `CAREERS_SITE_URL` (switches job URLs, sitemap and search to the careers host), `CAREERS_REVALIDATE_URL` and `CAREERS_REVALIDATE_SECRET` (publish hook calls the careers `/api/revalidate`).
+- **www links** to careers (nav, footer, CTAs) are the absolute URL `https://careers.cleanstart.com`. The www nav still shows the open-roles count.
+
+---
+
 ## Local dev prerequisites
 
 - **Node 22+** (24.x verified) · **pnpm 10.30.3+**
@@ -35,6 +47,7 @@ The partner portal moved to its own repository, `digibranders/cleanstart-partner
 ```
 apps/cms:  Next.js 16.2.5 · Payload 3.81.0 · React 19.0.0
 apps/web:  Next.js 16.2.5 · React 19.2.4 · Tailwind CSS v4
+apps/careers: Next.js 16.2.5 · React 19.2.4 · Tailwind CSS v4 (same as apps/web)
 ```
 
 ---
@@ -65,6 +78,7 @@ cleanstart-website/                  monorepo · pnpm workspaces + Turborepo
 ├── apps/
 │   ├── cms/                         Payload 3 admin + REST API · cms.cleanstart.com · port 3000
 │   │   └── src/payload/{collections,globals,blocks,fields,access,lib,jobs,endpoints,hooks}/
+│   ├── careers/                     Careers site · careers.cleanstart.com · Next.js 16 · port 3003 · compiles apps/web source via the @/ alias
 │   └── web/                         Marketing site · www.cleanstart.com · Next.js 16 · Tailwind v4 · port 3001
 │       ├── src/{app,components,lib}/
 │       ├── figma.config.json         Figma Code Connect mapping
@@ -111,6 +125,11 @@ pnpm --filter @cleanstart/web lint
 pnpm --filter @cleanstart/web typecheck
 pnpm --filter @cleanstart/web build
 pnpm --filter @cleanstart/web verify:copy   # after build: no em/en-dashes in code-owned copy
+
+# apps/careers (when touched, or when shared careers code in apps/web changes)
+pnpm --filter @cleanstart/careers lint
+pnpm --filter @cleanstart/careers typecheck
+pnpm --filter @cleanstart/careers build
 ```
 
 1. Fix before reporting — if lint/typecheck/build fails, fix and re-run.
@@ -351,6 +370,7 @@ Update this table when adding/changing jobs. Every job needs a test file and the
 | Google Tag Manager | Loads every tracking tag on `apps/web` (GA4, Microsoft Clarity, Apollo.io, Leadfeeder). Tags live in the GTM UI; the loader, its host gate, Consent Mode defaults, the dataLayer contract (`lib/analytics/track.ts`) and the CSP stay in code. Inventory: `docs/web/TRACKING-TAGS.md`. | `NEXT_PUBLIC_GTM_ID` |
 | Sentry | Error tracking + PII redaction | `SENTRY_DSN` |
 | IndexNow | Bing/Yandex ping on publish (7 collections) | `INDEXNOW_KEY` |
+| Careers site | `apps/careers` revalidation and host switch for job URLs. Details in the "Careers site" section. | `CAREERS_SITE_URL`, `CAREERS_REVALIDATE_URL`, `CAREERS_REVALIDATE_SECRET` |
 | Brevo | Careers/partner transactional email (HR notification + resume on job apps; partner-form pair). Distinct from HubSpot — never receives careers/partner data. | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `CAREERS_HR_EMAIL`, `PARTNER_USER_TEMPLATE_ID`, `PARTNER_ADMIN_TEMPLATE_ID`, `PARTNERS_NOTIFY_EMAIL` |
 
 See `apps/cms/.env.example` for full annotated list. Phase J2 planned: Zoho CRM, GA4, GSC. See `docs/integrations/INTEGRATIONS-RESEARCH-V2.md` for J1/J2/J3 milestones.
@@ -372,6 +392,7 @@ The `Integrations` collection (Phase J1) provides editor self-serve config for c
 
 - **`apps/cms`:** GitHub Actions (`.github/workflows/deploy-cms.yml`) on push to `main`. Docker image → droplet → `docker compose up -d --wait`. Caddy handles TLS. Single droplet at `cms.cleanstart.com`. Admin access is password-only at v1 — 2FA deferred (see `docs/BACKLOG.md` A9).
 - **`apps/web`:** Vercel, deploys from `main`. Live at `www.cleanstart.com`. There is no staging domain — `staging.cleanstart.com` was deleted from DNS on 2026-07-29. Non-production QA happens on Vercel preview deploys (`*.vercel.app`), which `isNoindexHost` keeps noindex and untracked.
+- **`apps/careers`:** its own Vercel project (root `apps/careers`), deploys from `main`. Live at `careers.cleanstart.com`. Same preview-deploy QA as `apps/web`.
 - Postgres on the droplet, localhost-bound. Migrations via Payload's migration runner, never raw SQL.
 - Cloudflare WAF in front of `cms.cleanstart.com`.
 - The staging environment is retired (arch doc §`#staging`). Never point a non-production deploy at prod data.

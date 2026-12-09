@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   ROUTE_PREFIX,
@@ -61,5 +61,19 @@ describe('listingPathForCollection (index URLs for revalidation)', () => {
 
   it('returns null for unknown collections', () => {
     expect(listingPathForCollection('nope')).toBeNull();
+  });
+});
+
+describe('listingPathForCollection jobs host switch', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('lists jobs at /careers while CAREERS_SITE_URL is unset', () => {
+    vi.stubEnv('CAREERS_SITE_URL', '');
+    expect(listingPathForCollection('jobs')).toBe('/careers');
+  });
+
+  it('lists jobs at the careers host root when set', () => {
+    vi.stubEnv('CAREERS_SITE_URL', 'https://careers.cleanstart.com');
+    expect(listingPathForCollection('jobs')).toBe('/');
   });
 });

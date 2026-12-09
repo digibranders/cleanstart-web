@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   NEWS_SITEMAP_MAX_URLS,
@@ -264,5 +264,26 @@ describe('collectNewsSitemapEntries', () => {
       now: fakeNow,
     });
     expect(entries.map((e) => e.loc)).toEqual(['https://cleanstart.com/news/good']);
+  });
+});
+
+describe('collectSitemapEntries jobs host switch', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  const jobLocs = async (): Promise<string[]> => {
+    const map = blankCollections();
+    map.jobs = [{ docs: [{ slug: 'sre', updatedAt: '2026-05-05T12:00:00Z', _status: 'published' }] }];
+    const entries = await collectSitemapEntries({ find: makeFind(map) }, 'https://cleanstart.com');
+    return entries.map((e) => e.loc).filter((l) => l.includes('/job/') || l.endsWith('/careers') || l.startsWith('https://careers.cleanstart.com'));
+  };
+
+  it('keeps jobs on the base host while CAREERS_SITE_URL is unset', async () => {
+    vi.stubEnv('CAREERS_SITE_URL', '');
+    expect(await jobLocs()).toEqual(['https://cleanstart.com/job/sre', 'https://cleanstart.com/careers']);
+  });
+
+  it('moves the job pages and the listing to the careers host when set', async () => {
+    vi.stubEnv('CAREERS_SITE_URL', 'https://careers.cleanstart.com');
+    expect(await jobLocs()).toEqual(['https://careers.cleanstart.com/job/sre', 'https://careers.cleanstart.com/']);
   });
 });

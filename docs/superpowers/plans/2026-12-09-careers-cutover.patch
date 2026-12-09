@@ -1,0 +1,565 @@
+diff --git a/apps/cms/src/payload/lib/page-registry-seed.ts b/apps/cms/src/payload/lib/page-registry-seed.ts
+index bcfea822..13f95db2 100644
+--- a/apps/cms/src/payload/lib/page-registry-seed.ts
++++ b/apps/cms/src/payload/lib/page-registry-seed.ts
+@@ -78,7 +78,6 @@ export const PAGE_REGISTRY_SEED: readonly PageRegistrySeedRow[] = [
+   { path: '/about-us', title: 'About Us', kind: 'static', order: 19, webPageType: 'AboutPage' },
+   { path: '/teams', title: 'Teams', kind: 'static', order: 20, webPageType: 'AboutPage' },
+   { path: '/community', title: 'Community', kind: 'static', order: 21, webPageType: 'WebPage' },
+-  { path: '/careers', title: 'Careers', kind: 'cms-listing', order: 22, backingCollection: 'jobs' },
+   { path: '/contact-us', title: 'Contact Us', kind: 'static', order: 23, webPageType: 'ContactPage' },
+ 
+   // Flat nav items
+@@ -100,7 +99,6 @@ export const PAGE_REGISTRY_SEED: readonly PageRegistrySeedRow[] = [
+   { path: '/resources/[slug]', title: 'Resource (template)', kind: 'cms-template', order: 43, backingCollection: 'resources' },
+   { path: '/knowledge-hub/[slug]', title: 'Knowledge article (template)', kind: 'cms-template', order: 44, backingCollection: 'knowledgeBase' },
+   { path: '/event/[slug]', title: 'Event (template)', kind: 'cms-template', order: 45, backingCollection: 'events' },
+-  { path: '/job/[slug]', title: 'Job posting (template)', kind: 'cms-template', order: 46, backingCollection: 'jobs' },
+   { path: '/author/[slug]', title: 'Author profile (template)', kind: 'cms-template', order: 47, backingCollection: 'authors' },
+   { path: '/legal/[slug]', title: 'Legal document (template)', kind: 'cms-template', order: 48, backingCollection: 'legalDocuments' },
+ 
+diff --git a/apps/cms/src/payload/lib/webflow-import/redirects-seed.ts b/apps/cms/src/payload/lib/webflow-import/redirects-seed.ts
+index 6462c040..7eb4c578 100644
+--- a/apps/cms/src/payload/lib/webflow-import/redirects-seed.ts
++++ b/apps/cms/src/payload/lib/webflow-import/redirects-seed.ts
+@@ -43,7 +43,7 @@ export const REDIRECTS_SEED: readonly RedirectSeed[] = [
+   { from: '/fips-old', to: '/fips', status: '301', note: WEBFLOW },
+   { from: '/for-devlopers', to: '/for-developers', status: '301', note: WEBFLOW },
+   { from: '/how-it-works', to: '/cleanstart-images', status: '301', note: WEBFLOW },
+-  { from: '/jobs', to: '/careers', status: '301', note: WEBFLOW },
++  { from: '/jobs', to: 'https://careers.cleanstart.com/', status: '301', note: WEBFLOW },
+   { from: '/knowledge-hub-new', to: '/knowledge-hub', status: '301', note: WEBFLOW },
+   { from: '/knowledge-hub-old', to: '/knowledge-hub', status: '301', note: WEBFLOW },
+   { from: '/partnership', to: '/partners', status: '301', note: WEBFLOW },
+diff --git a/apps/web/next.config.ts b/apps/web/next.config.ts
+index aa684734..81c8ac1d 100644
+--- a/apps/web/next.config.ts
++++ b/apps/web/next.config.ts
+@@ -96,22 +96,23 @@ const nextConfig: NextConfig = {
+         destination: "/impact-estimator",
+         permanent: true,
+       },
+-      // Canonical detail routes are singular `/event/[slug]` and `/job/[slug]`
+-      // (matching the indexed Webflow URLs). The redesign also shipped plural
+-      // aliases that rendered the same content and self-canonicalled to
+-      // themselves — duplicate content. 308 them to the primary so there is one
+-      // indexable URL per event/job. Listing pages (`/events`, `/careers`)
+-      // use a single segment match and are untouched.
++      // The plural `/events/:slug` alias rendered the same content as the
++      // canonical `/event/:slug` and self-canonicalled to itself (duplicate
++      // content), so it 308s to the primary. The listing `/events` uses a
++      // single segment match and is untouched.
+       {
+         source: "/events/:slug",
+         destination: "/event/:slug",
+         permanent: true,
+       },
+-      {
+-        source: "/careers/:slug",
+-        destination: "/job/:slug",
+-        permanent: true,
+-      },
++      // Careers moved to its own site on 2026-12-09 (apps/careers, strategy in
++      // docs/superpowers/plans/2026-12-09-careers-subdomain.md). Each rule is
++      // one hop to the final URL, so no chain forms with the `/jobs` row in
++      // the CMS redirects table.
++      { source: "/careers", destination: "https://careers.cleanstart.com/", permanent: true },
++      { source: "/careers/:slug", destination: "https://careers.cleanstart.com/job/:slug", permanent: true },
++      { source: "/job/:slug", destination: "https://careers.cleanstart.com/job/:slug", permanent: true },
++      { source: "/jobs", destination: "https://careers.cleanstart.com/", permanent: true },
+       // Post-launch rename of the financial services page, requested
+       // 2026-09-08. Unlike the earlier /financial-services move, this URL was
+       // live: indexable, listed in the sitemap and linked from the nav, so the
+diff --git a/apps/web/src/app/careers/page.tsx b/apps/web/src/app/careers/page.tsx
+deleted file mode 100644
+index 5552882d..00000000
+--- a/apps/web/src/app/careers/page.tsx
++++ /dev/null
+@@ -1,93 +0,0 @@
+-import type { Metadata } from "next";
+-import { Suspense } from "react";
+-import { Header } from "@/components/nav/Header";
+-import { Footer } from "@/components/sections/Footer";
+-import { CareersBrowser } from "@/components/sections/careers/CareersBrowser";
+-import {
+-  CareersContent,
+-  selectJobs,
+-} from "@/components/sections/careers/CareersContent";
+-import { getJobLocations, getJobs, type JobLocation } from "@/lib/jobs";
+-import { buildListingMetadata } from "@/lib/seo/canonical";
+-import { JsonLd, breadcrumbSchema, itemListSchema } from "@/lib/seo/jsonld";
+-
+-export const revalidate = 21600; // 6h ISR fallback — on-demand publish revalidation keeps this fresh
+-
+-const TITLE = "Careers";
+-const DESCRIPTION =
+-  "Join CleanStart and help secure the software supply chain. See open roles in security, engineering, and compliance at a growing cybersecurity company.";
+-
+-export function generateMetadata(): Metadata {
+-  return buildListingMetadata({ title: TITLE, description: DESCRIPTION, basePath: "/careers", eyebrow: "Careers" });
+-}
+-
+-/**
+- * Static listing. The full job set is fetched once (cacheable, no
+- * `searchParams` on the server) and filtering/search/pagination run on the
+- * client (`CareersBrowser`), so the route is served as static HTML instead of
+- * rendered per request. The Suspense fallback is the server-rendered default
+- * (unfiltered, page 1) view — that's what lands in the static HTML, so
+- * crawlers and no-JS clients still get the full first page of open roles. See
+- * /blogs for the pattern.
+- */
+-export default async function CareersPage(): Promise<React.ReactElement> {
+-  const emptyResponse = {
+-    docs: [],
+-    hasNextPage: false,
+-    page: 1,
+-    totalDocs: 0,
+-    totalPages: 1,
+-  };
+-  const [jobsRes, locations] = await Promise.all([
+-    getJobs({ limit: 1000 }).catch(() => emptyResponse),
+-    getJobLocations().catch((): JobLocation[] => []),
+-  ]);
+-
+-  const allJobs = jobsRes.docs;
+-  const initial = selectJobs(
+-    allJobs,
+-    { department: "", location: "", search: "", status: "open", page: 1 },
+-    locations,
+-  );
+-
+-  return (
+-    <>
+-      <JsonLd
+-        id="careers-breadcrumbs"
+-        data={breadcrumbSchema([
+-          { name: "Home", path: "/" },
+-          { name: "Careers" },
+-        ])}
+-      />
+-      {allJobs.length > 0 && (
+-        <JsonLd
+-          id="careers-list"
+-          data={itemListSchema(
+-            "CleanStart Open Roles",
+-            "/careers",
+-            allJobs.map((j) => ({ name: j.title, path: `/job/${j.slug}` })),
+-          )}
+-        />
+-      )}
+-      <Header />
+-      <Suspense
+-        fallback={
+-          <CareersContent
+-            jobs={initial.jobs}
+-            availableDepartments={initial.availableDepartments}
+-            availableLocations={initial.availableLocations}
+-            hasActiveFilter={false}
+-            activeDepartment=""
+-            activeLocation=""
+-            searchQuery=""
+-            currentPage={initial.currentPage}
+-            totalPages={initial.totalPages}
+-          />
+-        }
+-      >
+-        <CareersBrowser allJobs={allJobs} locations={locations} />
+-      </Suspense>
+-      <Footer />
+-    </>
+-  );
+-}
+diff --git a/apps/web/src/app/job/[slug]/page.tsx b/apps/web/src/app/job/[slug]/page.tsx
+deleted file mode 100644
+index 8c38172c..00000000
+--- a/apps/web/src/app/job/[slug]/page.tsx
++++ /dev/null
+@@ -1,236 +0,0 @@
+-import { notFound } from "next/navigation";
+-import type { Metadata } from "next";
+-import { Header } from "@/components/nav/Header";
+-import { Footer } from "@/components/sections/Footer";
+-import { CareerDetailHero } from "@/components/sections/careers/CareerDetailHero";
+-import { CareerDetailContent } from "@/components/sections/careers/CareerDetailContent";
+-import { JobApplyForm } from "@/components/sections/careers/JobApplyForm";
+-import type { LexicalRoot } from "@/lib/blog";
+-import { mediaUrl } from "@/lib/blog";
+-import {
+-  experienceDisplay,
+-  jobDepartment,
+-  getJobBySlug,
+-  getJobBySlugDraft,
+-  getJobSlugs,
+-  jobValidThrough,
+-  locationDisplay,
+-  resolvedLocations,
+-  type JobEmploymentType,
+-} from "@/lib/jobs";
+-import { buildPageMetadata } from "@/lib/seo/canonical";
+-import { resolveCmsSeo } from "@/lib/seo/cms-seo";
+-import { breadcrumbSchema, breadcrumbTrail, jobPostingSchema } from "@/lib/seo/jsonld";
+-import { JsonLdGraph } from "@/components/JsonLdGraph";
+-import { buildPageGraph, seoOverride } from "@/lib/seo/compose-page";
+-import { effectiveModifiedAt } from "@/lib/published-date";
+-
+-const SCHEMA_EMPLOYMENT_TYPE: Record<JobEmploymentType, string> = {
+-  "full-time": "FULL_TIME",
+-  "part-time": "PART_TIME",
+-  contract: "CONTRACTOR",
+-  internship: "INTERN",
+-};
+-
+-interface CareerDetailPageProps {
+-  params: Promise<{ slug: string }>;
+-}
+-
+-// Slugs not returned here still render on first request, then cache (ISR).
+-export const dynamicParams = true;
+-
+-/** Pre-render every published job; degrade to on-demand if CMS is down at build. */
+-export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+-  try {
+-    return (await getJobSlugs()).map((slug) => ({ slug }));
+-  } catch {
+-    return [];
+-  }
+-}
+-
+-export async function generateMetadata({
+-  params,
+-}: CareerDetailPageProps): Promise<Metadata> {
+-  const { slug } = await params;
+-  const job = await getJobBySlug(slug);
+-  if (!job) {
+-    return buildPageMetadata({
+-      title: "Career opening",
+-      description: "Open role at CleanStart.",
+-      path: `/job/${slug}`,
+-      noindex: true,
+-    });
+-  }
+-  const departmentLabel = jobDepartment(job)?.name ?? null;
+-  const descriptionParts = [
+-    `Apply for the ${job.title} role at CleanStart`,
+-    departmentLabel ? `in ${departmentLabel}` : null,
+-    `(${locationDisplay(job)})`,
+-  ].filter(Boolean);
+-  // Prefer the editor's SEO override (imported verbatim from Webflow) and fall
+-  // back to the role title / templated description, mirroring the other detail
+-  // routes (blogs, news, guides, events).
+-  const seo = resolveCmsSeo(job.seo, { absolutize: mediaUrl });
+-  return buildPageMetadata({
+-    title: seo.title ?? job.title,
+-    eyebrow: "Careers",
+-    description: seo.description ?? descriptionParts.join(" "),
+-    path: `/job/${job.slug}`,
+-    type: "article",
+-    modifiedTime: effectiveModifiedAt(job),
+-    noindex: seo.noindex || job.hiringStatus === "closed",
+-    nofollow: seo.nofollow,
+-    ...(seo.canonicalUrl ? { canonicalUrl: seo.canonicalUrl } : {}),
+-    ...(seo.image ? { image: seo.image } : {}),
+-  });
+-}
+-
+-export async function renderJobDetail({
+-  slug,
+-  draft = false,
+-}: {
+-  slug: string;
+-  draft?: boolean;
+-}): Promise<React.ReactElement> {
+-  const job = draft
+-    ? await getJobBySlugDraft(slug)
+-    : await getJobBySlug(slug);
+-  if (!job) notFound();
+-
+-  // Older CMS bodies prefix the content with a single-line italic department
+-  // label (e.g. "Marketing", "Sales") as the first paragraph. Lift that line
+-  // into the hero meta and strip it from the body so it doesn't render twice.
+-  const { departmentFromBody, bodyWithoutDeptLine } = extractLeadingDepartment(
+-    job.body ?? null,
+-  );
+-
+-  const departmentLabel = jobDepartment(job)?.name ?? departmentFromBody ?? null;
+-  const experienceLabel = experienceDisplay(job);
+-
+-  const meta = [
+-    { label: "Location", value: locationDisplay(job) },
+-    ...(departmentLabel
+-      ? [{ label: "Department", value: departmentLabel }]
+-      : []),
+-    ...(experienceLabel
+-      ? [{ label: "Experience", value: experienceLabel }]
+-      : []),
+-  ];
+-
+-  // JobPosting requires a description. Build it from the body paragraphs,
+-  // falling back to a one-line summary when the body is empty.
+-  const jobDescription =
+-    (bodyWithoutDeptLine?.root?.children ?? [])
+-      .map((node) => collectText(node as unknown as LexicalTextLike).trim())
+-      .filter(Boolean)
+-      .join("\n\n") ||
+-    `Apply for the ${job.title} role at CleanStart${
+-      departmentLabel ? ` in ${departmentLabel}` : ""
+-    } (${locationDisplay(job)}).`;
+-
+-  return (
+-    <>
+-      <JsonLdGraph
+-        id={`career-jsonld-${job.slug}`}
+-        graph={buildPageGraph({
+-          nodes: [
+-            breadcrumbSchema(breadcrumbTrail("job", { title: job.title })),
+-            // Omit JobPosting on closed roles — Google penalises expired postings
+-            // that linger in the index, and closed roles are already noindex.
+-            ...(job.hiringStatus !== "closed"
+-              ? [
+-                  jobPostingSchema({
+-                    title: job.title,
+-                    description: jobDescription,
+-                    path: `/job/${job.slug}`,
+-                    datePosted: job.publishedAt ?? job.updatedAt ?? undefined,
+-                    validThrough: jobValidThrough(job),
+-                    employmentType: job.employmentType
+-                      ? SCHEMA_EMPLOYMENT_TYPE[job.employmentType]
+-                      : undefined,
+-                    locations: resolvedLocations(job).map((l) => ({
+-                      name: l.name,
+-                      isoCountry: l.isoCountry,
+-                      type: l.type,
+-                    })),
+-                    remote: job.remote ?? undefined,
+-                    baseSalary: job.salaryRange ?? undefined,
+-                    identifier: job.slug,
+-                  }),
+-                ]
+-              : []),
+-          ],
+-          override: seoOverride(job.seo),
+-        })}
+-      />
+-      <Header />
+-      <main id="main-content">
+-        <CareerDetailHero title={job.title} meta={meta} />
+-        <CareerDetailContent
+-          body={bodyWithoutDeptLine}
+-          descriptionPdf={job.descriptionPdf}
+-          jobTitle={job.title}
+-        />
+-        {/* CMS-native, open roles accept applications on-site. ATS roles keep
+-            their existing external-link behaviour (no form rendered). */}
+-        {job.source === "cms" && job.hiringStatus === "open" ? (
+-          <JobApplyForm jobSlug={job.slug} jobTitle={job.title} />
+-        ) : null}
+-      </main>
+-      <Footer />
+-    </>
+-  );
+-}
+-
+-export default async function CareerDetailPage({
+-  params,
+-}: CareerDetailPageProps): Promise<React.ReactElement> {
+-  const { slug } = await params;
+-  return renderJobDetail({ slug });
+-}
+-
+-interface LexicalTextLike {
+-  type: string;
+-  text?: string;
+-  children?: LexicalTextLike[];
+-}
+-
+-function collectText(node: LexicalTextLike): string {
+-  if (typeof node.text === "string") return node.text;
+-  if (!Array.isArray(node.children)) return "";
+-  return node.children.map(collectText).join("");
+-}
+-
+-/**
+- * Lifts the leading "department" line from a job's lexical body into the hero
+- * meta row. The CMS body for legacy jobs starts with a single short paragraph
+- * (one-to-three words) naming the department — we strip it so it doesn't
+- * appear above the Overview heading.
+- */
+-function extractLeadingDepartment(
+-  body: LexicalRoot | null,
+-): {
+-  departmentFromBody: string | null;
+-  bodyWithoutDeptLine: LexicalRoot | null;
+-} {
+-  if (!body?.root?.children?.length) {
+-    return { departmentFromBody: null, bodyWithoutDeptLine: body };
+-  }
+-  const [first, ...rest] = body.root.children;
+-  if (!first || (first as { type?: string }).type !== "paragraph") {
+-    return { departmentFromBody: null, bodyWithoutDeptLine: body };
+-  }
+-  const text = collectText(first as unknown as LexicalTextLike).trim();
+-  // Heuristic: short single-line label (≤32 chars, no punctuation other than
+-  // hyphen/ampersand/space). Long paragraphs are body copy and must stay.
+-  if (!text || text.length > 32 || /[.!?,:;]/.test(text)) {
+-    return { departmentFromBody: null, bodyWithoutDeptLine: body };
+-  }
+-  return {
+-    departmentFromBody: text,
+-    bodyWithoutDeptLine: {
+-      ...body,
+-      root: { ...body.root, children: rest },
+-    },
+-  };
+-}
+diff --git a/apps/web/src/app/sitemap.ts b/apps/web/src/app/sitemap.ts
+index 3b1cfdc2..91164140 100644
+--- a/apps/web/src/app/sitemap.ts
++++ b/apps/web/src/app/sitemap.ts
+@@ -57,12 +57,11 @@ type CmsList<T> = { docs: T[] };
+ 
+ // Per-collection published filters mirror each collection's lifecycle field:
+ // blogs/resources/events/guides/knowledgeBase/legalDocuments use `publishedAt`,
+-// news uses `publicationDate`, jobs surface only open + published roles.
++// news uses `publicationDate`.
+ // Authors has no `publishedAt` field — status-only filter is correct.
+ const BLOG_FILTER = 'where[_status][equals]=published&where[publishedAt][exists]=true';
+ const AUTHORS_FILTER = 'where[_status][equals]=published';
+ const NEWS_FILTER = 'where[_status][equals]=published&where[publicationDate][exists]=true';
+-const JOBS_FILTER = 'where[_status][equals]=published&where[hiringStatus][equals]=open';
+ 
+ // Only the fields CmsDoc actually reads — keeps each response well under
+ // Next's 2 MB data-cache ceiling (knowledgeBase full-body was 19.8 MB).
+@@ -105,7 +104,6 @@ const STATIC_ROUTES: ReadonlyArray<{ path: string }> = [
+   { path: '/attack-surface-reduction' },
+   { path: '/blogs' },
+   { path: '/book-a-demo' },
+-  { path: '/careers' },
+   { path: '/case-studies' },
+   { path: '/clean-libraries' },
+   { path: '/cleansight' },
+@@ -206,7 +204,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+     authors,
+     news,
+     events,
+-    jobs,
+     guides,
+     legal,
+     knowledgeBase,
+@@ -220,7 +217,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+       fetchDocs('authors', AUTHORS_FILTER),
+       fetchDocs('news', NEWS_FILTER),
+       fetchDocs('events', BLOG_FILTER),
+-      fetchDocs('jobs', JOBS_FILTER),
+       fetchDocs('guides', BLOG_FILTER),
+       fetchDocs('legalDocuments', BLOG_FILTER),
+       fetchDocs('knowledgeBase', BLOG_FILTER),
+@@ -242,7 +238,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+     ...authors.map((a) => entry(`/author/${a.slug}`, effectiveModifiedAt(a))),
+     ...news.map((n) => entry(`/news/${n.slug}`, effectiveModifiedAt(n))),
+     ...events.map((e) => entry(`/event/${e.slug}`, effectiveModifiedAt(e))),
+-    ...jobs.map((j) => entry(`/job/${j.slug}`, effectiveModifiedAt(j))),
+     ...guides.map((g) => entry(`/guide/${g.slug}`, effectiveModifiedAt(g))),
+     // `legalHref` — not `/legal/<slug>` — because the Privacy Policy's canonical
+     // public URL is the standalone `/privacy-policy`; `/legal/privacy-policy`
+diff --git a/apps/web/src/components/nav/pieces/JobsCard.tsx b/apps/web/src/components/nav/pieces/JobsCard.tsx
+index 5857a8fd..e7cf81e7 100644
+--- a/apps/web/src/components/nav/pieces/JobsCard.tsx
++++ b/apps/web/src/components/nav/pieces/JobsCard.tsx
+@@ -19,7 +19,7 @@ export function JobsCard({ count }: { count: number }) {
+   const roleWord = count === 1 ? "role" : "roles";
+   return (
+     <Link
+-      href="/careers"
++      href="https://careers.cleanstart.com"
+       className="cs-hero-surface group/cta flex flex-col rounded-[14px] p-4 text-white"
+       style={{ background: BRAND_GRADIENT }}
+     >
+diff --git a/apps/web/src/components/nav/pieces/SpotlightRenderer.tsx b/apps/web/src/components/nav/pieces/SpotlightRenderer.tsx
+index 5adcc643..60e48511 100644
+--- a/apps/web/src/components/nav/pieces/SpotlightRenderer.tsx
++++ b/apps/web/src/components/nav/pieces/SpotlightRenderer.tsx
+@@ -96,7 +96,7 @@ export function SpotlightRenderer({ spotlight, hero = false, dense = false, styl
+ 
+   if (spotlight.kind === "careers") {
+     return (
+-      <Link href="/careers" className={`${CARD} ${minH("min-h-[280px]")}`} style={style}>
++      <Link href="https://careers.cleanstart.com" className={`${CARD} ${minH("min-h-[280px]")}`} style={style}>
+         <div>
+           <div className={headlineClass}>Build the base layer with us.</div>
+           <div className="mt-1.5 text-xs leading-relaxed text-white/65">
+diff --git a/apps/web/src/components/sections/Footer.tsx b/apps/web/src/components/sections/Footer.tsx
+index a73d2967..29d6cbfd 100644
+--- a/apps/web/src/components/sections/Footer.tsx
++++ b/apps/web/src/components/sections/Footer.tsx
+@@ -45,7 +45,7 @@ const COL_COMPANY: FooterLink[] = [
+   // have to change when a comparison is added or reordered. This is the only
+   // site-wide internal link the comparison family has.
+   { label: "Compare", href: "/compare" },
+-  { label: "Careers", href: "/careers" },
++  { label: "Careers", href: "https://careers.cleanstart.com" },
+   { label: "Partners", href: "/partners" },
+   { label: "Newsroom", href: "/news" },
+   { label: "Events", href: "/events" },
+diff --git a/apps/web/src/components/sections/about/AboutCTA.tsx b/apps/web/src/components/sections/about/AboutCTA.tsx
+index 5c9b9f01..333b9d16 100644
+--- a/apps/web/src/components/sections/about/AboutCTA.tsx
++++ b/apps/web/src/components/sections/about/AboutCTA.tsx
+@@ -77,7 +77,7 @@ export function AboutCTA() {
+           Contact Sales
+         </a>
+         <a
+-          href="/careers"
++          href="https://careers.cleanstart.com"
+           className="cs-btn-blue"
+           style={{ minWidth: "111px" }}
+         >
+diff --git a/apps/web/src/components/sections/teams/TeamsCTA.tsx b/apps/web/src/components/sections/teams/TeamsCTA.tsx
+index f5ebfdfc..a60cce2a 100644
+--- a/apps/web/src/components/sections/teams/TeamsCTA.tsx
++++ b/apps/web/src/components/sections/teams/TeamsCTA.tsx
+@@ -119,7 +119,7 @@ export function TeamsCTA() {
+             Visit our career page to explore open opportunities.
+           </p>
+           <Link
+-            href="/careers"
++            href="https://careers.cleanstart.com"
+             className="cs-btn-glass"
+             style={
+               {
+@@ -165,7 +165,7 @@ export function TeamsCTA() {
+           Visit our career page to explore open opportunities.
+         </p>
+         <Link
+-          href="/careers"
++          href="https://careers.cleanstart.com"
+           className="cs-btn-glass relative w-full justify-center"
+           style={
+             {
+diff --git a/apps/web/src/lib/nav-config.ts b/apps/web/src/lib/nav-config.ts
+index 7d6b3694..ca963cc7 100644
+--- a/apps/web/src/lib/nav-config.ts
++++ b/apps/web/src/lib/nav-config.ts
+@@ -252,7 +252,7 @@ export const NAV_TREE: NavItem[] = [
+           { label: "About Us", href: "/about-us", description: "Why we started, where we're going.", icon: "info" },
+           { label: "Teams", href: "/teams", description: "The engineers, designers, and operators behind it.", icon: "users" },
+           { label: "Community", href: "/community", description: "Open builds, public discussions, contributor program.", icon: "network" },
+-          { label: "Careers", href: "/careers", description: "Hiring engineers, SEs, and designers.", icon: "star" },
++          { label: "Careers", href: "https://careers.cleanstart.com", description: "Hiring engineers, SEs, and designers.", icon: "star" },
+           { label: "Contact Us", href: "/contact-us", description: "Sales, support, partnerships, press.", icon: "mail" },
+         ],
+       },
+diff --git a/docs/web/WEB-PAGES.md b/docs/web/WEB-PAGES.md
+index 6f739f40..eefe04a4 100644
+--- a/docs/web/WEB-PAGES.md
++++ b/docs/web/WEB-PAGES.md
+@@ -76,8 +76,8 @@ down to 1024.
+ | # | Page Name | URL Slug | Type | Status | Notes |
+ |---|-----------|----------|------|--------|-------|
+ | 22 | About Us | `/about-us` | Static | ✅ | Route at `src/app/about-us/` |
+-| 23 | Careers | `/careers` | CMS Listing | ✅ | Backed by Payload `jobs` + `jobLocations` collections; published roles only. Apply form is live on CMS-native open jobs → `POST /api/career-applications/apply` (resume to private R2, application row, Brevo HR notification). |
+-| 23b | Job – Single | `/job/[slug]` | CMS Detail | ✅ | Route at `src/app/job/[slug]/` (singular — sibling to the `/careers` listing). Emits JobPosting + BreadcrumbList JSON-LD (open roles only). |
++| 23 | Careers | `/careers` | Moved | ➡️ | Moved to `careers.cleanstart.com/` (`apps/careers`) on 2026-12-09; `/careers` and `/jobs` 308 there. Backed by Payload `jobs` + `jobLocations` collections; published roles only. Apply form is live on CMS-native open jobs → `POST /api/career-applications/apply` (resume to private R2, application row, Brevo HR notification). |
++| 23b | Job - Single | `/job/[slug]` | Moved | ➡️ | Moved to `careers.cleanstart.com/job/[slug]` (`apps/careers`); the www path 308s there. Editor draft previews still render on www through `src/components/sections/careers/JobDetail.tsx`. Emits JobPosting + BreadcrumbList JSON-LD (open roles only). |
+ | 24 | Community | `/community` | Static | ✅ | Built 2026-05-22 from Figma 732:3192 |
+ | 25 | Contact Us | `/contact-us` | Static | ✅ | Built 2026-05-23 from Figma 817:14719 |
+ | 26 | Teams | `/teams` | Static | ✅ | All 5 sections built (2026-05-20) |

@@ -5,6 +5,7 @@ import { submitIndexNow } from '../lib/indexnow/submit';
 import { docCanonicalUrl } from '../lib/jsonld/url';
 import { isIndexingAllowed } from '../lib/seo-env';
 import { readSiteBaseUrl } from '../lib/site-base-url';
+import { siteUrlForCollection } from '../lib/site-url';
 
 /**
  * afterChange hook factory — pings IndexNow with the doc's canonical
@@ -32,7 +33,7 @@ export const indexNowPublishAfterChangeHook =
       const key = process.env.INDEXNOW_KEY;
       if (!key) return doc;
 
-      const baseUrl = await readSiteBaseUrl(req.payload);
+      const baseUrl = siteUrlForCollection(collection, await readSiteBaseUrl(req.payload));
       const url = docCanonicalUrl(
         baseUrl,
         collection,

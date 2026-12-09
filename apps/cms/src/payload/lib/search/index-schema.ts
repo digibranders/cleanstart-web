@@ -1,6 +1,7 @@
 import { mergeKeywordSources } from '../seo/keywords';
 import { absoluteUrl } from '../jsonld/url';
 import { collectionUrlFromDoc } from '../route-prefixes';
+import { siteUrlForCollection } from '../site-url';
 import type { IndexSettings, SearchDocument } from './client';
 
 /** Soft cap on indexed body text — Meilisearch handles bigger payloads
@@ -262,7 +263,7 @@ export const buildSearchDocument = (
     slug: doc.slug ?? null,
     path: doc.path ?? null,
   });
-  const url = path ? absoluteUrl(baseUrl, path) : null;
+  const url = path ? absoluteUrl(siteUrlForCollection(collection, baseUrl), path) : null;
 
   const body = lexicalToPlainText(doc.body) || lexicalToPlainText(doc.bioLong);
 

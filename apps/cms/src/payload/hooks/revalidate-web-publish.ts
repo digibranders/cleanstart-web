@@ -9,7 +9,32 @@ import {
   listingPathForCollection,
   sitemapTag,
 } from '../lib/route-prefixes';
-import { revalidateWebAfterCommit } from '../lib/web-revalidate';
+import { resolveCareersSiteUrl } from '../lib/site-url';
+import { revalidateWebAfterCommit, type RevalidateRequest } from '../lib/web-revalidate';
+
+/** Tag the www nav reads for the open-roles count; stays on www after jobs move to careers. */
+const CAREERS_OPEN_COUNT_TAG = 'careers-open-count';
+
+type PurgeTransaction = Parameters<typeof revalidateWebAfterCommit>[2];
+
+/**
+ * One purge for a doc's paths and tags. Jobs move to the careers app once
+ * CAREERS_SITE_URL is set: the pages and sitemap tag go there, and www only
+ * gets the open-roles count tag. Every other case sends one request to www.
+ */
+const purge = async (
+  payload: Parameters<typeof revalidateWebAfterCommit>[0],
+  collection: string,
+  request: Required<Pick<RevalidateRequest, 'paths' | 'tags'>>,
+  transactionID: PurgeTransaction,
+): Promise<void> => {
+  if (collection === 'jobs' && resolveCareersSiteUrl()) {
+    await revalidateWebAfterCommit(payload, { ...request, target: 'careers' }, transactionID);
+    await revalidateWebAfterCommit(payload, { tags: [CAREERS_OPEN_COUNT_TAG] }, transactionID);
+    return;
+  }
+  await revalidateWebAfterCommit(payload, request, transactionID);
+};
 
 type StatusDoc = { _status?: string; slug?: string | null; path?: string | null };
 
@@ -59,11 +84,7 @@ export const revalidateWebPublishAfterChangeHook =
       const tags = affectsSitemap(collection) ? [sitemapTag(collection)] : [];
       if (paths.size === 0 && tags.length === 0) return doc;
 
-      await revalidateWebAfterCommit(
-        req.payload,
-        { paths: Array.from(paths), tags },
-        req.transactionID,
-      );
+      await purge(req.payload, collection, { paths: Array.from(paths), tags }, req.transactionID);
     } catch (err) {
       req.payload.logger?.warn?.(
         {
@@ -95,11 +116,7 @@ export const revalidateWebAfterDeleteHook =
       const tags = affectsSitemap(collection) ? [sitemapTag(collection)] : [];
       if (paths.size === 0 && tags.length === 0) return doc;
 
-      await revalidateWebAfterCommit(
-        req.payload,
-        { paths: Array.from(paths), tags },
-        req.transactionID,
-      );
+      await purge(req.payload, collection, { paths: Array.from(paths), tags }, req.transactionID);
     } catch (err) {
       req.payload.logger?.warn?.(
         {

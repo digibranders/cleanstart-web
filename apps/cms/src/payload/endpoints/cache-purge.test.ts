@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { resolvePurge } from './cache-purge';
+import { requestsForPagePurge, resolvePurge } from './cache-purge';
 
 const editor = { roles: ['editor'] };
 const admin = { roles: ['admin'] };
@@ -35,5 +35,28 @@ describe('resolvePurge', () => {
     const r = resolvePurge(admin, { scope: 'custom', paths: ['/news'], tags: ['nav'] });
     expect(r.status).toBe(200);
     expect(r.request).toEqual({ paths: ['/news'], tags: ['nav'] });
+  });
+});
+
+describe('requestsForPagePurge', () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const req = { paths: ['/careers', '/job/sre'] };
+
+  it('sends one www request for jobs while CAREERS_SITE_URL is unset', () => {
+    vi.stubEnv('CAREERS_SITE_URL', '');
+    expect(requestsForPagePurge('jobs', req)).toEqual([req]);
+  });
+
+  it('sends jobs to careers and only the count tag to www when CAREERS_SITE_URL is set', () => {
+    vi.stubEnv('CAREERS_SITE_URL', 'https://careers.cleanstart.com');
+    expect(requestsForPagePurge('jobs', req)).toEqual([
+      { ...req, target: 'careers' },
+      { tags: ['careers-open-count'] },
+    ]);
+  });
+
+  it('leaves other collections on www when CAREERS_SITE_URL is set', () => {
+    vi.stubEnv('CAREERS_SITE_URL', 'https://careers.cleanstart.com');
+    expect(requestsForPagePurge('news', { paths: ['/news'] })).toEqual([{ paths: ['/news'] }]);
   });
 });

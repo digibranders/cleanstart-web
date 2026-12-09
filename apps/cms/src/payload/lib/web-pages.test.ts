@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   PURGEABLE_COLLECTIONS,
@@ -65,5 +65,20 @@ describe('purgePathsForDoc', () => {
 
   it('returns [] for an unknown collection', () => {
     expect(purgePathsForDoc('media', { slug: 'x' })).toEqual([]);
+  });
+});
+
+describe('purgePathsForDoc jobs host switch', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('purges /careers while CAREERS_SITE_URL is unset', () => {
+    vi.stubEnv('CAREERS_SITE_URL', '');
+    expect(purgePathsForDoc('jobs', { slug: 'x' })).toEqual(['/careers', '/job/x']);
+  });
+
+  it('purges the careers host root when set', () => {
+    vi.stubEnv('CAREERS_SITE_URL', 'https://careers.cleanstart.com');
+    expect(purgePathsForDoc('jobs', { slug: 'x' })).toEqual(['/', '/job/x']);
+    expect(purgePathsForDoc('news', { slug: 'x' })).toEqual(['/news', '/news/x']);
   });
 });

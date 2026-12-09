@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   INDEX_SETTINGS,
@@ -278,5 +278,22 @@ describe('buildSearchDocumentId', () => {
 describe('INDEX_UID', () => {
   it('is the cross-collection content index name', () => {
     expect(INDEX_UID).toBe('content');
+  });
+});
+
+describe('buildSearchDocument jobs host switch', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  const job = { id: 7, slug: 'sre', title: 'SRE', _status: 'published' as const };
+
+  it('keeps the job URL on the base host while CAREERS_SITE_URL is unset', () => {
+    vi.stubEnv('CAREERS_SITE_URL', '');
+    expect(buildSearchDocument('https://cleanstart.com', 'jobs', job)?.url).toBe('https://cleanstart.com/job/sre');
+  });
+
+  it('uses the careers host for jobs only when set', () => {
+    vi.stubEnv('CAREERS_SITE_URL', 'https://careers.cleanstart.com');
+    expect(buildSearchDocument('https://cleanstart.com', 'jobs', job)?.url).toBe('https://careers.cleanstart.com/job/sre');
+    expect(buildSearchDocument('https://cleanstart.com', 'blogs', job)?.url).toBe('https://cleanstart.com/blogs/sre');
   });
 });

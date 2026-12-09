@@ -10,12 +10,13 @@ import { describe, expect, it } from "vitest";
 // (a) the file calls breadcrumbTrail( and (b) it has no hardcoded Home crumb.
 const rel = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 
+// Careers hero and JobDetail are exempt: they build the trail from CAREERS_LISTING_PATH,
+// because the listing lives at "/" on careers.cleanstart.com and "/careers" on www.
 const HEROES = [
   "../../components/sections/news-detail/NewsDetailHero.tsx",
   "../../components/sections/blog/BlogDetailHero.tsx",
   "../../components/sections/guide/GuideDetailHero.tsx",
   "../../components/sections/events/EventDetailHero.tsx",
-  "../../components/sections/careers/CareerDetailHero.tsx",
   "../../components/sections/resource/ResourceDetailHero.tsx",
 ];
 

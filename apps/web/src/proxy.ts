@@ -57,7 +57,7 @@ function shouldRedirectApex(host: string | null) {
   return bare === APEX_HOST;
 }
 
-function shouldRedirectTrailingSlash(pathname: string) {
+export function shouldRedirectTrailingSlash(pathname: string) {
   if (pathname === "/") return false;
   if (!pathname.endsWith("/")) return false;
   // Leave file-style routes alone (e.g. a trailing-slashed `/sitemap.xml/`).

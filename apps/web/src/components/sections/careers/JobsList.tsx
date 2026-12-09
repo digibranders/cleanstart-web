@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Job } from "@/lib/jobs";
+import { careersListingHref } from "@/lib/jobs-utils";
 import { Pagination } from "@/components/ui/Pagination";
 import { JobCard } from "./JobCard";
 import { RevealStagger, RevealItem } from "@/components/ui/Reveal";
@@ -26,7 +27,7 @@ function buildPageHref(
   if (searchQuery) params.set("q", searchQuery);
   if (page > 1) params.set("page", String(page));
   const qs = params.toString();
-  return qs ? `/careers?${qs}` : "/careers";
+  return careersListingHref(qs);
 }
 
 export function JobsList({
@@ -55,7 +56,7 @@ export function JobsList({
         >
           No open roles match your filters.{" "}
           {hasActiveFilter ? (
-            <Link href="/careers" className="text-[#4a3bf1] underline">
+            <Link href={careersListingHref()} className="text-[#4a3bf1] underline">
               Clear filters
             </Link>
           ) : null}
