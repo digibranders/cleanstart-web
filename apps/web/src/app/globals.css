@@ -4943,6 +4943,904 @@ body {
   color: #ffffff;
 }
 
+/* ── Inline CTA card: art-led styles ──────────────────────────────────────────
+ * Eleven more styles of the same card, picked per card in the CMS. Markup is in
+ * InlineCtaCard.tsx; the moving parts (digest wall, canvases, pull command) are
+ * in CtaLive.tsx. Hover effects are extras: every card reads fully at rest.
+ */
+.article-body .article-cta {
+  --cta-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --cta-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .75 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.article-body .article-cta__art {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Strip: the shared frame of the slim, art-backed styles. */
+.article-body .article-cta--strip {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 124px;
+  cursor: pointer;
+  color: #ffffff;
+}
+
+.article-body .article-cta--strip .article-cta__heading {
+  max-width: 20ch;
+  color: inherit;
+}
+
+/* Grain strip + Bit stream: one gradient panel, two backdrops. */
+.article-body .article-cta--grain,
+.article-body .article-cta--bits {
+  background: linear-gradient(100deg, #10123e 0%, #131e8f 34%, #3960f9 66%, #2cc1eb 100%);
+}
+
+.article-body .article-cta--grain.article-cta--violet,
+.article-body .article-cta--bits.article-cta--violet {
+  background: linear-gradient(100deg, #151021 0%, #471ec0 42%, #9a51ff 74%, #dab6f3 100%);
+}
+
+.article-body .article-cta--grain::before,
+.article-body .article-cta--bits::before,
+.article-body .article-cta--guilloche::before,
+.article-body .article-cta--graph::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cta-grain);
+  mix-blend-mode: soft-light;
+  opacity: 0.85;
+}
+
+/* A soft light follows the pointer. */
+.article-body .article-cta--grain::after,
+.article-body .article-cta--bits::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  mix-blend-mode: overlay;
+  background: radial-gradient(300px circle at var(--mx, 70%) var(--my, 50%), rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 68%);
+  transition: opacity 0.6s var(--cta-ease);
+}
+
+.article-body .article-cta--grain:hover::after,
+.article-body .article-cta--bits:hover::after {
+  opacity: 1;
+}
+
+.article-body .article-cta__wall,
+.article-body .article-cta--bits .article-cta__canvas {
+  top: -10px;
+  right: 0;
+  bottom: -10px;
+  width: 100%;
+  opacity: 0.5;
+  mask-image: linear-gradient(180deg, transparent 20%, #000 80%);
+}
+
+.article-body .article-cta__wall {
+  overflow: hidden;
+  font: 400 11px/1.6 var(--font-mono), ui-monospace, Menlo, monospace;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.32);
+  transition: color 0.6s var(--cta-ease);
+}
+
+.article-body .article-cta--grain:hover .article-cta__wall {
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.article-body .article-cta__row {
+  display: flex;
+  width: max-content;
+  animation: article-cta-drift var(--d, 60s) linear infinite paused;
+}
+
+.article-body .article-cta__row:nth-child(even) {
+  animation-direction: reverse;
+}
+
+.article-body .article-cta.is-live .article-cta__row {
+  animation-play-state: running;
+}
+
+.article-body .article-cta__row span {
+  margin-right: 2.2em;
+  transition: color 0.5s var(--cta-ease);
+}
+
+.article-body .article-cta__row span.is-busy {
+  color: rgba(255, 255, 255, 0.6);
+  transition: none;
+}
+
+.article-body .article-cta__row span.is-lit {
+  color: #ffffff;
+}
+
+@keyframes article-cta-drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.article-body .article-cta__canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-mono), ui-monospace, Menlo, monospace;
+}
+
+/* Layers: an image's layer stack, which spreads past the card on hover. */
+.article-body .article-cta--layers {
+  overflow: visible;
+  background: radial-gradient(70% 160% at 64% 50%, #2c1b78 0%, #151021 72%);
+}
+
+.article-body .article-cta--layers .article-cta__art {
+  top: 44px;
+  right: 26px;
+  width: 62px;
+  height: 62px;
+}
+
+.article-body .article-cta--layers .article-cta__art i {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  transform: translateY(calc(var(--y) * var(--spread, 1))) scaleY(0.5) rotate(45deg);
+  background: linear-gradient(135deg, rgba(134, 72, 240, 0.92), rgba(71, 30, 192, 0.88));
+  box-shadow: inset 0 0 0 1.5px rgba(218, 182, 243, 0.75);
+  transition: transform 0.8s var(--cta-ease);
+}
+
+.article-body .article-cta--layers .article-cta__art i:nth-child(1) { --y: 27px; }
+.article-body .article-cta--layers .article-cta__art i:nth-child(2) { --y: 9px; }
+.article-body .article-cta--layers .article-cta__art i:nth-child(3) { --y: -9px; }
+.article-body .article-cta--layers .article-cta__art i:nth-child(4) {
+  --y: -27px;
+  background: linear-gradient(135deg, #7fe3ff, #2cc1eb);
+  box-shadow: inset 0 0 0 1.5px #d9f6ff;
+}
+
+.article-body .article-cta--layers:hover .article-cta__art {
+  --spread: 2;
+}
+
+/* Scan: a sonar pulse over a dot matrix. */
+.article-body .article-cta--scan {
+  background: #0b0d26;
+}
+
+.article-body .article-cta--scan .article-cta__canvas {
+  inset: 0;
+  mask-image: linear-gradient(180deg, transparent 30%, #000 75%);
+}
+
+/* Blueprint: grid paper, and a cube that inks in as the card scrolls into view. */
+.article-body .article-cta--blueprint {
+  color: #10123e;
+  box-shadow: inset 0 0 0 1px rgba(57, 96, 249, 0.28);
+  background:
+    linear-gradient(rgba(57, 96, 249, 0.11) 1px, transparent 1px) 0 2px / 100% 20px,
+    linear-gradient(90deg, rgba(57, 96, 249, 0.11) 1px, transparent 1px) 12px 0 / 20px 100%,
+    #eef3ff;
+}
+
+.article-body .article-cta--blueprint .article-cta__art {
+  right: -50px;
+  bottom: -14px;
+  width: 200px;
+  height: 112px;
+  fill: none;
+  stroke: #3960f9;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.article-body .article-cta--blueprint .is-thin { stroke-width: 0.8; opacity: 0.7; }
+.article-body .article-cta--blueprint .is-dash { stroke-dasharray: 3 4; opacity: 0.6; }
+.article-body .article-cta--blueprint .is-fill { fill: rgba(57, 96, 249, 0.12); stroke: none; }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .article-body .article-cta--blueprint .is-draw {
+      stroke-dasharray: 1;
+      animation: article-cta-ink linear both;
+      animation-timeline: view();
+      animation-range: entry 40% cover 45%;
+    }
+  }
+}
+
+@keyframes article-cta-ink {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Guilloche: an engraved rosette that turns on hover. */
+.article-body .article-cta--guilloche {
+  background: linear-gradient(100deg, #151021 0%, #3a1aa3 50%, #3960f9 100%);
+}
+
+.article-body .article-cta--guilloche .article-cta__art {
+  top: 50%;
+  right: -120px;
+  width: 330px;
+  height: 330px;
+  max-width: none;
+  margin-top: -165px;
+  opacity: 0.5;
+  transition: transform 2.6s var(--cta-ease);
+}
+
+.article-body .article-cta--guilloche:hover .article-cta__art {
+  transform: rotate(24deg);
+}
+
+/* Graph: a dependency graph whose highlighted chain flows on hover. */
+.article-body .article-cta--graph {
+  background: linear-gradient(100deg, #10123e 0%, #131e8f 100%);
+}
+
+.article-body .article-cta--graph .article-cta__art {
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 46%;
+  mask-image: linear-gradient(90deg, transparent, #000 30%);
+}
+
+.article-body .article-cta--graph .is-edge { stroke: rgba(255, 255, 255, 0.2); stroke-width: 1; }
+.article-body .article-cta--graph .is-node { fill: rgba(255, 255, 255, 0.55); }
+.article-body .article-cta--graph .is-chain-node { fill: #7fe3ff; }
+.article-body .article-cta--graph .is-chain {
+  fill: none;
+  stroke: #2cc1eb;
+  stroke-width: 1.8;
+  stroke-dasharray: 7 7;
+  stroke-linecap: round;
+}
+
+.article-body .article-cta--graph:hover .is-chain {
+  animation: article-cta-flow 0.9s linear infinite;
+}
+
+@keyframes article-cta-flow {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+/* Compact bar: one slim row. A light runs round the border; on hover the
+ * button's blue floods the bar. */
+@property --article-cta-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.article-body .article-cta--compact {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 14px;
+  border-radius: 14px;
+  cursor: pointer;
+  color: #111111;
+  box-shadow: inset 0 0 0 1px rgba(57, 96, 249, 0.18);
+  background:
+    linear-gradient(90deg, #f1f3fe 30%, rgba(241, 243, 254, 0) 75%),
+    radial-gradient(rgba(57, 96, 249, 0.26) 1px, transparent 1.4px) 0 0 / 12px 12px,
+    #f1f3fe;
+}
+
+.article-body .article-cta--compact::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--article-cta-angle), transparent 0 76%, #2cc1eb 88%, #3960f9 96%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: article-cta-beam 7s linear infinite;
+}
+
+@keyframes article-cta-beam {
+  to {
+    --article-cta-angle: 360deg;
+  }
+}
+
+.article-body .article-cta--compact::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg, #2a47d6, #3960f9);
+  clip-path: circle(0 at calc(100% - 96px) 50%);
+  transition: clip-path 0.75s var(--cta-ease);
+}
+
+.article-body .article-cta--compact:hover::after {
+  clip-path: circle(140% at calc(100% - 96px) 50%);
+}
+
+.article-body .article-cta__mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #151021, #131e8f);
+  transition: transform 0.6s var(--cta-ease);
+}
+
+.article-body .article-cta--compact:hover .article-cta__mark {
+  transform: rotate(-8deg) scale(1.06);
+}
+
+.article-body .article-cta--compact .article-cta__heading {
+  flex: 1;
+  min-width: 12ch;
+  font-size: var(--fs-body);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  transition: color 0.35s var(--cta-ease);
+}
+
+.article-body .article-cta--compact:hover .article-cta__heading {
+  color: #ffffff;
+}
+
+.article-body .article-cta__go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  height: var(--btn-h-lg, 2.75rem);
+  padding: 0 6px 0 18px;
+  border-radius: 8px;
+  background: #3960f9;
+  color: #ffffff;
+  font: 500 var(--btn-fs-md, 15px) / 1 var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 0.35s var(--cta-ease), color 0.35s var(--cta-ease);
+}
+
+.article-body .article-cta__go:focus-visible,
+.article-body .article-cta__pull-link:focus-visible,
+.article-body .article-cta__copy:focus-visible,
+.article-body .article-cta__chips button:focus-visible {
+  outline: 2px solid #33baec;
+  outline-offset: 3px;
+}
+
+.article-body .article-cta--compact:hover .article-cta__go {
+  background: #ffffff;
+  color: #10123e;
+}
+
+.article-body .article-cta__go-arrow {
+  position: relative;
+  overflow: hidden;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.18);
+  font-style: normal;
+  transition: background-color 0.35s var(--cta-ease);
+}
+
+.article-body .article-cta--compact:hover .article-cta__go-arrow {
+  background: rgba(57, 96, 249, 0.12);
+}
+
+/* The arrow leaves to the right and a second one arrives from the left. */
+.article-body .article-cta__go-arrow b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 400;
+  transition: transform 0.5s var(--cta-ease);
+}
+
+.article-body .article-cta__go-arrow b + b { transform: translateX(-110%); }
+.article-body .article-cta--compact:hover .article-cta__go-arrow b { transform: translateX(110%); }
+.article-body .article-cta--compact:hover .article-cta__go-arrow b + b { transform: none; }
+
+/* Report shelf: the resource's own cover, lifted off a dark panel. */
+.article-body .article-cta--report {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 22px;
+  margin-top: calc(2rem + 44px);
+  padding: 24px;
+  color: #ffffff;
+  background:
+    radial-gradient(300px circle at 118px 58%, rgba(154, 81, 255, 0.6), rgba(154, 81, 255, 0) 72%),
+    radial-gradient(420px circle at 100% 100%, rgba(44, 193, 235, 0.22), rgba(44, 193, 235, 0) 70%),
+    linear-gradient(105deg, #151021 0%, #10123e 48%, #241a7a 100%);
+}
+
+.article-body .article-cta--report::before,
+.article-body .article-cta--report::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.article-body .article-cta--report::before {
+  background: var(--cta-grain);
+  mix-blend-mode: soft-light;
+  opacity: 0.8;
+}
+
+.article-body .article-cta--report::after {
+  background:
+    repeating-linear-gradient(30deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(150deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 26px);
+  mask-image: linear-gradient(90deg, transparent 32%, #000 100%);
+}
+
+.article-body .article-cta__stack {
+  position: relative;
+  height: 190px;
+  margin-top: -44px;
+}
+
+.article-body .article-cta__cover,
+.article-body .article-cta__sheet {
+  position: absolute;
+  bottom: 0;
+  left: 14px;
+  width: 148px;
+  height: 192px;
+  border-radius: 6px;
+  transform-origin: 50% 100%;
+  box-shadow: 0 22px 40px -14px rgba(5, 6, 26, 0.7), 0 2px 8px rgba(5, 6, 26, 0.35);
+  transition: transform 0.7s var(--cta-ease);
+}
+
+.article-body .article-cta__cover {
+  object-fit: cover;
+  transform: rotate(-4deg);
+}
+
+/* The page behind the cover is drawn, so the card works for any resource. */
+.article-body .article-cta__sheet {
+  transform: rotate(7deg) translateX(18px);
+  background:
+    linear-gradient(#c9cdee, #c9cdee) 16px 22px / 58% 7px no-repeat,
+    repeating-linear-gradient(#dfe2f3 0 3px, transparent 3px 11px) 16px 44px / calc(100% - 32px) 120px no-repeat,
+    #f6f7fd;
+}
+
+.article-body .article-cta--report:hover .article-cta__sheet { transform: rotate(9deg) translate(16px, -14px); }
+.article-body .article-cta--report:hover .article-cta__cover { transform: rotate(-8deg) translate(-8px, -6px); }
+
+.article-body .article-cta__kicker {
+  margin: 0 0 8px;
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  color: #dab6f3;
+}
+
+.article-body .article-cta--report .article-cta__heading {
+  color: #ffffff;
+}
+
+.article-body .article-cta__summary {
+  max-width: 44ch;
+  margin: 8px 0 18px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #c9cdee;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.article-body .article-cta--report .article-cta__heading + .article-cta__button {
+  margin-top: 18px;
+}
+
+/* Pull command: pick an image, copy the docker pull line. */
+.article-body .article-cta--pull {
+  display: block;
+  padding: 24px 20px;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: radial-gradient(90% 120% at 100% 0%, rgba(44, 193, 235, 0.16), rgba(44, 193, 235, 0) 60%), #151021;
+}
+
+.article-body .article-cta__pull-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.article-body .article-cta--pull .article-cta__heading {
+  color: #ffffff;
+}
+
+.article-body .article-cta__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.article-body .article-cta__chips button {
+  height: 32px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  color: #b9c0e6;
+  font: 500 13px var(--font-mono), ui-monospace, Menlo, monospace;
+  cursor: pointer;
+  transition: background-color 0.25s var(--cta-ease), color 0.25s var(--cta-ease);
+}
+
+.article-body .article-cta__chips button:hover {
+  color: #ffffff;
+}
+
+.article-body .article-cta__chips button[aria-pressed="true"] {
+  background: #ffffff;
+  box-shadow: none;
+  color: #151021;
+}
+
+.article-body .article-cta__line {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.article-body .article-cta__cmd {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  font: 400 13px/1.4 var(--font-mono), ui-monospace, Menlo, monospace;
+  color: #e8ecff;
+  word-break: break-all;
+}
+
+.article-body .article-cta__sigil {
+  margin-right: 10px;
+  color: #2cc1eb;
+  user-select: none;
+}
+
+.article-body .article-cta__caret {
+  display: inline-block;
+  width: 8px;
+  height: 18px;
+  margin-left: 3px;
+  vertical-align: -3px;
+  background: #2cc1eb;
+}
+
+.article-body .article-cta__copy {
+  min-width: 92px;
+  height: var(--btn-h-lg, 2.75rem);
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #151021;
+  font: 500 15px var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+  transition: transform 0.25s var(--cta-ease);
+}
+
+.article-body .article-cta__copy:active {
+  transform: scale(0.97);
+}
+
+.article-body .article-cta__pull-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin: 16px 0 0;
+  font-size: var(--fs-caption);
+  color: #aab1d6;
+}
+
+.article-body .article-cta__pull-link {
+  color: #ffffff;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.article-body .article-cta__pull-link span {
+  display: inline-block;
+  transition: transform 0.35s var(--cta-ease);
+}
+
+.article-body .article-cta__pull-link:hover span {
+  transform: translateX(4px);
+}
+
+/* Ticket: the button sits on a stub that starts to tear off on hover. */
+.article-body .article-cta--ticket {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  border-radius: 0;
+  cursor: pointer;
+  color: #ffffff;
+}
+
+.article-body .article-cta__ticket-main {
+  --notch-a: 0 100%;
+  --notch-b: 100% 100%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 24px 24px 36px;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(100deg, #2a47d6 0%, #3960f9 70%);
+}
+
+.article-body .article-cta__stub {
+  --notch-a: 0 0;
+  --notch-b: 100% 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 0 0 16px 16px;
+  background: #e7ecff;
+  box-shadow: inset 0 0 0 1px rgba(57, 96, 249, 0.22);
+  color: #10123e;
+  transform-origin: 0 100%;
+  transition: transform 0.8s var(--cta-ease);
+}
+
+/* Two punched notches where the stub meets the ticket. */
+.article-body .article-cta__ticket-main,
+.article-body .article-cta__stub {
+  -webkit-mask:
+    radial-gradient(circle 9px at var(--notch-a), transparent 8.5px, #000 9px),
+    radial-gradient(circle 9px at var(--notch-b), transparent 8.5px, #000 9px);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle 9px at var(--notch-a), transparent 8.5px, #000 9px),
+    radial-gradient(circle 9px at var(--notch-b), transparent 8.5px, #000 9px);
+  mask-composite: intersect;
+}
+
+.article-body .article-cta__ticket-main::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cta-grain);
+  mix-blend-mode: soft-light;
+  opacity: 0.8;
+}
+
+.article-body .article-cta__ticket-main::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  width: 14px;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0 5px, transparent 5px 10px);
+}
+
+.article-body .article-cta--ticket .article-cta__kicker {
+  margin: 0;
+  font: 500 12px var(--font-mono), ui-monospace, Menlo, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #cfd9ff;
+}
+
+.article-body .article-cta--ticket .article-cta__heading {
+  max-width: 20ch;
+  color: #ffffff;
+}
+
+.article-body .article-cta__stub::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: 14px;
+  left: 14px;
+  border-top: 2px dashed rgba(16, 18, 62, 0.32);
+}
+
+.article-body .article-cta__barcode {
+  width: 118px;
+  height: 18px;
+  opacity: 0.8;
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px, currentColor 5px 6px, transparent 6px 8px, currentColor 8px 11px, transparent 11px 13px, currentColor 13px 14px, transparent 14px 17px);
+}
+
+@media (min-width: 640px) {
+  .article-body .article-cta__wall,
+  .article-body .article-cta--bits .article-cta__canvas {
+    width: 60%;
+    opacity: 1;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
+  }
+
+  .article-body .article-cta--layers .article-cta__art {
+    top: 50%;
+    right: 206px;
+    width: 84px;
+    height: 84px;
+    margin-top: -42px;
+  }
+
+  .article-body .article-cta--scan .article-cta__canvas {
+    inset: 0 0 0 auto;
+    width: 62%;
+    mask-image: linear-gradient(90deg, transparent, #000 34%);
+  }
+
+  .article-body .article-cta--blueprint .article-cta__art {
+    top: 0;
+    right: 176px;
+    bottom: auto;
+    width: 220px;
+    height: 100%;
+  }
+
+  .article-body .article-cta--guilloche .article-cta__art {
+    right: 96px;
+  }
+
+  .article-body .article-cta--graph .article-cta__art {
+    top: 0;
+    width: 68%;
+    height: 100%;
+  }
+
+  .article-body .article-cta--compact {
+    flex-wrap: nowrap;
+    padding: 10px 10px 10px 12px;
+  }
+
+  .article-body .article-cta__go {
+    flex-shrink: 0;
+    width: auto;
+  }
+
+  .article-body .article-cta--report {
+    grid-template-columns: 190px 1fr;
+    align-items: center;
+    gap: 8px 28px;
+    margin-top: calc(2rem + 36px);
+    padding: 28px 32px 28px 28px;
+  }
+
+  .article-body .article-cta__stack {
+    height: 210px;
+    margin-top: -52px;
+  }
+
+  .article-body .article-cta--pull {
+    padding: 28px 30px 26px;
+  }
+
+  .article-body .article-cta__line {
+    flex-direction: row;
+    align-items: center;
+    min-height: 56px;
+    padding: 6px 6px 6px 18px;
+  }
+
+  .article-body .article-cta__cmd {
+    overflow: hidden;
+    font-size: 15px;
+    white-space: nowrap;
+    word-break: normal;
+  }
+
+  .article-body .article-cta--ticket {
+    flex-direction: row;
+    min-height: 132px;
+  }
+
+  .article-body .article-cta__ticket-main {
+    --notch-a: 100% 0;
+    --notch-b: 100% 100%;
+    padding: 24px 32px 24px 44px;
+    border-radius: 16px 0 0 16px;
+  }
+
+  .article-body .article-cta__stub {
+    --notch-a: 0 0;
+    --notch-b: 0 100%;
+    width: 206px;
+    border-radius: 0 16px 16px 0;
+  }
+
+  .article-body .article-cta__stub::before {
+    top: 14px;
+    right: auto;
+    bottom: 14px;
+    left: -1px;
+    border-top: 0;
+    border-left: 2px dashed rgba(16, 18, 62, 0.32);
+  }
+
+  .article-body .article-cta--ticket:hover .article-cta__stub {
+    transform: translateX(7px) rotate(4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .article-body .article-cta,
+  .article-body .article-cta *,
+  .article-body .article-cta::before,
+  .article-body .article-cta::after,
+  .article-body .article-cta *::before,
+  .article-body .article-cta *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* ── CleanStart code block ───────────────────────────────────────────────────
  * Server-rendered via <CodeBlock> (apps/web/src/components/code/CodeBlock.tsx).
  * Shiki produces inline-styled <span> token spans; this scope owns layout,

@@ -13,6 +13,7 @@ import {
   resolveResourceTypeLabel,
 } from "@/lib/resources";
 import { highlightLexical } from "@/lib/highlightLexical";
+import { resolveLexicalCtas } from "@/lib/lexical-cta";
 import { resolveLexicalVideos } from "@/lib/lexical-videos";
 import { buildPageMetadata } from "@/lib/seo/canonical";
 import { resolveCmsSeo } from "@/lib/seo/cms-seo";
@@ -121,7 +122,7 @@ export async function renderResourceDetail({
     />
   );
 
-  const highlightedBody = await highlightLexical(resource.body ?? null).then(resolveLexicalVideos);
+  const highlightedBody = await highlightLexical(resource.body ?? null).then(resolveLexicalVideos).then(resolveLexicalCtas);
   const resourceWithHighlighted = { ...resource, body: highlightedBody ?? null };
 
   return (

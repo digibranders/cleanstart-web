@@ -6,6 +6,7 @@ import type { LexicalNode, LexicalRoot, LexicalTableNode } from "@/lib/blog";
 import { CodeBlock } from "@/components/code/CodeBlock";
 import { ArticleVideo } from "@/components/article/ArticleVideo";
 import { InlineCtaCard } from "@/components/article/InlineCtaCard";
+import type { CtaResourceData } from "@/lib/lexical-cta";
 import type { ArticleVideoData } from "@/lib/lexical-videos";
 import { SITE_URL } from "@/lib/seo/canonical";
 
@@ -120,7 +121,12 @@ type InlineCtaFields = {
   heading?: string | null;
   buttonLabel?: string | null;
   buttonUrl?: string | null;
-  variant?: "soft" | "solid" | null;
+  variant?: string | null;
+  colourway?: string | null;
+  kicker?: string | null;
+  /** Written by `resolveLexicalCtas` before render. */
+  _resource?: CtaResourceData | null;
+  images?: unknown;
 };
 
 type LexicalCodeNodeWithLines = Extract<LexicalNode, { type: "code" }> & {
@@ -316,7 +322,11 @@ function renderNode(node: LexicalNode, key: string): React.ReactNode {
             heading={cta.heading ?? ""}
             buttonLabel={cta.buttonLabel ?? ""}
             buttonUrl={cta.buttonUrl ?? "#"}
-            variant={cta.variant ?? "soft"}
+            variant={cta.variant}
+            colourway={cta.colourway}
+            kicker={cta.kicker}
+            resource={cta._resource}
+            images={Array.isArray(cta.images) ? cta.images.filter((n): n is string => typeof n === "string") : null}
           />
         );
       }
