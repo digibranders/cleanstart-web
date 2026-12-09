@@ -29,6 +29,8 @@ export const News: CollectionConfig = {
   labels: { singular: 'News article', plural: 'News' },
   admin: {
     useAsTitle: 'title',
+    // Query only the visible columns: without this the list ships every row's full body to the browser.
+    enableListViewSelectAPI: true,
     defaultColumns: ['title', 'newsCategories', 'publicationDate', '_status', 'updatedAt'],
     group: 'Content',
     components: {

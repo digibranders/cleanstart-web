@@ -34,6 +34,8 @@ export const KnowledgeBase: CollectionConfig = {
   labels: { singular: 'Knowledge article', plural: 'Knowledge Hub' },
   admin: {
     useAsTitle: 'title',
+    // Query only the visible columns: without this the list ships every row's full body to the browser.
+    enableListViewSelectAPI: true,
     defaultColumns: ['title', 'category', '_status', 'lastReviewedAt', 'updatedAt'],
     group: 'Content',
     description:

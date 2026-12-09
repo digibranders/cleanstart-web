@@ -32,6 +32,8 @@ export const Resources: CollectionConfig = {
   labels: { singular: 'Resource', plural: 'Resources' },
   admin: {
     useAsTitle: 'title',
+    // Query only the visible columns: without this the list ships every row's full body to the browser.
+    enableListViewSelectAPI: true,
     defaultColumns: ['title', 'typeRef', 'gated', 'accessLevel', '_status', 'updatedAt'],
     group: 'Content',
     components: {

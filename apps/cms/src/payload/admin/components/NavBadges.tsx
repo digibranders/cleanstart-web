@@ -237,6 +237,9 @@ export const NavBadges = (): ReactElement | null => {
         if (status) url.searchParams.set('where[_status][equals]', status);
         url.searchParams.set('limit', '1');
         url.searchParams.set('depth', '0');
+        // Only `totalDocs` is read. Without a select the one row returned is a
+        // whole document (30 to 46 KB with its body), eleven times per page load.
+        url.searchParams.set('select[updatedAt]', 'true');
         // `draft: true` is needed so unpublished versioned docs are
         // included in the count. Harmless on non-versioned collections.
         url.searchParams.set('draft', 'true');

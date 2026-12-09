@@ -49,6 +49,8 @@ export const LegalDocuments: CollectionConfig = {
   labels: { singular: 'Legal Document', plural: 'Legal Documents' },
   admin: {
     useAsTitle: 'title',
+    // Query only the visible columns: without this the list ships every row's full body to the browser.
+    enableListViewSelectAPI: true,
     defaultColumns: ['title', 'order', 'effectiveDate', '_status', 'updatedAt'],
     group: 'Content',
     components: {
