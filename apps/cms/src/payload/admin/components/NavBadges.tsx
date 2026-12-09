@@ -89,6 +89,30 @@ let cachedCounts: Record<string, CountBucket> = {};
  */
 let cachedCountsAt = 0;
 
+let draftCountsInFlight: Promise<Record<string, number> | null> | null = null;
+
+/**
+ * Draft counts for every versioned collection in one request. Callers that
+ * overlap share it: the component can mount twice within a few milliseconds,
+ * and each mount used to fire the whole batch. `null` means the request
+ * failed, so the caller keeps the counts it already has.
+ */
+export const loadDraftCounts = (): Promise<Record<string, number> | null> => {
+  draftCountsInFlight ??= (async () => {
+    try {
+      const res = await fetch('/api/nav-badge-counts', { credentials: 'include' });
+      if (!res.ok) return null;
+      const body = (await res.json()) as { drafts?: Record<string, number> };
+      return body.drafts ?? null;
+    } catch {
+      return null;
+    }
+  })().finally(() => {
+    draftCountsInFlight = null;
+  });
+  return draftCountsInFlight;
+};
+
 /**
  * Mounts globally via `admin.components.actions` and renders nothing.
  * On mount + every 60s it fetches draft counts for every versioned
@@ -275,20 +299,15 @@ export const NavBadges = (): ReactElement | null => {
       headerSlug = listSlug;
       cachedCountsAt = Date.now();
 
-      // Sidebar badges only consume the `draft` tally, so fetch those
-      // first and inject each as it resolves — badges appear
-      // progressively instead of all-or-nothing after the slowest
-      // request.
-      const draftWork = VERSIONED_CONTENT.map(async (slug) => {
-        const draft = await fetchCount(slug, 'draft');
-        if (cancelled) return;
-        setCount(slug, { draft });
+      const draftWork = loadDraftCounts().then((drafts) => {
+        if (cancelled || !drafts) return;
+        for (const slug of VERSIONED_CONTENT) setCount(slug, { draft: drafts[slug] ?? 0 });
         inject();
       });
 
       const headerWork = listSlug ? [fetchHeaderCount(listSlug)] : [];
 
-      await Promise.all([...draftWork, ...headerWork]);
+      await Promise.all([draftWork, ...headerWork]);
     };
 
     // Re-inject on a timer so the badges survive Payload's route
