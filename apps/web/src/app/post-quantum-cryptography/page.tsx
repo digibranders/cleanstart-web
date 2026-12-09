@@ -19,13 +19,9 @@ import { getPageGraph } from '@/lib/seo/compose-page';
  *
  * Landing page built from the client's "PQC LP" brief (third version: the
  * readiness path, the five software foundations and the verification steps).
- * DRAFT: noindex and nofollow and absent from the sitemap.
- * It is linked from the Solutions menu, under Compliance, so reviewers can
- * reach it; unlink it there if it must stay hidden when this branch ships.
- * Title and description are ours (description is under 160 characters). To
- * launch: drop `noindex` and `nofollow`, add the route to the sitemap's
- * STATIC_ROUTES, move it from INTENTIONALLY_UNREGISTERED to PAGE_REGISTRY_SEED
- * and seed its pageRegistry row in prod.
+ * Launched 2026-12-09: indexable, in the sitemap and in PAGE_REGISTRY_SEED.
+ * Linked from the Solutions menu, under Compliance.
+ * Title and description are ours (description is under 160 characters).
  *
  * Band rhythm: dark hero, white, tinted, white (the five foundations), tinted (the
  * report panel), DARK, so only one dark run reaches the footer's CTA card (the same
@@ -38,8 +34,6 @@ export const metadata = buildPageMetadata({
     'Find cryptographic algorithms with CBOMs, assess PQC readiness, deploy hardened images and verify which key exchange is actually negotiated.',
   path: '/post-quantum-cryptography',
   eyebrow: 'Solutions',
-  noindex: true,
-  nofollow: true,
 });
 
 export const revalidate = 21600; // 6h ISR fallback; on-demand publish revalidation keeps this fresh

@@ -115,6 +115,8 @@ export const PAGE_REGISTRY_SEED: readonly PageRegistrySeedRow[] = [
   { path: '/industries/software-applications', title: 'Software', kind: 'static', order: 51, webPageType: 'WebPage' },
   { path: '/industries/telecom', title: 'Telecom', kind: 'static', order: 63, webPageType: 'WebPage' },
   { path: '/resources/state-of-software-dependency-trust', title: 'State of Software Dependency Trust 2026', kind: 'static', order: 64, webPageType: 'WebPage' },
+  // Launched 2026-12-09.
+  { path: '/post-quantum-cryptography', title: 'Post-Quantum Cryptography', kind: 'static', order: 65, webPageType: 'WebPage' },
   { path: '/compare/cleanstart-vs-docker-hardened-images', title: 'Docker Hardened Images vs CleanStart', kind: 'static', order: 52, webPageType: 'WebPage' },
   // Launched 2026-09-22.
   { path: '/tricorder', title: 'Tricorder', kind: 'static', order: 53, webPageType: 'WebPage' },
