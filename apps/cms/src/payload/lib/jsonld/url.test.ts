@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { absoluteUrl, docCanonicalUrl } from './url';
 
@@ -128,5 +128,26 @@ describe('docCanonicalUrl', () => {
         }),
       ).toBe('https://other.example/article');
     });
+  });
+});
+
+describe('docCanonicalUrl careers host', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('keeps jobs on the base host while CAREERS_SITE_URL is unset', () => {
+    vi.stubEnv('CAREERS_SITE_URL', '');
+    expect(docCanonicalUrl('https://www.cleanstart.com', 'jobs', { slug: 'sre' })).toBe(
+      'https://www.cleanstart.com/job/sre',
+    );
+  });
+
+  it('moves jobs, and only jobs, to the careers host when set', () => {
+    vi.stubEnv('CAREERS_SITE_URL', 'https://careers.cleanstart.com');
+    expect(docCanonicalUrl('https://www.cleanstart.com', 'jobs', { slug: 'sre' })).toBe(
+      'https://careers.cleanstart.com/job/sre',
+    );
+    expect(docCanonicalUrl('https://www.cleanstart.com', 'blogs', { slug: 'hello' })).toBe(
+      'https://www.cleanstart.com/blogs/hello',
+    );
   });
 });

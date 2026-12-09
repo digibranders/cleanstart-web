@@ -5,6 +5,7 @@ import { hasRole } from '../access/typed-user';
 import { isPurgeableCollection, purgePathsForDoc } from '../lib/web-pages';
 import type { RevalidateRequest } from '../lib/web-revalidate';
 import { revalidateWeb } from '../lib/web-revalidate';
+import { resolveCareersSiteUrl } from '../lib/site-url';
 
 const json = (data: unknown, init?: ResponseInit): Response =>
   new Response(JSON.stringify(data), {
@@ -76,6 +77,22 @@ export const resolvePurge = (user: unknown, body: PurgeBody): PurgePlan => {
   return { status: 200, request };
 };
 
+/** Tag the www nav reads for the open-roles count; stays on www after jobs move to careers. */
+const CAREERS_OPEN_COUNT_TAG = 'careers-open-count';
+
+/**
+ * Requests to send for one page purge. Jobs move to the careers app once
+ * CAREERS_SITE_URL is set: pages go there and www keeps only the open-roles
+ * count tag. Everything else is one request to www.
+ */
+export const requestsForPagePurge = (
+  collection: string,
+  request: RevalidateRequest,
+): RevalidateRequest[] =>
+  collection === 'jobs' && resolveCareersSiteUrl()
+    ? [{ ...request, target: 'careers' }, { tags: [CAREERS_OPEN_COUNT_TAG] }]
+    : [request];
+
 /**
  * POST /api/cache-purge — on-demand ISR cache invalidation from the admin.
  *
@@ -122,10 +139,15 @@ export const cachePurgeEndpoint: Endpoint = {
       request = { paths: purgePathsForDoc(plan.needsDoc.collection, doc) };
     }
 
-    const result = await revalidateWeb(req.payload, request);
+    const requests = plan.needsDoc
+      ? requestsForPagePurge(plan.needsDoc.collection, request)
+      : [request];
+    const results: Awaited<ReturnType<typeof revalidateWeb>>[] = [];
+    for (const r of requests) results.push(await revalidateWeb(req.payload, r));
+    const result = results.find((r) => !(r.ok || r.disabled)) ?? results[0] ?? { ok: true, disabled: true };
 
     return json({
-      ok: result.ok || result.disabled,
+      ok: results.every((r) => r.ok || r.disabled),
       scope: parsed.data.scope,
       purged: request,
       disabled: result.disabled,

@@ -59,6 +59,48 @@ describe('revalidateWeb', () => {
   });
 });
 
+describe('revalidateWeb careers target', () => {
+  beforeEach(() => {
+    vi.stubEnv('CAREERS_REVALIDATE_URL', 'https://careers.example.com/api/revalidate');
+    vi.stubEnv('CAREERS_REVALIDATE_SECRET', 'careers-shh');
+  });
+
+  it('posts to the CAREERS_* pair, not the WEB_* pair', async () => {
+    await revalidateWeb(fakePayload(), { target: 'careers', paths: ['/', '/job/x'] });
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [url, init] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
+    expect(url).toBe('https://careers.example.com/api/revalidate');
+    const req = init as { headers: Record<string, string>; body: string };
+    expect(req.headers.authorization).toBe('Bearer careers-shh');
+    expect(JSON.parse(req.body)).toEqual({ tags: [], paths: ['/', '/job/x'], layoutPaths: [] });
+  });
+
+  it('no-ops when the CAREERS_* pair is unset, even with WEB_* set', async () => {
+    vi.stubEnv('CAREERS_REVALIDATE_URL', '');
+    vi.stubEnv('CAREERS_REVALIDATE_SECRET', '');
+    const res = await revalidateWeb(fakePayload(), { target: 'careers', paths: ['/'] });
+
+    expect(res).toEqual({ ok: false, disabled: true });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('honours WEB_REVALIDATE_SUPPRESS for the careers target too', async () => {
+    vi.stubEnv('WEB_REVALIDATE_SUPPRESS', 'true');
+    const res = await revalidateWeb(fakePayload(), { target: 'careers', paths: ['/'] });
+
+    expect(res).toEqual({ ok: false, disabled: true });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('still defaults to the WEB_* pair when no target is given', async () => {
+    await revalidateWeb(fakePayload(), { paths: ['/blogs'] });
+
+    const [url] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
+    expect(url).toBe('https://web.example.com/api/revalidate');
+  });
+});
+
 describe('revalidateWeb result + layoutPaths', () => {
   it('reports disabled when env vars are unset', async () => {
     vi.stubEnv('WEB_REVALIDATE_URL', '');

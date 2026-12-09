@@ -118,6 +118,10 @@ describe('careersApplyOptionsEndpoint', () => {
     expect((await runOptions(makeReq({}))).status).toBe(204);
     expect((await runOptions(makeReq({ origin: 'https://evil.example' }))).status).toBe(403);
   });
+
+  it('allows the careers host by default', async () => {
+    expect((await runOptions(makeReq({ origin: 'https://careers.cleanstart.com' }))).status).toBe(204);
+  });
 });
 
 describe('careersApplyEndpoint', () => {

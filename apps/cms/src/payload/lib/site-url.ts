@@ -14,3 +14,13 @@ export const resolveSiteUrl = (settingsBaseUrl?: string | null): string =>
     /\/+$/,
     '',
   );
+
+/** careers.cleanstart.com origin, or null while jobs still live on www. */
+export const resolveCareersSiteUrl = (): string | null => {
+  const raw = process.env.CAREERS_SITE_URL?.trim();
+  return raw ? raw.replace(/\/+$/, '') : null;
+};
+
+/** Public origin for a collection's pages. Only jobs can move host. */
+export const siteUrlForCollection = (collection: string, defaultBaseUrl: string): string =>
+  collection === 'jobs' ? (resolveCareersSiteUrl() ?? defaultBaseUrl) : defaultBaseUrl;

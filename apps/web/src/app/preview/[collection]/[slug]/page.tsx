@@ -6,9 +6,11 @@ import { renderEventDetail } from "@/app/event/[slug]/page";
 import { renderNewsDetail } from "@/app/news/[slug]/page";
 import { renderResourceDetail } from "@/app/resources/[slug]/page";
 import { renderGuideDetail } from "@/app/guide/[slug]/page";
-import { renderJobDetail } from "@/app/job/[slug]/page";
 import { renderLegalDetail } from "@/app/(legal)/legal/[slug]/page";
 import { cmsBaseUrl } from "@/lib/cms-fetch";
+import { Header } from "@/components/nav/Header";
+import { Footer } from "@/components/sections/Footer";
+import { JobDetail } from "@/components/sections/careers/JobDetail";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +75,22 @@ const reasonToMessage = (reason: string | undefined): string => {
       return "This preview link cannot be opened.";
   }
 };
+
+const renderJobDetail = async ({
+  slug,
+  draft,
+}: {
+  slug: string;
+  draft?: boolean;
+}): Promise<React.ReactElement> => (
+  <>
+    <Header />
+    <main id="main-content">
+      <JobDetail slug={slug} draft={draft} />
+    </main>
+    <Footer />
+  </>
+);
 
 const renderers: Record<string, (args: { slug: string; draft?: boolean }) => Promise<React.ReactElement>> = {
   blogs: renderBlogDetail,

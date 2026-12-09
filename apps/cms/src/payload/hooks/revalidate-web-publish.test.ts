@@ -125,3 +125,51 @@ describe('transaction safety', () => {
     expect(call?.[2]).toBe('tx-test');
   });
 });
+
+type PurgeCall = [unknown, { paths?: string[]; tags?: string[]; target?: string }, unknown];
+const purgeCalls = (): PurgeCall[] => revalidateWeb.mock.calls as unknown as PurgeCall[];
+
+describe('jobs purge by CAREERS_SITE_URL', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('sends one request to www while unset (unchanged)', async () => {
+    vi.stubEnv('CAREERS_SITE_URL', '');
+    await publish('jobs', 'sre');
+
+    expect(purgeCalls()).toHaveLength(1);
+    const [, request] = purgeCalls()[0] as PurgeCall;
+    expect(request.target).toBeUndefined();
+    expect(request.paths).toEqual(['/careers', '/job/sre']);
+    expect(request.tags).toEqual(['sitemap:jobs']);
+  });
+
+  it('splits the purge between the careers app and the www nav tag when set', async () => {
+    vi.stubEnv('CAREERS_SITE_URL', 'https://careers.cleanstart.com');
+    await publish('jobs', 'sre');
+
+    expect(purgeCalls()).toHaveLength(2);
+    const [, careers] = purgeCalls()[0] as PurgeCall;
+    expect(careers.target).toBe('careers');
+    expect(careers.paths).toEqual(['/', '/job/sre']);
+    expect(careers.tags).toEqual(['sitemap:jobs']);
+    const [, www, tx] = purgeCalls()[1] as PurgeCall;
+    expect(www).toEqual({ tags: ['careers-open-count'] });
+    expect(tx).toBe('tx-test');
+  });
+
+  it('does the same split on delete', async () => {
+    vi.stubEnv('CAREERS_SITE_URL', 'https://careers.cleanstart.com');
+    await revalidateWebAfterDeleteHook('jobs')({ doc: { slug: 'sre' }, req } as never);
+
+    expect(purgeCalls().map(([, r]) => r.target)).toEqual(['careers', undefined]);
+    expect((purgeCalls()[1] as PurgeCall)[1]).toEqual({ tags: ['careers-open-count'] });
+  });
+
+  it('leaves other collections on a single www request when set', async () => {
+    vi.stubEnv('CAREERS_SITE_URL', 'https://careers.cleanstart.com');
+    await publish('blogs', 'hello');
+
+    expect(purgeCalls()).toHaveLength(1);
+    expect((purgeCalls()[0] as PurgeCall)[1].target).toBeUndefined();
+  });
+});

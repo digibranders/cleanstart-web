@@ -107,3 +107,6 @@ tmp/
 # Local AI/editor tooling state, not app code.
 .claude-brain/
 GRAYMATTER.md
+
+# Copied from apps/web/public/images by apps/careers/scripts/sync-web-images.mjs
+apps/careers/public/images/

@@ -1,4 +1,5 @@
 import { collectionUrlFromDoc } from '../route-prefixes';
+import { siteUrlForCollection } from '../site-url';
 
 /**
  * Strips a single trailing slash. JSON-LD `@id` and `url` should be
@@ -92,5 +93,5 @@ export const docCanonicalUrl = (
   }
   const path = collectionUrlFromDoc(collection, doc);
   if (path == null) return null;
-  return absoluteUrl(baseUrl, path);
+  return absoluteUrl(siteUrlForCollection(collection, baseUrl), path);
 };

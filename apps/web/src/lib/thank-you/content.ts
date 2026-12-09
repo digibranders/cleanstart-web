@@ -1,3 +1,4 @@
+import { CAREERS_LISTING_PATH } from "@/lib/jobs-utils";
 import type { ThankYouType } from "./types";
 
 export interface ThankYouCta {
@@ -67,8 +68,9 @@ export const THANK_YOU_CONTENT = {
     body: "Your application and CV are with the hiring team.",
     whatHappensNext:
       "Every application is reviewed. If your experience lines up with what the role needs, we will be in touch to arrange a first conversation.",
-    primary: { label: "See all open roles", href: "/careers" },
-    secondary: { label: "How we work", href: "/teams" },
+    primary: { label: "See all open roles", href: CAREERS_LISTING_PATH },
+    // Absolute: this page is served by careers.cleanstart.com, where /teams does not exist.
+    secondary: { label: "How we work", href: "https://www.cleanstart.com/teams" },
     metaTitle: "Application received",
     metaDescription: "Your application to CleanStart has been received.",
   },
