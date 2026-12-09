@@ -50,7 +50,7 @@ export function JobsList({
             fontSize: "var(--fs-h5)",
             lineHeight: 1.4,
             letterSpacing: "-0.02em",
-            color: "rgba(17,17,17,0.54)",
+            color: "rgba(17,17,17,0.6)",
           }}
         >
           No open roles match your filters.{" "}

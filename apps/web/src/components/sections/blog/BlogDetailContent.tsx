@@ -207,7 +207,7 @@ function TableOfContents({ toc }: { toc?: TocEntry[] | null | undefined }): Reac
       <p
         className="text-xs font-bold uppercase tracking-[0.06em]"
         style={{
-          color: "rgba(17,17,17,0.4)",
+          color: "rgba(17,17,17,0.6)",
           marginBottom: "12px",
           paddingLeft: "4px",
         }}

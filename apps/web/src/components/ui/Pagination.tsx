@@ -140,7 +140,7 @@ export function Pagination({
               style={{
                 width: "36px",
                 height: "36px",
-                color: "rgba(17,17,17,0.54)",
+                color: "rgba(17,17,17,0.6)",
                 // eslint-disable-next-line no-restricted-syntax -- v3 exception: anchored Figma spec inside a constrained component (button/pill/badge/card internal). See RESPONSIVE-AUDIT.md §14.3.
                 fontSize: "var(--fs-body-sm)",
               }}

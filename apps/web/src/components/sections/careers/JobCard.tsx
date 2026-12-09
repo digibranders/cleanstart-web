@@ -120,7 +120,7 @@ export function JobCard({ job }: JobCardProps): React.ReactElement {
               rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
               className={`${APPLY_BUTTON_CLASS} w-full lg:w-auto`}
               style={applyButtonStyle}
-              aria-label={`Apply for ${job.title}`}
+              aria-label={`Apply now for ${job.title}`}
             >
               <ApplyButtonGlow />
               <span className="relative z-10 inline-flex items-center gap-2">
@@ -133,7 +133,7 @@ export function JobCard({ job }: JobCardProps): React.ReactElement {
               href={href}
               className={`${APPLY_BUTTON_CLASS} w-full lg:w-auto`}
               style={applyButtonStyle}
-              aria-label={`Apply for ${job.title}`}
+              aria-label={`Apply now for ${job.title}`}
             >
               <ApplyButtonGlow />
               <span className="relative z-10 inline-flex items-center gap-2">
@@ -195,7 +195,7 @@ function Pill({
 }): React.ReactElement {
   const background =
     tone === "violet" ? "rgba(74,59,241,0.08)" : "rgba(196,70,239,0.20)";
-  const color = tone === "violet" ? "#4a3bf1" : "#C446EF";
+  const color = tone === "violet" ? "#4a3bf1" : "#8E2BB5";
   return (
     <span
       className="font-sans"

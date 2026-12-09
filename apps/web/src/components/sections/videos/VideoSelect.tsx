@@ -39,7 +39,6 @@ export function VideoSelect<T extends string>({
       items={options.map((o) => ({ value: o.value, label: o.label }))}
     >
       <Select.Trigger
-        aria-label={label}
         className={`inline-flex h-11 min-w-0 cursor-pointer items-center gap-2 rounded-[12px] border border-[rgba(18,16,28,0.18)] bg-white px-3.5 font-sans text-[14px] text-[#12101C] outline-none transition-[border-color,box-shadow] duration-200 hover:border-[#5B2EE0] focus-visible:border-[#5B2EE0] focus-visible:shadow-[0_0_0_4px_rgba(91,46,224,0.14)] data-popup-open:border-[#5B2EE0] motion-reduce:transition-none ${className}`}
       >
         <span className="shrink-0 text-[#6E6A82]">{label}</span>

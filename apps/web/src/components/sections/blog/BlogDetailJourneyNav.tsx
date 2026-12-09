@@ -11,7 +11,7 @@ interface BlogDetailJourneyNavProps {
   next?: JourneyNavTarget | null;
 }
 
-const LABEL_COLOR_PREV = "#E91E76";
+const LABEL_COLOR_PREV = "#D81B6C";
 const LABEL_COLOR_NEXT = "#9A51FF";
 const RULE_COLOR = "rgba(17,17,17,0.12)";
 

@@ -201,7 +201,7 @@ export function StateView({
           className="mt-2 max-w-[42ch] text-balance"
           style={{
             fontSize: "var(--fs-body)",
-            color: "rgba(17,17,17,0.54)",
+            color: "rgba(17,17,17,0.6)",
           }}
         >
           {resolvedDescription}

@@ -522,10 +522,6 @@ function MorphCard({
       className="cs-tt-card cs-tt-morph"
       data-pos={pos}
       data-wrap={wrap ? "true" : undefined}
-      role={isActive ? undefined : "button"}
-      aria-label={
-        isActive ? undefined : `Show testimonial from ${testimonial.name}`
-      }
       aria-current={isActive ? "true" : undefined}
       tabIndex={isActive ? undefined : -1}
       onClick={onClick}
