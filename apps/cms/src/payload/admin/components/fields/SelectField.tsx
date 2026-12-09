@@ -5,6 +5,7 @@ import type { SelectFieldClientProps } from 'payload';
 import type { CSSProperties, KeyboardEvent, ReactElement } from 'react';
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { type MenuPlacement, placeMenu } from './menu-placement';
 
 type StoredValue = string | string[] | null | undefined;
 
@@ -33,7 +34,7 @@ export const SelectField = (props: SelectFieldClientProps): ReactElement => {
   // fixed) so it escapes the array-row's `overflow: hidden` clip — inside
   // a `.cs-array__row` an absolutely-positioned menu was cut off and
   // invisible. We track the control's viewport rect to anchor it.
-  const [menuRect, setMenuRect] = useState<{ top: number; left: number; width: number } | null>(
+  const [menuRect, setMenuRect] = useState<(MenuPlacement & { left: number; width: number }) | null>(
     null,
   );
 
@@ -41,7 +42,8 @@ export const SelectField = (props: SelectFieldClientProps): ReactElement => {
     const el = controlRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    setMenuRect({ top: r.bottom + 4, left: r.left, width: r.width });
+    // 220 matches the dropdown's CSS max-height.
+    setMenuRect({ ...placeMenu(r, window.innerHeight, 220), left: r.left, width: r.width });
   }, []);
 
   // Re-measure on open and whenever the selection count changes (adding
@@ -250,9 +252,11 @@ export const SelectField = (props: SelectFieldClientProps): ReactElement => {
                 className="cs-collections-select__dropdown cs-collections-select__dropdown--portal"
                 style={
                   {
-                    top: `${menuRect.top}px`,
+                    top: menuRect.top === undefined ? 'auto' : `${menuRect.top}px`,
+                    bottom: menuRect.bottom === undefined ? 'auto' : `${menuRect.bottom}px`,
                     left: `${menuRect.left}px`,
                     width: `${menuRect.width}px`,
+                    maxHeight: `${menuRect.maxHeight}px`,
                   } as CSSProperties
                 }
                 // Keep the input focused (don't let the menu steal it and
