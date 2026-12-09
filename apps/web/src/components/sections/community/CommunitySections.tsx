@@ -372,7 +372,7 @@ function DiscussionsCard(): React.ReactElement {
           </div>
         ))}
       </div>
-      <ExploreLink href="/community#discussions" label="Join the Discussion" />
+      <ExploreLink href="https://www.linkedin.com/company/cleanstart-official" label="Join the Discussion" />
     </div>
   );
 }
@@ -438,7 +438,7 @@ function UpcomingEventsCard({ items }: { items: EventItem[] }): React.ReactEleme
               style={{ width: "56px", height: "56px", background: "rgba(196,70,239,0.2)" }}
             >
               <span
-                className="font-display font-semibold text-[#7d7d7d]"
+                className="font-display font-semibold text-[#555555]"
                 style={{ fontSize: "12px", lineHeight: "1.3" }}
               >
                 {ev.month}
