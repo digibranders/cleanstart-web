@@ -13,7 +13,7 @@ export const cleanstartCodeTheme: ThemeRegistrationRaw = {
     { settings: { background: "#0C131C", foreground: "#E2E8F0" } },
     {
       scope: ["comment", "punctuation.definition.comment", "string.comment"],
-      settings: { foreground: "#6B7280", fontStyle: "italic" },
+      settings: { foreground: "#7C8595", fontStyle: "italic" },
     },
     {
       scope: [

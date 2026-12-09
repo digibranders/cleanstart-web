@@ -65,6 +65,8 @@ export function CodeBlock({
       </div>
       <pre
         className="cs-code__pre"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a horizontally scrolling region must be focusable so keyboard users can scroll it (WCAG 2.1.1, axe scrollable-region-focusable).
+        tabIndex={0}
         data-line-numbers={showNumbers ? "" : undefined}
         data-language={lang}
       >

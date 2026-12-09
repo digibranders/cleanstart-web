@@ -166,7 +166,7 @@ export function KnowledgeHubArticleFAQ({
                         <button
                           type="button"
                           onClick={() => handleCopyLink(anchorId)}
-                          className="inline-flex items-center gap-1.5 text-xs text-black/50 hover:text-[#3960f9] transition-colors py-1 px-2 rounded-md hover:bg-black/[0.04] cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-xs text-black/60 hover:text-[#3960f9] transition-colors py-1 px-2 rounded-md hover:bg-black/[0.04] cursor-pointer"
                           aria-label="Copy link to this answer"
                         >
                           {copiedId === anchorId ? (

@@ -137,7 +137,7 @@ function RelatedGuideCard({ guide }: { guide: Guide }): React.ReactElement {
         {guide.abstract && (
           <p
             className="line-clamp-3 text-body-md font-normal leading-[1.3]"
-            style={{ color: "rgba(17,17,17,0.54)" }}
+            style={{ color: "rgba(17,17,17,0.6)" }}
           >
             {guide.abstract}
           </p>
@@ -145,7 +145,7 @@ function RelatedGuideCard({ guide }: { guide: Guide }): React.ReactElement {
 
         <Link
           href={`/guide/${guide.slug}`}
-          aria-label={`Read ${guide.title}`}
+          aria-label={`Read more about ${guide.title}`}
           className="group inline-flex items-center gap-2 mt-auto pt-2 self-start"
         >
           <span

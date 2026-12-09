@@ -257,7 +257,7 @@ function ArticleCard({
       )}
       <a
         href={article.href}
-        aria-label={article.title}
+        aria-label={`${ctaLabel}: ${article.title}`}
         className="group/cta mt-auto inline-flex w-fit self-start items-center gap-2 text-base font-bold text-black transition-colors duration-200 hover:text-[#1B1F4F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-400/60"
       >
         <span>{ctaLabel}</span>

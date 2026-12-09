@@ -148,7 +148,6 @@ function AuthorCard({ author }: { author: BlogAuthor }): React.ReactElement {
               href={linkedinUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`${author.name} on LinkedIn`}
               className="group inline-flex shrink-0 items-center justify-center bg-[#E5E5E5] hover:bg-[#0A66C2] transition-colors"
               style={{
                 width: "28px",

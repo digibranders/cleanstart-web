@@ -33,7 +33,7 @@ export function QuickStarts({ videos, onPlay }: QuickStartsProps): React.ReactEl
             <button
               type="button"
               onClick={() => onPlay(video)}
-              aria-label={`Play ${video.title}`}
+              aria-label={`Play ${video.title}${video.durationSeconds !== undefined ? `, ${formatDurationLabel(video.durationSeconds)}` : ""}`}
               className="group block w-full cursor-pointer text-left"
             >
               <span className="relative block aspect-video overflow-hidden rounded-[12px] bg-black">

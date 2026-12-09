@@ -123,7 +123,7 @@ export function BlogCard({ post }: BlogCardProps): React.ReactElement {
               <p
                 className="text-body-md font-normal leading-[1.3] overflow-hidden"
                 style={{
-                  color: "rgba(17,17,17,0.54)",
+                  color: "rgba(17,17,17,0.6)",
                   display: "-webkit-box",
                   WebkitLineClamp: 4,
                   WebkitBoxOrient: "vertical",

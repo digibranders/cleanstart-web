@@ -160,7 +160,7 @@ export function FeaturedCaseStudy({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 font-sans font-medium text-[#4a3bf1] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#33BAEC]"
                     style={{ fontSize: "var(--fs-body-sm)" }}
-                    aria-label={`Download ${caseStudy.title} (${fileMeta ?? "file"})`}
+                    aria-label={`Download the PDF${fileMeta ? ` (${fileMeta})` : ""}: ${caseStudy.title}`}
                   >
                     <DownloadIcon />
                     <span>Download the PDF</span>

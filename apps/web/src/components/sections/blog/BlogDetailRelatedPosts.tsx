@@ -158,7 +158,7 @@ function RelatedPostCard({ post }: { post: Blog }): React.ReactElement {
           {post.abstract && (
             <p
               className="line-clamp-3 text-body-md font-normal leading-[1.3]"
-              style={{ color: "rgba(17,17,17,0.54)" }}
+              style={{ color: "rgba(17,17,17,0.6)" }}
             >
               {post.abstract}
             </p>
@@ -166,7 +166,7 @@ function RelatedPostCard({ post }: { post: Blog }): React.ReactElement {
 
           <Link
             href={`/blogs/${post.slug}`}
-            aria-label={`Read ${post.title}`}
+            aria-label={`Read more about ${post.title}`}
             className="group inline-flex items-center gap-2 mt-auto pt-2 self-start"
           >
             <span
