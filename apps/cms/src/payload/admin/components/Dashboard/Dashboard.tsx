@@ -75,6 +75,8 @@ const safeFind = async (
       depth: 0,
       draft,
       pagination: true,
+      // Only totalDocs is read; without a select the one row comes back with its whole body.
+      select: { updatedAt: true },
       ...(where ? { where } : {}),
     });
     return result.totalDocs ?? 0;
@@ -140,6 +142,16 @@ const pickTitle = (doc: Record<string, unknown>): string => {
   return 'Untitled';
 };
 
+// Every field `pickTitle` and the row mapping below read. Slugs lack some of
+// these; Payload ignores a select key a collection does not have.
+const RECENT_EDIT_SELECT: Record<string, true> = {
+  title: true,
+  name: true,
+  filename: true,
+  _status: true,
+  updatedAt: true,
+};
+
 const fetchRecentEdits = async (
   payload: Payload,
   contentSlugs: readonly VersionedSlug[],
@@ -153,6 +165,8 @@ const fetchRecentEdits = async (
           limit: 5,
           depth: 0,
           draft: true,
+          // The table shows a title, a status and a date; article bodies stay in the database.
+          select: RECENT_EDIT_SELECT,
         });
         return r.docs.map((doc) => {
           const d = doc as unknown as Record<string, unknown>;

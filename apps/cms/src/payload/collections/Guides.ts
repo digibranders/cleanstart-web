@@ -34,6 +34,8 @@ export const Guides: CollectionConfig = {
   labels: { singular: 'Guide', plural: 'Guides' },
   admin: {
     useAsTitle: 'title',
+    // Query only the visible columns: without this the list ships every row's full body to the browser.
+    enableListViewSelectAPI: true,
     defaultColumns: ['title', 'authors', 'reviewedBy', '_status', 'lastReviewedAt', 'updatedAt'],
     group: 'Content',
     components: {

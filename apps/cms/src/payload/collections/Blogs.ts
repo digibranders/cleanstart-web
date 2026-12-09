@@ -35,6 +35,8 @@ export const Blogs: CollectionConfig = {
   labels: { singular: 'Blog post', plural: 'Blogs' },
   admin: {
     useAsTitle: 'title',
+    // Query only the visible columns: without this the list ships every row's full body to the browser.
+    enableListViewSelectAPI: true,
     defaultColumns: ['title', 'authors', 'categories', '_status', 'publishedAt', 'updatedAt'],
     group: 'Content',
     components: {

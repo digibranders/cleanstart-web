@@ -51,6 +51,8 @@ export const Advisories: CollectionConfig = {
   labels: { singular: 'Advisory', plural: 'Advisories' },
   admin: {
     useAsTitle: 'title',
+    // Query only the visible columns: without this the list ships every row's full body to the browser.
+    enableListViewSelectAPI: true,
     defaultColumns: ['title', 'cves', 'technology', 'fixStatus', '_status', 'publishedAt'],
     group: 'Content',
     components: {
