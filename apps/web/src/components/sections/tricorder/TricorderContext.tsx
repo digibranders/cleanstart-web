@@ -582,10 +582,8 @@ export function TricorderContext(): React.ReactElement {
         }}
       />
       <Container className="relative">
-        {/* Left-aligned, so this section still reads differently from the
-            centre-headed ones either side of it. */}
         <Reveal header>
-          <div className="max-w-[760px]">
+          <div className="mx-auto max-w-[760px] text-center">
             <h2
               className="font-display text-white"
               style={{ fontSize: "var(--fs-h2)", fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.08, textWrap: "balance" }}
