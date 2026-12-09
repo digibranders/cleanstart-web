@@ -12,6 +12,7 @@ import { GuideDetailFAQ } from "@/components/sections/guide/GuideDetailFAQ";
 import { GuideDetailRelatedGuides } from "@/components/sections/guide/GuideDetailRelatedGuides";
 import { GuidesCTA } from "@/components/sections/guides/GuidesCTA";
 import { highlightLexical } from "@/lib/highlightLexical";
+import { resolveLexicalCtas } from "@/lib/lexical-cta";
 import { resolveLexicalVideos } from "@/lib/lexical-videos";
 import { lexicalToPlainText } from "@/lib/renderLexical";
 import {
@@ -118,7 +119,7 @@ export async function renderGuideDetail({
 
   const [relatedGuides, highlightedBody, autoJourney] = await Promise.all([
     getRelatedGuides(String(guide.id), guide.relatedGuides, { draft }),
-    highlightLexical(guide.body ?? null).then(resolveLexicalVideos),
+    highlightLexical(guide.body ?? null).then(resolveLexicalVideos).then(resolveLexicalCtas),
     needAutoJourney
       ? getGuideJourneyTargets(String(guide.id), publishedAt ?? undefined, { draft })
       : Promise.resolve({ previous: null, next: null }),

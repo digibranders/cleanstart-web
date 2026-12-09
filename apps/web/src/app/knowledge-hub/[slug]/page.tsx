@@ -1,6 +1,7 @@
 import { KnowledgeHubArticle } from '@/components/sections/knowledge-hub/KnowledgeHubArticle';
 import { mediaUrl } from '@/lib/blog';
 import { getKnowledgeArticle, getKnowledgeArticleSlugs } from '@/lib/knowledge-hub';
+import { resolveLexicalCtas } from '@/lib/lexical-cta';
 import { resolveLexicalVideos } from '@/lib/lexical-videos';
 import { buildPageMetadata } from '@/lib/seo/canonical';
 import { resolveCmsSeo } from '@/lib/seo/cms-seo';
@@ -133,7 +134,7 @@ export default async function KnowledgeHubArticlePage({
         })}
       />
       <KnowledgeHubArticle
-        article={{ ...article, body: (await resolveLexicalVideos(article.body)) ?? null, faqs: validFaqs }}
+        article={{ ...article, body: (await resolveLexicalVideos(article.body).then(resolveLexicalCtas)) ?? null, faqs: validFaqs }}
       />
     </>
   );

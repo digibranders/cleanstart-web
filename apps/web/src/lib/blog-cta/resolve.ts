@@ -73,14 +73,19 @@ async function getCatalogLogo(name: string): Promise<CatalogLogo> {
 }
 
 /** Images anyone can pull from Docker Hub without a CleanStart login. Empty on failure. */
-async function getPublicPullNames(): Promise<Set<string>> {
+export async function getPublicPullNames(): Promise<Set<string>> {
   try {
-    const res = await fetch(DOCKER_HUB_REPOS, { next: { revalidate: DAY } });
-    if (!res.ok) return new Set();
-    const body = (await res.json()) as { results?: Array<{ name?: unknown }> };
-    return new Set(
-      (body.results ?? []).map((r) => r.name).filter((n): n is string => typeof n === "string"),
-    );
+    const names = new Set<string>();
+    // The namespace has passed 100 repositories, one page's limit. Capped so a bad `next` cannot loop.
+    let url: string | null = DOCKER_HUB_REPOS;
+    for (let page = 0; url && page < 5; page++) {
+      const res: Response = await fetch(url, { next: { revalidate: DAY } });
+      if (!res.ok) return new Set();
+      const body = (await res.json()) as { next?: unknown; results?: Array<{ name?: unknown }> };
+      for (const r of body.results ?? []) if (typeof r.name === "string") names.add(r.name);
+      url = typeof body.next === "string" && body.next.startsWith("https://hub.docker.com/") ? body.next : null;
+    }
+    return names;
   } catch {
     return new Set();
   }
@@ -122,7 +127,7 @@ type ResourceRow = {
 };
 
 /** Card fields for every published resource. `asset` stays out so gated file URLs never reach the client. */
-async function getResourceRows(): Promise<ResourceRow[]> {
+export async function getResourceRows(): Promise<ResourceRow[]> {
   const params = new URLSearchParams({
     "where[_status][equals]": "published",
     "where[publishedAt][exists]": "true",
@@ -158,7 +163,7 @@ function toArticleText(post: BlogDetail): ArticleText {
   };
 }
 
-function toResourceCta(row: ResourceRow): ResourceCta {
+export function toResourceCta(row: ResourceRow): ResourceCta {
   const typeSlug = resolveResourceTypeSlug(row);
   const cover = mediaUrl(row.heroImage?.url);
   return {
