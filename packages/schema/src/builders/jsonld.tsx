@@ -650,6 +650,8 @@ export interface JobPostingSchemaInput {
   } | undefined;
   /** Stable per-posting identifier (the job slug). */
   identifier?: string | undefined;
+  /** True only when the page itself carries the application form. */
+  directApply?: boolean | undefined;
 }
 
 export function jobPostingSchema({
@@ -663,6 +665,7 @@ export function jobPostingSchema({
   remote,
   baseSalary,
   identifier,
+  directApply,
 }: JobPostingSchemaInput) {
   const hasSalary =
     baseSalary != null &&
@@ -697,6 +700,7 @@ export function jobPostingSchema({
     },
     ...(jobLocation ? { jobLocation } : {}),
     ...(remote ? { jobLocationType: "TELECOMMUTE" } : {}),
+    ...(directApply ? { directApply: true } : {}),
     ...(hasSalary
       ? {
           baseSalary: {

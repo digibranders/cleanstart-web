@@ -103,6 +103,7 @@ export async function JobDetail({
                     remote: job.remote ?? undefined,
                     baseSalary: job.salaryRange ?? undefined,
                     identifier: job.slug,
+                    directApply: job.source === "cms" && job.hiringStatus === "open",
                   }),
                 ]
               : []),

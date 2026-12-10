@@ -107,6 +107,11 @@ describe("jsonld builders (INV-3 output guard)", () => {
     expect(job.title).toBe("Eng");
     expect(job.description).toBe("do things");
     expect((job.hiringOrganization as { "@id": string })["@id"]).toBe(`${BASE}/#organization`);
+    expect(job).not.toHaveProperty("directApply");
+    expect(jobPostingSchema({ title: "Eng", description: "d", path: "/job/eng", directApply: true })).toHaveProperty(
+      "directApply",
+      true,
+    );
   });
 });
 

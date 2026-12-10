@@ -17,6 +17,7 @@ import { BlogCtaLadder } from "@/components/sections/blog/cta/BlogCtaLadder";
 import { BlogsCTA } from "@/components/sections/blogs/BlogsCTA";
 import { Footer } from "@/components/sections/Footer";
 import { buildPageMetadata } from "@/lib/seo/canonical";
+import { ogImageUrl } from "@/lib/seo/og";
 import { resolveCmsSeo } from "@/lib/seo/cms-seo";
 import { effectiveModifiedAt, effectivePublishedAt } from "@/lib/published-date";
 import { articleSchema, breadcrumbSchema } from "@/lib/seo/jsonld";
@@ -168,6 +169,17 @@ export async function renderAdvisoryDetail({
               publishedAt,
               modifiedAt: effectiveModifiedAt(advisory),
               type: "Security advisory",
+              // The same card the page already shares as its social preview.
+              imageUrl: ogImageUrl({
+                title: advisory.title,
+                eyebrow: "Advisory",
+                advisory: {
+                  cvssScore: advisory.cvssScore,
+                  status: advisory.fixStatus,
+                  technology: advisory.technology,
+                  cves: advisory.cves,
+                },
+              }),
             }),
           ],
           override: seoOverride(advisory.seo),
