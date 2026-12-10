@@ -28,8 +28,8 @@ import { ColumnPicker } from './ColumnPicker';
 import { ColumnResizer } from './ColumnResizer';
 import { BulkActionBar } from './BulkActionBar';
 import { ExportDrawer } from './ExportDrawer';
-import { ListFilterBar } from './filters/ListFilterBar';
 import { ListHeader } from './ListHeader';
+import { useSavedViews } from './SavedViews';
 
 /** Dispatched to ColumnResizer to clear all per-editor column widths. */
 const COLUMN_RESET_EVENT = 'cs-col-resize:reset';
@@ -96,6 +96,7 @@ export const CmsListView = (props: ListViewClientProps): ReactElement => {
   // `wireExportButton` gates on instead. See
   // `lib/export/exportable-collections.ts` for the full rationale.
   const exportEnabled = isExportableCollection(collectionSlug);
+  const savedViews = useSavedViews(collectionSlug);
 
   const menuItems: DropdownMenuItem[] = useMemo(() => {
     const items: DropdownMenuItem[] = [
@@ -116,6 +117,9 @@ export const CmsListView = (props: ListViewClientProps): ReactElement => {
           }
         },
       },
+      ...(savedViews.items.length > 0
+        ? [{ kind: 'separator' as const, id: 'sep-views' }, ...savedViews.items]
+        : []),
       ...(exportEnabled
         ? [
             { kind: 'separator' as const, id: 'sep-export' },
@@ -143,7 +147,7 @@ export const CmsListView = (props: ListViewClientProps): ReactElement => {
       }
     }
     return items;
-  }, [listMenuItems, exportEnabled]);
+  }, [listMenuItems, exportEnabled, savedViews.items]);
 
   const collectionLabel = useMemo(() => {
     const lbl = collectionConfig?.labels?.plural;
@@ -233,7 +237,6 @@ export const CmsListView = (props: ListViewClientProps): ReactElement => {
               menuAnchorRef={menuAnchorRef}
               onMenuToggle={() => setMenuOpen((o) => !o)}
             />
-            <ListFilterBar collectionSlug={collectionSlug} />
             <DropdownMenu
               open={menuOpen}
               onClose={() => setMenuOpen(false)}
@@ -241,6 +244,7 @@ export const CmsListView = (props: ListViewClientProps): ReactElement => {
               items={menuItems}
               ariaLabel={`${collectionLabel} actions`}
             />
+            {savedViews.dialog}
 
             {enableRowSelections ? (
               <BulkActionBar

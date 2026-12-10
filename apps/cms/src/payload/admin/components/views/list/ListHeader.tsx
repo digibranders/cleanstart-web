@@ -5,7 +5,7 @@ import Link from 'next/link';
 import type { ChangeEvent, ReactElement, ReactNode, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
-import { SavedViews } from './SavedViews';
+import { ListFilterBar } from './filters/ListFilterBar';
 
 type Props = {
   readonly collectionLabel: string;
@@ -19,7 +19,7 @@ type Props = {
 };
 
 /**
- * Sticky list-view header. Owns search, "create" CTA, and the kebab
+ * Sticky list-view header. Owns filters, search, "create" CTA, and the kebab
  * menu trigger. Search is debounced through `useListQuery.handleSearchChange`
  * so URL state stays canonical (matches existing Payload behaviour).
  */
@@ -72,7 +72,7 @@ export const ListHeader = (props: Props): ReactElement => {
         {description ? <div className="cs-list__description">{description}</div> : null}
       </div>
       <div className="cs-list__controls">
-        <SavedViews collectionSlug={props.collectionSlug} />
+        <ListFilterBar collectionSlug={props.collectionSlug} />
         <label className="cs-list__search">
           <span className="cs-visually-hidden">Search {collectionLabel}</span>
           <input
