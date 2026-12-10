@@ -139,12 +139,6 @@ export async function renderGuideDetail({
   return (
     <>
       <GuideScrollReset />
-      {previousTarget ? (
-        <link rel="prev" href={absoluteUrl(`/guide/${previousTarget.slug}`)} />
-      ) : null}
-      {nextTarget ? (
-        <link rel="next" href={absoluteUrl(`/guide/${nextTarget.slug}`)} />
-      ) : null}
       <JsonLdGraph
         id={`guide-jsonld-${guide.slug}`}
         graph={buildPageGraph({

@@ -55,8 +55,9 @@ export function CodeBlock({
       ? lines
       : content.split("\n").map((line) => escapePlain(line || " "));
 
+  // figure, not section: a labelled section is a landmark, and articles repeat these labels.
   return (
-    <section
+    <figure
       className="cs-code not-prose"
       aria-label={`${label} code sample`}
     >
@@ -95,6 +96,6 @@ export function CodeBlock({
           })}
         </code>
       </pre>
-    </section>
+    </figure>
   );
 }

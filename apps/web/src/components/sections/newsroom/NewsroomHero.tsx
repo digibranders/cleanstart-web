@@ -150,7 +150,7 @@ export function NewsroomHero({
                 href={`/news/${featuredPost.slug}`}
                 className="flex items-center gap-2 text-body-lg font-medium leading-[1.5] text-white text-center"
               >
-                Read more
+                Read story
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/images/blogs/icon-arrow-hero-read-more.svg"

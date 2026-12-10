@@ -331,3 +331,32 @@ describe("RenderLexical heading ids", () => {
     expect(render()).toBe(html);
   });
 });
+
+describe("RenderLexical heading outline", () => {
+  const h = (tag: string, text: string): LexicalNode =>
+    ({
+      type: "heading",
+      tag,
+      version: 1,
+      children: [{ type: "text", text, format: 0, version: 1 }],
+    }) as LexicalNode;
+
+  it("never skips a level, keeps the authored class and drops empty headings", () => {
+    const content = {
+      root: {
+        type: "root",
+        direction: null,
+        format: "",
+        indent: 0,
+        version: 1,
+        children: [h("h3", "Intro"), h("h3", "  "), h("h4", "Detail"), h("h2", "Next")],
+      },
+    } as LexicalRoot;
+    const html = renderToStaticMarkup(createElement(RenderLexical, { content }));
+    expect(html.match(/<h\d[^>]*class="article-h\d"/g)).toEqual([
+      '<h2 id="intro" class="article-h3"',
+      '<h3 id="detail" class="article-h4"',
+      '<h2 id="next" class="article-h2"',
+    ]);
+  });
+});

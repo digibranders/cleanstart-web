@@ -41,9 +41,9 @@ const TAB_CONFIG: Record<
   TabId,
   { titleLines: number; descLines: number | null; ctaLabel: string }
 > = {
-  blogs: { titleLines: 2, descLines: 3, ctaLabel: "Read More" },
+  blogs: { titleLines: 2, descLines: 3, ctaLabel: "Read article" },
   resource: { titleLines: 2, descLines: 3, ctaLabel: "Download" },
-  newsroom: { titleLines: 2, descLines: 3, ctaLabel: "Read More" },
+  newsroom: { titleLines: 2, descLines: 3, ctaLabel: "Read story" },
   events: { titleLines: 2, descLines: null, ctaLabel: "View Event" },
 };
 

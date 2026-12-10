@@ -57,6 +57,7 @@ export function PricingPlans(): React.ReactElement {
       className="relative pt-0 pb-section-sm -mt-[clamp(48px,7vw,120px)]"
     >
       <Container>
+        <h2 className="sr-only">Plans</h2>
         <Reveal header className="relative mx-auto w-full max-w-[1080px]">
           {/* Purple glow halo framing the white panel. */}
           <div

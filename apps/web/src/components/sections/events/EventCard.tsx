@@ -107,7 +107,7 @@ export function EventCard({ event }: EventCardProps): React.ReactElement {
 
         <Link
           href={`/event/${event.slug}`}
-          aria-label={`Read more about ${event.title}`}
+          aria-label={`View event: ${event.title}`}
           className="inline-flex items-center justify-center gap-2 font-sans font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B33F3] focus-visible:ring-offset-2 transition-[background,opacity] hover:opacity-90"
           style={{
             height: "45px",
@@ -117,7 +117,7 @@ export function EventCard({ event }: EventCardProps): React.ReactElement {
             fontSize: "var(--fs-body-sm)",
           }}
         >
-          Read more
+          View event
           <ArrowRightIcon />
         </Link>
       </div>

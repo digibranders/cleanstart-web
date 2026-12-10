@@ -145,14 +145,14 @@ function RelatedGuideCard({ guide }: { guide: Guide }): React.ReactElement {
 
         <Link
           href={`/guide/${guide.slug}`}
-          aria-label={`Read more about ${guide.title}`}
+          aria-label={`Read guide: ${guide.title}`}
           className="group inline-flex items-center gap-2 mt-auto pt-2 self-start"
         >
           <span
             className="text-body-lg font-medium leading-[1.5] group-hover:text-[#3928e0] transition-colors duration-200"
             style={{ color: "#4a3bf1" }}
           >
-            Read more
+            Read guide
           </span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
