@@ -115,13 +115,13 @@ export function GuideCard({ guide }: GuideCardProps): React.ReactElement {
             href={`/guide/${guide.slug}`}
             className="mt-auto flex items-center"
             style={{ gap: "6px" }}
-            aria-label={`Read more about ${guide.title}`}
+            aria-label={`Read guide: ${guide.title}`}
           >
             <span
               className="text-body-sm font-medium leading-[1.5] text-center whitespace-nowrap"
               style={{ color: "#4a3bf1" }}
             >
-              Read more
+              Read guide
             </span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

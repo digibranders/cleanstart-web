@@ -187,9 +187,9 @@ export function FeaturedEventCard({
               ["--cs-btn-px" as string]: "18px",
               ["--cs-btn-fs" as string]: "18px",
             }}
-            aria-label={`Read more about ${event.title}`}
+            aria-label={`View event: ${event.title}`}
           >
-            Read more
+            View event
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/blogs/icon-arrow-right.svg"

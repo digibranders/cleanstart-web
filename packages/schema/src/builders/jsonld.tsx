@@ -348,8 +348,6 @@ export interface BlogPostingSchemaInput {
   /** Provide `slug` to emit `url: /author/<slug>` on each Person node (E-E-A-T signal). */
   authors?: Array<{ name: string; slug?: string | undefined }> | undefined;
   category?: string | undefined;
-  /** Site-relative paths (`/blogs/foo`) for editorially-linked sibling posts. */
-  relatedLinks?: string[] | undefined;
 }
 
 export function blogPostingSchema({
@@ -361,13 +359,8 @@ export function blogPostingSchema({
   imageUrl,
   authors,
   category,
-  relatedLinks,
 }: BlogPostingSchemaInput) {
   const lastModified = modifiedAt ?? publishedAt;
-  const cleanRelatedLinks =
-    relatedLinks && relatedLinks.length > 0
-      ? relatedLinks.map((p) => absoluteUrl(p))
-      : undefined;
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -379,7 +372,6 @@ export function blogPostingSchema({
     ...(lastModified ? { dateModified: lastModified } : {}),
     ...authorProperty(authors),
     ...(category ? { articleSection: category } : {}),
-    ...(cleanRelatedLinks ? { relatedLink: cleanRelatedLinks } : {}),
     publisher: { "@id": ORGANIZATION_ID },
   };
 }

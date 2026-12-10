@@ -27,7 +27,7 @@ import { BlogCtaBottomBar } from "@/components/sections/blog/cta/BlogCtaBottomBa
 import { BlogCtaLadder } from "@/components/sections/blog/cta/BlogCtaLadder";
 import { getBlogCtas } from "@/lib/blog-cta/resolve";
 import { Footer } from "@/components/sections/Footer";
-import { absoluteUrl, buildPageMetadata } from "@/lib/seo/canonical";
+import { buildPageMetadata } from "@/lib/seo/canonical";
 import { resolveCmsSeo } from "@/lib/seo/cms-seo";
 import { effectiveModifiedAt, effectivePublishedAt } from "@/lib/published-date";
 import {
@@ -143,10 +143,6 @@ export async function renderBlogDetail({
   const nextTarget = manualNext ?? toJourneyTarget(autoJourney.next);
 
   const heroAbsolute = mediaUrl(post.heroImage?.url);
-  const journeyLinks = [
-    ...(previousTarget ? [`/blogs/${previousTarget.slug}`] : []),
-    ...(nextTarget ? [`/blogs/${nextTarget.slug}`] : []),
-  ];
 
   // Filtered once here; both the FAQPage JSON-LD and the rendered accordion
   // consume this same array so the visible content always matches the schema.
@@ -157,12 +153,6 @@ export async function renderBlogDetail({
   return (
     <>
       <BlogScrollReset />
-      {previousTarget ? (
-        <link rel="prev" href={absoluteUrl(`/blogs/${previousTarget.slug}`)} />
-      ) : null}
-      {nextTarget ? (
-        <link rel="next" href={absoluteUrl(`/blogs/${nextTarget.slug}`)} />
-      ) : null}
       <JsonLdGraph
         id={`blog-jsonld-${post.slug}`}
         graph={buildPageGraph({
@@ -177,7 +167,6 @@ export async function renderBlogDetail({
               imageUrl: heroAbsolute,
               authors: post.authors?.map((a) => ({ name: a.name, slug: a.slug })),
               category: post.categories?.name,
-              relatedLinks: journeyLinks.length > 0 ? journeyLinks : undefined,
             }),
             ...(validFaqs.length > 0
               ? [

@@ -141,13 +141,13 @@ export function BlogCard({ post }: BlogCardProps): React.ReactElement {
           href={`/blogs/${post.slug}`}
           className="flex items-center"
           style={{ gap: "8px" }}
-          aria-label={`Read more about ${post.title}`}
+          aria-label={`Read article: ${post.title}`}
         >
           <span
             className="text-body-lg font-medium leading-[1.5] text-center whitespace-nowrap"
             style={{ color: "#4a3bf1" }}
           >
-            Read more
+            Read article
           </span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

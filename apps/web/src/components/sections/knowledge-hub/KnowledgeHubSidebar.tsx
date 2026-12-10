@@ -42,12 +42,12 @@ export function KnowledgeHubSidebar({ groups }: { groups: KhGroup[] }): React.Re
   return (
     <LazyMotion features={domAnimation}>
       <nav aria-label="Knowledge Hub categories" className="flex flex-col">
-        <h2
+        <p
           className="border-b border-[#EDEEF4] pb-4 font-display font-semibold"
           style={{ fontSize: 'var(--fs-h5)', letterSpacing: '-0.02em', color: '#471EC0' }}
         >
           {SIDEBAR_PANEL}
-        </h2>
+        </p>
 
         <div className="mt-3 flex flex-col gap-0.5">
           {groups.map((group, i) => {

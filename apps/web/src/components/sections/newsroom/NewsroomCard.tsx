@@ -170,13 +170,13 @@ export function NewsroomCard({ item }: NewsroomCardProps): React.ReactElement {
           href={`/news/${item.slug}`}
           className="flex items-center group"
           style={{ gap: "8px" }}
-          aria-label={`Read more about ${item.title}`}
+          aria-label={`Read story: ${item.title}`}
         >
           <span
             className="text-body-lg font-medium leading-[1.5] text-center whitespace-nowrap"
             style={{ color: "#4a3bf1" }}
           >
-            Read more
+            Read story
           </span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

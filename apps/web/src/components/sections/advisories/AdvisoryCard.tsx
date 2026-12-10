@@ -75,7 +75,7 @@ export function AdvisoryCard({ advisory }: { advisory: AdvisoryRow }): React.Rea
         </div>
 
         <div className="flex flex-1 flex-col" style={{ gap: "12px", marginTop: "16px" }}>
-          <h3
+          <h2
             className="font-display text-card-title-md font-medium leading-[1.3] tracking-[-0.04em] overflow-hidden"
             style={{
               color: "#111",
@@ -87,7 +87,7 @@ export function AdvisoryCard({ advisory }: { advisory: AdvisoryRow }): React.Rea
             }}
           >
             {advisory.title}
-          </h3>
+          </h2>
 
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
@@ -104,13 +104,13 @@ export function AdvisoryCard({ advisory }: { advisory: AdvisoryRow }): React.Rea
             href={`/advisories/${advisory.slug}`}
             className="mt-auto flex items-center after:absolute after:inset-0"
             style={{ gap: "6px" }}
-            aria-label={`Read more about ${advisory.title}`}
+            aria-label={`Read advisory: ${advisory.title}`}
           >
             <span
               className="text-body-sm font-medium leading-[1.5] text-center whitespace-nowrap"
               style={{ color: "#4a3bf1" }}
             >
-              Read more
+              Read advisory
             </span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

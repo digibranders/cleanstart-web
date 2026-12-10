@@ -235,11 +235,16 @@ function renderNode(node: LexicalNode, key: string): React.ReactNode {
       // the CMS to h2 so the page keeps one top-level heading and a valid
       // outline (some Webflow-imported bodies carry a stray h1).
       const rawTag = hNode.tag ?? "h2";
-      const tag = rawTag === "h1" ? "h2" : rawTag;
+      const authored = rawTag === "h1" ? "h2" : rawTag;
       const children = renderNodes(hNode.children ?? [], key);
       const textContent = extractText(hNode.children ?? []);
+      if (!textContent.trim()) return null;
       const id = uniqueHeadingId(slugifyText(textContent));
-      return React.createElement(tag, { key, id, className: `article-${tag}` }, children);
+      // The tag never skips a level (h1 then h3 becomes h2); the class keeps
+      // the authored level, so the heading looks the same.
+      const level = Math.min(Number(authored.slice(1)), previousHeadingLevel + 1);
+      previousHeadingLevel = level;
+      return React.createElement(`h${level}`, { key, id, className: `article-${authored}` }, children);
     }
 
     case "list": {
@@ -490,6 +495,8 @@ interface RenderLexicalProps {
 // contents (lexical-extract.ts), so TOC links and scroll-spy hit one heading
 // each. Rendering is synchronous, so one counter per RenderLexical call is safe.
 let headingIdCounts: Map<string, number> | null = null;
+// Level of the last heading rendered; 1 is the page's own h1.
+let previousHeadingLevel = 1;
 
 function uniqueHeadingId(base: string): string {
   if (!headingIdCounts) return base;
@@ -513,6 +520,7 @@ export function RenderLexical({
   if (end === 0) return null;
 
   headingIdCounts = new Map();
+  previousHeadingLevel = 1;
   let rendered: React.ReactNode;
   try {
     rendered = renderNodes(nodes.slice(0, end), "root");
