@@ -80,6 +80,8 @@ export function ProcessBand() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/images/process/bg-photo.webp"
+        width={1388}
+        height={1024}
         alt=""
         aria-hidden
         loading="lazy"

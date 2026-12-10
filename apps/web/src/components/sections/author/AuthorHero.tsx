@@ -24,6 +24,8 @@ export function AuthorHero({ author }: AuthorHeroProps): React.ReactElement {
       <img
         aria-hidden
         src="/images/blogs/hero-orb-top.webp"
+        width={550}
+        height={550}
         alt=""
         className="pointer-events-none select-none absolute top-32 right-0 hidden xl:block"
         style={{
@@ -39,6 +41,8 @@ export function AuthorHero({ author }: AuthorHeroProps): React.ReactElement {
       <img
         aria-hidden
         src="/images/blogs/hero-orb-top.webp"
+        width={550}
+        height={550}
         alt=""
         className="pointer-events-none select-none absolute top-40 left-0 hidden xl:block"
         style={{

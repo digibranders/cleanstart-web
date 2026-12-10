@@ -177,6 +177,8 @@ export function PqcChallenge(): React.ReactElement {
                 <img
                   aria-hidden
                   src="/images/cleanstart-images/hero-vector-grid.svg"
+                  width={730}
+                  height={708}
                   alt=""
                   className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover opacity-60"
                   loading="lazy"

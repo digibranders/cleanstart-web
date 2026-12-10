@@ -72,6 +72,8 @@ export function Voice(): React.ReactElement {
             <img
               aria-hidden
               src="/images/cleanstart-images/hero-vector-grid.svg"
+              width={730}
+              height={708}
               alt=""
               className="pointer-events-none absolute -right-[20%] top-0 h-full w-auto max-w-none select-none opacity-30"
               loading="lazy"

@@ -13,6 +13,8 @@ export function CommunityCTA() {
       <img
         aria-hidden
         src="/images/cleansight/cta-union.svg"
+        width={1101}
+        height={1101}
         alt=""
         className="absolute pointer-events-none select-none hidden lg:block"
         style={{ left: "547px", top: "-220px", width: "1101px", height: "1101px", opacity: 0.5 }}

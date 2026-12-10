@@ -21,6 +21,8 @@ export function CleanStartImagesCta(): React.ReactElement {
       <img
         aria-hidden
         src="/images/cleansight/cta-union.svg"
+        width={1101}
+        height={1101}
         alt=""
         className="absolute pointer-events-none select-none hidden lg:block"
         style={{

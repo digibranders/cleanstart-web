@@ -17,6 +17,8 @@ export function BlogDetailCTA(): React.ReactElement {
       <img
         aria-hidden
         src="/images/blog-detail/cta/cta-union.svg"
+        width={1101}
+        height={1101}
         alt=""
         className="absolute pointer-events-none select-none hidden xl:block"
         style={{ left: "547px", top: "-220px", width: "1101px", height: "1101px" }}
@@ -28,6 +30,8 @@ export function BlogDetailCTA(): React.ReactElement {
       <img
         aria-hidden
         src="/images/blog-detail/cta/cta-union.svg"
+        width={1101}
+        height={1101}
         alt=""
         className="absolute pointer-events-none select-none hidden xl:block"
         style={{ left: "-496px", top: "-239px", width: "1101px", height: "1101px" }}
@@ -75,6 +79,8 @@ export function BlogDetailCTA(): React.ReactElement {
       <img
         aria-hidden
         src="/images/blog-detail/cta/cta-cube.webp"
+        width={259}
+        height={261}
         alt=""
         className="absolute pointer-events-none select-none hidden xl:block object-contain"
         style={{ left: "-63px", bottom: "-80px", width: "206px", height: "207px", opacity: 0.75 }}
@@ -86,6 +92,8 @@ export function BlogDetailCTA(): React.ReactElement {
       <img
         aria-hidden
         src="/images/blog-detail/cta/cta-cube.webp"
+        width={259}
+        height={261}
         alt=""
         className="absolute pointer-events-none select-none hidden min-[1440px]:block object-contain"
         style={{ right: "-171px", top: "-146px", width: "259px", height: "260px", opacity: 0.75 }}

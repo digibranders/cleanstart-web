@@ -81,6 +81,8 @@ export function CareerDetailHero({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/images/blogs/hero-divider-line.svg"
+          width={1280}
+          height={1}
           alt=""
           aria-hidden
           className="w-full mt-[28px] md:mt-[40px]"

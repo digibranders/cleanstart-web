@@ -60,6 +60,8 @@ export function CompareCTA({
       <img
         aria-hidden
         src="/images/cleansight/cta-union.svg"
+        width={1101}
+        height={1101}
         alt=""
         className="pointer-events-none absolute hidden select-none lg:block"
         style={{
