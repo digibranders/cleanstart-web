@@ -22,6 +22,8 @@ export function GuidesCTA(): React.ReactElement {
       <img
         aria-hidden
         src="/images/cleansight/cta-union.svg"
+        width={1101}
+        height={1101}
         alt=""
         className="absolute pointer-events-none select-none hidden lg:block"
         style={{
@@ -113,6 +115,8 @@ export function GuidesCTA(): React.ReactElement {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/images/guides/cta-cube-left2.webp"
+          width={218}
+          height={220}
           alt=""
           loading="lazy"
           decoding="async"
@@ -135,6 +139,8 @@ export function GuidesCTA(): React.ReactElement {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/images/guides/cta-cube-right2.webp"
+          width={223}
+          height={221}
           alt=""
           loading="lazy"
           decoding="async"

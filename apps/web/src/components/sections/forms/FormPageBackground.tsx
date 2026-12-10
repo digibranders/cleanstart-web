@@ -18,6 +18,8 @@ export function FormPageBackground({ children }: FormPageBackgroundProps): React
       <img
         aria-hidden
         src="/images/blogs/hero-orb-top.webp"
+        width={550}
+        height={550}
         alt=""
         className="pointer-events-none select-none absolute top-32 right-0 hidden xl:block"
         style={{ width: "265px", height: "265px", mixBlendMode: "lighten", opacity: 0.45 }}
@@ -28,6 +30,8 @@ export function FormPageBackground({ children }: FormPageBackgroundProps): React
       <img
         aria-hidden
         src="/images/blogs/hero-orb-top.webp"
+        width={550}
+        height={550}
         alt=""
         className="pointer-events-none select-none absolute hidden xl:block"
         style={{

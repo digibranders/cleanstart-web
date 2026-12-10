@@ -22,6 +22,8 @@ export function TricorderCTA(): React.ReactElement {
       <img
         aria-hidden
         src="/images/cleansight/cta-union.svg"
+        width={1101}
+        height={1101}
         alt=""
         className="pointer-events-none absolute hidden select-none lg:block"
         style={{ left: "547px", top: "-420px", width: "1101px", height: "1101px", opacity: 0.5 }}

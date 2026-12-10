@@ -32,6 +32,8 @@ export function VideosHero({ featured }: VideosHeroProps): React.ReactElement {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/images/cleanstart-images/hero-vector-grid.svg"
+        width={730}
+        height={708}
         alt=""
         aria-hidden
         decoding="async"

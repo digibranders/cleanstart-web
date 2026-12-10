@@ -206,6 +206,8 @@ export function ExploreCard({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/images/cleanstart-images/hero-vector-grid.svg"
+        width={730}
+        height={708}
         alt=""
         aria-hidden
         loading="lazy"
@@ -483,6 +485,8 @@ export function ProveCard({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/images/blog-detail/cta/cta-union.svg"
+        width={1101}
+        height={1101}
         alt=""
         aria-hidden
         loading="lazy"

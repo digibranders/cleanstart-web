@@ -455,6 +455,8 @@ export function VectorGrid({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/images/cleanstart-images/hero-vector-grid.svg"
+        width={730}
+        height={708}
         alt=""
         className="block size-full max-w-none"
         loading="lazy"

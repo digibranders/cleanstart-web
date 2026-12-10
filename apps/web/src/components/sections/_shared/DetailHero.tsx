@@ -53,6 +53,8 @@ export function DetailHero({
       <img
         aria-hidden
         src="/images/blogs/hero-orb-top.webp"
+        width={550}
+        height={550}
         alt=""
         className="pointer-events-none select-none absolute top-20 right-0 hidden xl:block"
         style={{ width: "265px", height: "265px", mixBlendMode: "lighten", opacity: 0.4 }}
@@ -65,6 +67,8 @@ export function DetailHero({
       <img
         aria-hidden
         src="/images/blogs/hero-orb-top.webp"
+        width={550}
+        height={550}
         alt=""
         className="pointer-events-none select-none absolute hidden xl:block"
         style={{
@@ -102,6 +106,8 @@ export function DetailHero({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src="/images/blogs/hero-divider-line.svg"
+            width={1280}
+            height={1}
             alt=""
             aria-hidden
             className="w-full mt-[40px]"

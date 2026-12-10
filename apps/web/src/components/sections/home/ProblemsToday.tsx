@@ -103,6 +103,8 @@ export function ProblemsToday() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/problems/ai-risk-illustration.png"
+                width={513}
+                height={294}
                 alt=""
                 aria-hidden
                 loading="lazy"

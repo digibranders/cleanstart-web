@@ -15,6 +15,8 @@ export function KnowledgeHubArticleHero(): React.ReactElement {
       <img
         aria-hidden
         src="/images/blogs/hero-orb-top.webp"
+        width={550}
+        height={550}
         alt=""
         className="pointer-events-none select-none absolute hidden xl:block"
         style={{
@@ -33,6 +35,8 @@ export function KnowledgeHubArticleHero(): React.ReactElement {
       <img
         aria-hidden
         src="/images/blogs/hero-orb-top.webp"
+        width={550}
+        height={550}
         alt=""
         className="pointer-events-none select-none absolute hidden xl:block"
         style={{

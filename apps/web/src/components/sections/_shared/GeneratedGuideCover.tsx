@@ -117,6 +117,8 @@ export function GeneratedGuideCover({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/images/cleanstart-logo.png"
+            width={459}
+            height={96}
             alt=""
             aria-hidden
             className="select-none"
