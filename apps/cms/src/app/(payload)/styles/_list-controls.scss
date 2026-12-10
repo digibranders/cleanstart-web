@@ -79,6 +79,14 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--cs-space-2);
+    justify-content: flex-end;
+    // Keeps the toolbar right-aligned if the header wraps to a second row.
+    margin-left: auto;
+
+    // Filters share the toolbar row with search, so they take its 36px height.
+    .cs-filter-bar { margin-bottom: 0; }
+    .cs-filter-pill__trigger,
+    .cs-filter-bar__clear-all { height: 36px; }
   }
 
   &__search { align-items: center; display: inline-flex; }
@@ -206,18 +214,6 @@
 }
 
 .cs-saved-views {
-  &__trigger {
-    align-items: center;
-    display: inline-flex;
-    gap: 4px;
-    height: 36px;
-  }
-
-  &__count {
-    color: var(--theme-text-soft);
-    font-size: 11px;
-  }
-
   &__field {
     display: flex;
     flex-direction: column;
@@ -688,8 +684,7 @@ body.cs-col-resizing * {
 // ─── List-view multiselect filter bar (ListFilterBar) ──────────────
 //
 // One pill per configured field (`LIST_FILTER_FIELDS`), each opening a
-// checkbox popover. Sits directly under the header row, above the
-// bulk-actions bar and table — same 36px control rhythm as search/menu.
+// checkbox popover. Rendered in the header toolbar, left of search.
 .cs-filter-bar {
   align-items: center;
   display: flex;

@@ -1,9 +1,9 @@
 'use client';
 
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DropdownMenu, type DropdownMenuItem } from '@cleanstart/ui';
+import { Dialog, DialogBody, DialogFooter, DialogHeader, type DropdownMenuItem } from '@cleanstart/ui';
 import { useAuth, useListQuery } from '@payloadcms/ui';
 import type { ReactElement } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import {
   getSavedViews,
@@ -12,28 +12,30 @@ import {
   type SavedView,
 } from '../../../lib/saved-views';
 
-type Props = {
-  readonly collectionSlug: string;
+// Stable reference so the menu items memo holds when nothing is saved.
+const NO_VIEWS: ReadonlyArray<SavedView> = [];
+
+type SavedViewsMenu = {
+  /** Section for the list's actions menu; empty when signed out. */
+  readonly items: DropdownMenuItem[];
+  readonly dialog: ReactElement | null;
 };
 
 /**
- * Wave 3 part 2 — saved-views chip.
+ * Saved views, as a section of the list's actions menu.
  *
  * Reads the current editor's `users.preferences.savedViews[<slug>]`
- * via useAuth(), renders a small "Views" trigger that opens a
- * DropdownMenu listing saved views + a "Save current view…" item.
+ * via useAuth() and returns the menu items (saved views plus
+ * "Save current view…") and the save dialog for the caller to render.
  *
  * Selecting a view rewrites the URL via useListQuery's
  * refineListData so the table immediately reflects the saved
  * search / where / sort / limit. Saving captures the current query
  * and PATCHes /api/users/{id}.
  */
-export const SavedViews = (props: Props): ReactElement | null => {
-  const { collectionSlug } = props;
+export const useSavedViews = (collectionSlug: string): SavedViewsMenu => {
   const { user } = useAuth();
   const { query, refineListData } = useListQuery();
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const [open, setOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -52,42 +54,36 @@ export const SavedViews = (props: Props): ReactElement | null => {
     );
   }, [user, collectionSlug]);
 
-  const views = state.views ?? [];
+  const views = state.views ?? NO_VIEWS;
 
   const items: DropdownMenuItem[] = useMemo(() => {
-    const arr: DropdownMenuItem[] = [];
-    if (views.length === 0) {
-      arr.push({ kind: 'label', id: 'empty', label: 'No saved views yet' });
-    } else {
-      arr.push({ kind: 'label', id: 'saved', label: 'Saved views' });
-      for (const v of views) {
-        arr.push({
-          kind: 'item',
-          id: `view-${v.id}`,
-          label: v.name,
-          onSelect: () => {
-            void refineListData({
-              ...(v.where !== undefined ? { where: v.where } : {}),
-              ...(v.sort !== undefined ? { sort: v.sort } : {}),
-              ...(v.limit !== undefined ? { limit: v.limit } : {}),
-              ...(v.search !== undefined ? { search: v.search } : {}),
-              page: 1,
-            });
-          },
-        });
-      }
+    const arr: DropdownMenuItem[] = [{ kind: 'label', id: 'saved', label: 'Saved views' }];
+    for (const v of views) {
+      arr.push({
+        kind: 'item',
+        id: `view-${v.id}`,
+        label: v.name,
+        onSelect: () => {
+          void refineListData({
+            ...(v.where !== undefined ? { where: v.where } : {}),
+            ...(v.sort !== undefined ? { sort: v.sort } : {}),
+            ...(v.limit !== undefined ? { limit: v.limit } : {}),
+            ...(v.search !== undefined ? { search: v.search } : {}),
+            page: 1,
+          });
+        },
+      });
     }
-    arr.push({ kind: 'separator', id: 'sep' });
     arr.push({
       kind: 'item',
-      id: 'save',
+      id: 'save-view',
       label: 'Save current view…',
       onSelect: () => setSaveOpen(true),
     });
     return arr;
   }, [views, refineListData]);
 
-  if (!user) return null;
+  if (!user) return { items: [], dialog: null };
 
   const onSave = async (): Promise<void> => {
     if (!name.trim()) return;
@@ -120,25 +116,7 @@ export const SavedViews = (props: Props): ReactElement | null => {
     }
   };
 
-  return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        className="cs-btn cs-btn--subtle cs-saved-views__trigger"
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-      >
-        Views {views.length > 0 ? <span className="cs-saved-views__count">({views.length})</span> : null}
-      </button>
-      <DropdownMenu
-        open={open}
-        onClose={() => setOpen(false)}
-        anchorRef={triggerRef}
-        items={items}
-        ariaLabel="Saved views"
-      />
+  const dialog = (
       <Dialog
         open={saveOpen}
         onClose={() => setSaveOpen(false)}
@@ -177,6 +155,7 @@ export const SavedViews = (props: Props): ReactElement | null => {
           </button>
         </DialogFooter>
       </Dialog>
-    </>
   );
+
+  return { items, dialog };
 };
