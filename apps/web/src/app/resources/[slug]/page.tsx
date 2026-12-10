@@ -15,6 +15,7 @@ import {
 import { highlightLexical } from "@/lib/highlightLexical";
 import { resolveLexicalCtas } from "@/lib/lexical-cta";
 import { resolveLexicalVideos } from "@/lib/lexical-videos";
+import { ogImageUrl } from "@/lib/seo/og";
 import { buildPageMetadata } from "@/lib/seo/canonical";
 import { resolveCmsSeo } from "@/lib/seo/cms-seo";
 import { effectivePublishedAt } from "@/lib/published-date";
@@ -113,7 +114,7 @@ export async function renderResourceDetail({
             description: resource.summary ?? undefined,
             path: `/resources/${resource.slug}`,
             publishedAt: effectivePublishedAt(resource) ?? resource.publishedAt ?? undefined,
-            imageUrl: heroAbsolute,
+            imageUrl: heroAbsolute ?? ogImageUrl({ title: resource.title }),
             type: resolveResourceTypeLabel(resource),
           }),
         ],
