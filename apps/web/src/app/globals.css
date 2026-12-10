@@ -2056,6 +2056,10 @@ body {
   animation: cs-hh-fade-in 0.3s ease-out 1.6s both;
 }
 
+.cs-hh-hardened-gray::before {
+  content: attr(data-text);
+}
+
 @keyframes cs-hh-fade-out {
   from {
     opacity: 1;

@@ -32,7 +32,7 @@ export function HeroHeading() {
       aria-label="Verified. Secure. Built for the AI Era."
     >
       <span aria-hidden="true">
-        <span className="cs-hh-verified">Verified.</span>
+        <span className="cs-hh-verified">Verified.</span>{" "}
         {/* Caret lives on the wrapper so the inner clip-path doesn't crop it. */}
         <span className="cs-hh-typewrap">
           <span className="cs-hh-line2">
@@ -40,15 +40,16 @@ export function HeroHeading() {
                 the word only, while still sharing its gradient→gray fade. */}
             <span className="cs-hh-hardened">
               <span className="cs-hh-hardened-grad">Hardened</span>
-              <span className="cs-hh-hardened-gray">Hardened</span>
+              {/* Twin text comes from CSS so crawlers read "Hardened" once. */}
+              <span className="cs-hh-hardened-gray" data-text="Hardened" />
             </span>
             <span className="cs-hh-hardened-dot">
               <span className="cs-hh-hardened-grad">.</span>
-              <span className="cs-hh-hardened-gray">.</span>
+              <span className="cs-hh-hardened-gray" data-text="." />
             </span>{" "}
             <span className="cs-hh-secure">Secure.</span>
           </span>
-        </span>
+        </span>{" "}
         <span className="cs-hh-phrase">Built for the AI&nbsp;Era.</span>
       </span>
     </h1>
