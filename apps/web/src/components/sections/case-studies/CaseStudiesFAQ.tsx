@@ -78,6 +78,7 @@ function Row({
         id={panelId}
         aria-labelledby={buttonId}
         aria-hidden={!open}
+        inert={!open}
         style={{
           display: "grid",
           gridTemplateRows: open ? "1fr" : "0fr",

@@ -195,6 +195,7 @@ function FaqItemRow({
       <section
         id={answerId}
         aria-hidden={!isOpen}
+        inert={!isOpen}
         data-faq-answer={isOpen ? "open" : "closed"}
         style={{
           display: "grid",

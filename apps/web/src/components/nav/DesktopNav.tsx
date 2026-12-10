@@ -112,7 +112,7 @@ export function DesktopNav({
   openRolesCount,
 }: Props) {
   return (
-    <NavigationMenu className="hidden lg:flex" align="center" delay={120} closeDelay={200}>
+    <NavigationMenu aria-label="Main" className="hidden lg:flex" align="center" delay={120} closeDelay={200}>
       <NavigationMenuList className="gap-7">
         {NAV_TREE.map((item) => (
           <TopLevelItem
