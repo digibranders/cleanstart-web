@@ -22,13 +22,14 @@ const PAGE_SIZE = 100;
 interface ReindexPayload {
   find: (args: {
     collection: string;
-    where?: Record<string, unknown>;
+    where?: Record<string, unknown> | undefined;
     limit: number;
     page?: number;
     depth: number;
     pagination: boolean;
   }) => Promise<{ docs: unknown[]; totalDocs: number; hasNextPage: boolean }>;
   findGlobal: (args: { slug: 'siteSettings' }) => Promise<unknown>;
+  collections: Record<string, { config: { versions?: { drafts?: unknown } } } | undefined>;
   logger?: {
     info?: (meta: Record<string, unknown>, msg: string) => void;
     warn?: (meta: Record<string, unknown>, msg: string) => void;
@@ -45,6 +46,12 @@ const readBaseUrl = async (payload: ReindexPayload): Promise<string> => {
     return resolveSiteUrl();
   }
 };
+
+/** Collections without drafts have no `_status` column, so filtering on it throws. */
+const publishedWhere = (payload: ReindexPayload, collection: string): Record<string, unknown> | undefined =>
+  payload.collections[collection]?.config.versions?.drafts
+    ? { _status: { equals: 'published' } }
+    : undefined;
 
 export const reindexMeiliTask: TaskConfig<'meiliReindex'> = {
   slug: 'meiliReindex',
@@ -83,7 +90,7 @@ export const reindexMeiliTask: TaskConfig<'meiliReindex'> = {
     for (const collection of SEARCH_INDEXED_COLLECTIONS) {
       const { totalDocs } = await payload.find({
         collection,
-        where: { _status: { equals: 'published' } },
+        where: publishedWhere(payload, collection),
         limit: 0,
         depth: 0,
         pagination: true,
@@ -127,7 +134,7 @@ export const reindexMeiliTask: TaskConfig<'meiliReindex'> = {
       while (hasMore) {
         const result = await payload.find({
           collection,
-          where: { _status: { equals: 'published' } },
+          where: publishedWhere(payload, collection),
           limit: PAGE_SIZE,
           page,
           depth: 1,
