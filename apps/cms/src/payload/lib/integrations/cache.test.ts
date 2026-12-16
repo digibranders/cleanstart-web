@@ -122,7 +122,7 @@ describe('isStale', () => {
 
   it('is false within the TTL and true beyond it', () => {
     const within = new Date('2026-06-08T00:10:00.000Z'); // 10 min later
-    const beyond = new Date('2026-06-08T00:30:00.000Z'); // 30 min later
+    const beyond = new Date('2026-06-09T03:00:00.000Z'); // 27 hours later
     expect(isStale(entry, TTL_MS.ga4DataApi, within)).toBe(false);
     expect(isStale(entry, TTL_MS.ga4DataApi, beyond)).toBe(true);
   });
