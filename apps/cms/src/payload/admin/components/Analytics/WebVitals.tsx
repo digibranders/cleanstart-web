@@ -12,14 +12,14 @@ const fmtMetric = (m: CwvMetric | null, unit: 'ms' | ''): string => {
   return unit === 'ms' ? `${Math.round(m.p75)} ms` : m.p75.toFixed(2);
 };
 
-const Tile = ({ label, metric, unit }: { label: string; metric: CwvMetric | null; unit: 'ms' | '' }): ReactElement => (
+export const Tile = ({ label, metric, unit }: { label: string; metric: CwvMetric | null; unit: 'ms' | '' }): ReactElement => (
   <div className={`cs-analytics__cwv-tile${metric ? ` is-${metric.rating}` : ''}`}>
     <div className="cs-analytics__cwv-metric">{label}</div>
     <div className="cs-analytics__cwv-value">{fmtMetric(metric, unit)}</div>
   </div>
 );
 
-const RecordCard = ({ rec }: { rec: CruxRecord }): ReactElement => (
+export const RecordCard = ({ rec }: { rec: CruxRecord }): ReactElement => (
   <div className="cs-analytics__panel">
     <h3>
       {rec.scope === 'origin' ? 'Whole site' : rec.scope} · {rec.formFactor === 'PHONE' ? 'Mobile' : 'Desktop'}
