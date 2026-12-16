@@ -358,8 +358,10 @@ Thirteen cron tasks in `apps/cms/src/payload/jobs/`. All gated by `PAYLOAD_AUTO_
 | Consent-log purge (24-month) | daily 04:00 | `purge-consent-log.ts` |
 | Broken-links scan | daily 04:30 | `check-broken-links.ts` |
 | Meilisearch reindex | daily 05:00 | `reindex-meili.ts` |
-| Content-insights snapshot rebuild | daily 06:30 | `refresh-content-insights.ts` |
-| Core Web Vitals (CrUX) refresh | daily 06:45 | `refresh-crux.ts` (no-op without `CRUX_API_KEY`) |
+| Content-insights snapshot rebuild | daily 19:00 | `refresh-content-insights.ts` |
+| Dashboard cache: GSC, GA4, Clarity | daily 18:30 (midnight IST) | `dashboard-refresh-daily.ts` |
+| Dashboard cache: Cloudflare Web Analytics | every 15 min | `dashboard-refresh-frequent.ts` |
+| Core Web Vitals (CrUX) refresh | weekly, Sunday 18:45 | `refresh-crux.ts` (no-op without `CRUX_API_KEY`) |
 | YouTube video sync | hourly :07 | `sync-youtube-videos.ts` (RSS without `YOUTUBE_API_KEY`, Data API with it; new uploads become needs-review drafts) |
 
 Update this table when adding/changing jobs. Every job needs a test file and the `PAYLOAD_AUTO_RUN` gate.

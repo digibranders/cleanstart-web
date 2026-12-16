@@ -5,13 +5,13 @@ import { resolveCruxCredentials } from '../lib/integrations/credentials';
 import { fetchCrux, resolveCruxOrigin } from '../lib/integrations/kinds/crux';
 
 /**
- * Daily 06:45 UTC — caches origin-level Core Web Vitals (p75 LCP/INP/CLS,
+ * Weekly, Sunday 18:45 UTC (Monday 00:15 IST) — caches origin-level Core Web Vitals (p75 LCP/INP/CLS,
  * both form factors) from the CrUX API. No-op when CRUX_API_KEY is unset.
  * Gated by PAYLOAD_AUTO_RUN.
  */
 export const refreshCruxTask: TaskConfig<'refreshCrux'> = {
   slug: 'refreshCrux',
-  schedule: [{ cron: '45 6 * * *', queue: 'cruxRefresh' }],
+  schedule: [{ cron: '45 18 * * 0', queue: 'cruxRefresh' }],
   handler: async ({ req }) => {
     const creds = resolveCruxCredentials();
     if (!creds) {

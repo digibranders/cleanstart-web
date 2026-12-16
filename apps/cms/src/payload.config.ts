@@ -315,6 +315,7 @@ export default buildConfig({
       afterNavLinks: [
         './payload/admin/components/UserMenu.tsx#UserMenu',
         './payload/admin/components/EventRegistrationsNavLink.tsx#EventRegistrationsNavLink',
+        './payload/admin/components/AnalyticsNavLink.tsx#AnalyticsNavLink',
         // Mounted here (inside the nav) rather than in `actions` so the
         // sidebar auto-collapse policy runs on every admin page — the
         // custom document-edit chrome (CmsEditView) doesn't render the
@@ -593,11 +594,11 @@ export default buildConfig({
         queue: 'meiliReindex',
       },
       {
-        cron: '*/15 * * * *', // every 15 minutes — GA4 + CF WA dashboard cache refresh
+        cron: '*/15 * * * *', // every 15 minutes: Cloudflare Web Analytics dashboard cache refresh
         queue: 'dashboardRefreshFrequent',
       },
       {
-        cron: '0 6 * * *', // daily at 06:00 UTC — GSC + Clarity dashboard cache refresh
+        cron: '30 18 * * *', // daily at midnight IST (18:30 UTC): GSC, GA4 and Clarity dashboard cache refresh
         queue: 'dashboardRefreshDaily',
       },
       {
@@ -613,11 +614,11 @@ export default buildConfig({
         queue: 'dealRegistrationsPurge',
       },
       {
-        cron: '30 6 * * *', // daily at 06:30 UTC — content-insights snapshot rebuild (after GSC daily refresh)
+        cron: '0 19 * * *', // daily at 00:30 IST (19:00 UTC): content-insights snapshot rebuild (after GSC refresh)
         queue: 'contentInsightsRefresh',
       },
       {
-        cron: '45 6 * * *', // daily at 06:45 UTC — Core Web Vitals (CrUX) origin-level cache
+        cron: '45 18 * * 0', // weekly, Monday 00:15 IST (Sunday 18:45 UTC): Core Web Vitals (CrUX) cache
         queue: 'cruxRefresh',
       },
       {

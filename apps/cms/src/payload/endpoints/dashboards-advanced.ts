@@ -9,7 +9,7 @@ import { fetchRealtime } from '../lib/integrations/kinds/ga4-realtime';
 import { findRowsOfKind } from '../lib/integrations/kinds/types';
 
 const CRUX_KEY = 'crux:default';
-const CRUX_TTL_MS = 26 * 60 * 60 * 1000;
+const CRUX_TTL_MS = 8 * 24 * 60 * 60 * 1000; // weekly cron + slack
 
 const json = (data: unknown, init?: ResponseInit): Response =>
   new Response(JSON.stringify(data), {
