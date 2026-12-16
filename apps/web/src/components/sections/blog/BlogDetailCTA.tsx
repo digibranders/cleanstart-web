@@ -20,8 +20,8 @@ export function BlogDetailCTA(): React.ReactElement {
         width={1101}
         height={1101}
         alt=""
-        className="absolute pointer-events-none select-none hidden xl:block"
-        style={{ left: "547px", top: "-220px", width: "1101px", height: "1101px" }}
+        className="absolute pointer-events-none select-none max-w-none"
+        style={{ right: "-372px", top: "-220px", width: "1101px", height: "1101px" }}
         loading="lazy"
         decoding="async"
       />
@@ -33,7 +33,7 @@ export function BlogDetailCTA(): React.ReactElement {
         width={1101}
         height={1101}
         alt=""
-        className="absolute pointer-events-none select-none hidden xl:block"
+        className="absolute pointer-events-none select-none max-w-none"
         style={{ left: "-496px", top: "-239px", width: "1101px", height: "1101px" }}
         loading="lazy"
         decoding="async"
@@ -42,12 +42,10 @@ export function BlogDetailCTA(): React.ReactElement {
       {/* Ellipse — top-left. */}
       <div
         aria-hidden
-        className="pointer-events-none select-none absolute hidden xl:block"
+        className="pointer-events-none select-none absolute size-[220px] sm:size-[316px]"
         style={{
           left: "-158px",
           top: "-148px",
-          width: "316px",
-          height: "316px",
           borderRadius: "50%",
           background: "#DF9BFF",
           opacity: 0.8,
@@ -58,12 +56,10 @@ export function BlogDetailCTA(): React.ReactElement {
       {/* Ellipse — bottom-right. */}
       <div
         aria-hidden
-        className="pointer-events-none select-none absolute hidden xl:block"
+        className="pointer-events-none select-none absolute size-[220px] sm:size-[316px]"
         style={{
-          left: "1151px",
-          top: "165px",
-          width: "316px",
-          height: "316px",
+          right: "-180px",
+          bottom: "-170px",
           borderRadius: "50%",
           background: "#DF9BFF",
           opacity: 0.8,
@@ -82,8 +78,8 @@ export function BlogDetailCTA(): React.ReactElement {
         width={259}
         height={261}
         alt=""
-        className="absolute pointer-events-none select-none hidden xl:block object-contain"
-        style={{ left: "-63px", bottom: "-80px", width: "206px", height: "207px", opacity: 0.75 }}
+        className="absolute pointer-events-none select-none hidden md:block object-contain -left-10 -bottom-12 size-[130px] xl:-left-[63px] xl:-bottom-20 xl:size-[206px]"
+        style={{ opacity: 0.75 }}
         loading="lazy"
         decoding="async"
       />
@@ -95,8 +91,8 @@ export function BlogDetailCTA(): React.ReactElement {
         width={259}
         height={261}
         alt=""
-        className="absolute pointer-events-none select-none hidden min-[1440px]:block object-contain"
-        style={{ right: "-171px", top: "-146px", width: "259px", height: "260px", opacity: 0.75 }}
+        className="absolute pointer-events-none select-none hidden md:block object-contain -right-12 -top-12 size-[120px] min-[1440px]:-right-[171px] min-[1440px]:-top-[146px] min-[1440px]:size-[260px]"
+        style={{ opacity: 0.75 }}
         loading="lazy"
         decoding="async"
       />
