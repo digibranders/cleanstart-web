@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 import * as clientModule from '../lib/search/client';
+import { SEARCH_INDEXED_COLLECTIONS } from '../lib/search/index-schema';
 import { reindexMeiliTask } from './reindex-meili';
 
 const handler = reindexMeiliTask.handler as (args: {
@@ -20,8 +21,20 @@ const makeClient = (overrides: Partial<clientModule.SearchClient> = {}): clientM
 const makePayload = (
   totalDocs = 0,
   docs: unknown[] = [],
-): { find: ReturnType<typeof vi.fn>; findGlobal: ReturnType<typeof vi.fn>; logger: { info: ReturnType<typeof vi.fn>; warn: ReturnType<typeof vi.fn> } } => ({
-  find: vi.fn().mockResolvedValue({ docs, totalDocs, hasNextPage: false }),
+) => ({
+  // Like Payload, reject `_status` on a collection without drafts.
+  find: vi.fn(async ({ collection, where }: { collection: string; where?: object }) => {
+    if (collection === 'pageRegistry' && where && '_status' in where) {
+      throw new Error('The following path cannot be queried: _status');
+    }
+    return { docs, totalDocs, hasNextPage: false };
+  }),
+  collections: Object.fromEntries(
+    SEARCH_INDEXED_COLLECTIONS.map((slug) => [
+      slug,
+      { config: { versions: slug === 'pageRegistry' ? undefined : { drafts: {} } } },
+    ]),
+  ),
   findGlobal: vi.fn().mockResolvedValue({ baseUrl: 'https://cleanstart.com' }),
   logger: { info: vi.fn(), warn: vi.fn() },
 });

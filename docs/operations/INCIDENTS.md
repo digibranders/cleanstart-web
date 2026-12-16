@@ -198,3 +198,17 @@ Copy this for a new entry, newest first:
 - **Status:** deployed. On the droplet, memory was not the limit (901 MB available, no active swapping); the CMS container spikes to most of the single core.
 - **Left open:** videos, leads and brokenLinks keep full-row list queries because their cells read fields that are not columns (they need `forceSelect` first). The blog edit page still fires about 20 requests of its own (`blog-cta-suggestion` took 6.8 s, `jsonld` 4.9 s, `media` and `redirects` fetched twice). Every request carries a floor of about 250 ms: three curls from the operator's network in India reached Cloudflare's Marseille edge (`cf-ray ...-MRS`) before the Bangalore origin. Host memory and swap were not inspected.
 - **Reusable lesson:** in Payload, `limit: 1` bounds the row count, not the row size; a count or a title list needs a `select` (or `payload.count`). Check response size, not only timing: a list page far above the 850 KB admin baseline is shipping document bodies. Do not enable `enableListViewSelectAPI` on a collection whose custom cells read `rowData` fields outside the visible columns.
+
+## 2026-12-16: scheduled CMS tasks silently stopped since September
+
+**Symptom:** Web Vitals snapshot stale; failed webhooks never retried; nine scheduled tasks had not run for about three months. `/api/health` stayed green.
+
+**Root cause:** each affected queue held a `payload_jobs` row stuck at `processing = true` (dated 10 to 17 September). Payload will not schedule a queue that already has a processing job. What left the rows processing is not confirmed.
+
+**Fix:** backed up to `/root/job-cleanup-backup-2026-12-16.json` on the droplet, marked 198 old webhook failures resolved so they were not resent, deleted the 23 stuck rows.
+
+**Lesson:** a job that stops running raises no error. Check `select queue, updated_at from payload_jobs where processing` when a scheduled output looks old.
+
+**Guard:** every scheduled task now releases a job in its queue that has been `processing` for over 2 hours (`jobs/release-stuck-jobs.ts`). The unscheduled `default` queue (scheduled publishes) is not covered.
+
+**Same day:** the daily search reindex had failed since 2026-09-29 ("path cannot be queried: _status"). `pageRegistry` joined the search index but has no drafts, so no `_status`. The job now filters on `_status` only for collections with drafts.

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { postgresAdapter } from '@payloadcms/db-postgres';
 
 import { jobsCollectionOverrides, jobsEndpointAccess } from './payload/access/jobs';
+import { withStuckJobRelease } from './payload/jobs/release-stuck-jobs';
 import { resolveDbPoolMax } from './payload/lib/db-pool';
 import { brevoEmailAdapter } from './payload/lib/email/payload-adapter';
 import { cleanstartLexicalEditor } from './payload/lib/lexical/editor-config';
@@ -555,7 +556,7 @@ export default buildConfig({
       refreshContentInsightsTask,
       refreshCruxTask,
       syncYoutubeVideosTask,
-    ],
+    ].map(withStuckJobRelease),
     autoRun: [
       {
         cron: '*/5 * * * *', // every 5 minutes
