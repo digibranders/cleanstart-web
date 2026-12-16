@@ -2,6 +2,7 @@ import { DefaultTemplate } from '@payloadcms/next/templates';
 import type { AdminViewServerProps } from 'payload';
 import type { ReactElement } from 'react';
 
+import { redirectToLogin } from '../../lib/redirect-to-login';
 import { CacheClient } from './CacheClient';
 
 /**
@@ -20,10 +21,7 @@ export const CacheView = ({
   searchParams,
 }: AdminViewServerProps): ReactElement => {
   const { req, permissions, visibleEntities, locale } = initPageResult;
-  // Payload already gates /admin behind auth (unauthenticated users are
-  // redirected to login before this renders); this guard narrows `req.user`
-  // to non-null for DefaultTemplate's `user` prop.
-  if (!req.user) return <div className="cs-dashboard" />;
+  if (!req.user) return redirectToLogin(req, '/cache');
   return (
     <DefaultTemplate
       i18n={req.i18n}

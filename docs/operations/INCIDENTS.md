@@ -28,6 +28,15 @@ Copy this for a new entry, newest first:
 
 ---
 
+## 2026-12-16 - CMS custom admin pages loaded as a blank screen
+
+- **Area:** `apps/cms` admin views: Analytics, Cache, Content Insights, Lead Attribution, Event Registrations.
+- **Symptom:** opening or refreshing `/admin/analytics` or `/admin/cache` showed a blank screen. Signed-out visitors and expired sessions got the same on all five.
+- **Root cause:** Payload leaves custom views out of its sign-in redirect (`isCustomAdminView`), and each view returned an empty `div` when `req.user` was missing. A direct load can arrive without a user even with a live session; built-in pages recover by passing through `/admin/login`, seen in the live network log. Which request header causes that first miss is not confirmed (Payload's cookie CSRF check is the likely one).
+- **Fix:** the views call `redirectToLogin` (`payload/admin/lib/redirect-to-login.ts`); `custom-view-auth.test.ts` covers all five.
+- **Status:** Fixed, verification pending.
+- **Reusable lesson:** a new custom admin view must redirect to login itself. Never render nothing for a missing user.
+
 ## 2026-11-04 - Admin uploads over 10 MB failed with "Something went wrong."
 
 - **Area:** `apps/cms` - media uploads from the admin (`MediaField` posts to `/api/media`), Next 16 proxy.

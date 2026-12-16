@@ -2,6 +2,7 @@ import { DefaultTemplate } from '@payloadcms/next/templates';
 import type { AdminViewServerProps } from 'payload';
 import type { ReactElement } from 'react';
 
+import { redirectToLogin } from '../../lib/redirect-to-login';
 import { EventRegistrationsClient } from './EventRegistrationsClient';
 
 /**
@@ -15,7 +16,7 @@ export const EventRegistrationsView = ({
   searchParams,
 }: AdminViewServerProps): ReactElement => {
   const { req, permissions, visibleEntities, locale } = initPageResult;
-  if (!req.user) return <div className="cs-dashboard" />;
+  if (!req.user) return redirectToLogin(req, '/event-registrations');
   return (
     <DefaultTemplate
       i18n={req.i18n}

@@ -2,6 +2,7 @@ import { DefaultTemplate } from '@payloadcms/next/templates';
 import type { AdminViewServerProps } from 'payload';
 import type { ReactElement } from 'react';
 
+import { redirectToLogin } from '../../lib/redirect-to-login';
 import { LeadAttributionClient } from './LeadAttributionClient';
 
 /**
@@ -16,7 +17,7 @@ export const LeadAttributionView = ({
   searchParams,
 }: AdminViewServerProps): ReactElement => {
   const { req, permissions, visibleEntities, locale } = initPageResult;
-  if (!req.user) return <div className="cs-dashboard" />;
+  if (!req.user) return redirectToLogin(req, '/lead-attribution');
   return (
     <DefaultTemplate
       i18n={req.i18n}
