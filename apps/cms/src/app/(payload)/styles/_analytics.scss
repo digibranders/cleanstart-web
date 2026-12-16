@@ -127,6 +127,53 @@
     font-feature-settings: 'tnum' 1;
   }
 
+  &__input {
+    flex: 1 1 280px;
+    max-width: 480px;
+    background: var(--theme-input-bg);
+    color: var(--cs-text-heading, var(--theme-text));
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--cs-radius-card, 8px);
+    padding: 7px 12px;
+    font-size: 13px;
+
+    &:focus-visible {
+      outline: none;
+      border-color: var(--cs-cyan-500);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--cs-cyan-500) 30%, transparent);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--color-error-500, #e24b4a);
+    }
+  }
+
+  &__sub {
+    font-size: 14px;
+    margin: var(--cs-space-4, 16px) 0 var(--cs-space-3, 12px);
+  }
+
+  &__note {
+    font-size: 13px;
+    color: var(--theme-text-soft);
+    margin: var(--cs-space-3, 12px) 0;
+  }
+
+  &__fixes {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+
+    li + li {
+      margin-top: 6px;
+    }
+
+    span {
+      margin-left: 8px;
+      color: var(--theme-text-soft);
+    }
+  }
+
   &__filters {
     display: flex;
     flex-wrap: wrap;

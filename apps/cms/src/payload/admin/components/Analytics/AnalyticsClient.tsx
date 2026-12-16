@@ -12,6 +12,7 @@ import { CountryBars } from './CountryBars';
 import { CtrScatter } from './CtrScatter';
 import { FilterBar } from './FilterBar';
 import { KpiCards } from './KpiCards';
+import { PageCheck } from './PageCheck';
 import { PositionHistogram } from './PositionHistogram';
 import { RealtimeWidget } from './RealtimeWidget';
 import { RefreshButton } from './RefreshButton';
@@ -218,6 +219,8 @@ export function AnalyticsClient(): ReactElement {
       )}
 
       <WebVitals />
+
+      <PageCheck paths={(data?.topPages ?? []).map((p) => p.path)} />
     </div>
   );
 }

@@ -112,3 +112,17 @@ export interface RealtimePayload {
   activeUsers: number;
   byPage: Array<{ path: string; users: number }>;
 }
+
+export interface LabFix {
+  title: string;
+  detail: string | null;
+}
+
+export interface LabResult {
+  /** Lighthouse performance score, 0 to 100. */
+  score: number;
+  lcp: CwvMetric | null;
+  tbt: CwvMetric | null;
+  cls: CwvMetric | null;
+  fixes: LabFix[];
+}

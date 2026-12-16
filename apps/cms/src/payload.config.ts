@@ -85,7 +85,7 @@ import {
 } from './payload/endpoints/dashboards';
 import { contentInsightsEndpoint } from './payload/endpoints/content-insights';
 import { leadAttributionEndpoint } from './payload/endpoints/lead-attribution';
-import { cruxEndpoint, ga4RealtimeEndpoint } from './payload/endpoints/dashboards-advanced';
+import { cruxEndpoint, ga4RealtimeEndpoint, pageSpeedEndpoint } from './payload/endpoints/dashboards-advanced';
 import { ga4OverviewEndpoint, gscOverviewEndpoint } from './payload/endpoints/dashboards-overview';
 import { calcomInboundEndpoint } from './payload/endpoints/integrations-inbound';
 import { jsonLdEndpoint, jsonLdPreviewEndpoint } from './payload/endpoints/jsonld';
@@ -522,6 +522,7 @@ export default buildConfig({
     ga4OverviewEndpoint,
     gscOverviewEndpoint,
     cruxEndpoint,
+    pageSpeedEndpoint,
     ga4RealtimeEndpoint,
     dashboardsGlobalEndpoint,
     dashboardsGscPerDocEndpoint,
