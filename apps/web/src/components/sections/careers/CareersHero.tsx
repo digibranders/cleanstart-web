@@ -102,8 +102,8 @@ export function CareersHero({ initialQuery }: CareersHeroProps): React.ReactElem
                   opacity: 0.8,
                 }}
               >
-                Trusted software starts at the foundation. Be part of the mission
-                redefining security and trust for modern software delivery.
+                Help secure the software supply chain. Join the team building
+                trusted foundations for modern software delivery.
               </p>
             </HeroReveal>
           </div>
