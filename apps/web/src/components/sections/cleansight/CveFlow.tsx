@@ -141,6 +141,7 @@ export function CveFlow({ highlightSeverity }: { highlightSeverity: string | nul
         <svg
           className={styles.sankeySvg}
           viewBox="0 0 650 226"
+          // biome-ignore lint/a11y/useSemanticElements: an SVG cannot be a fieldset; role="group" labels the chart for screen readers.
           role="group"
           aria-label="CVE prioritization Sankey flow from Severity through KEV, In Use, Fix availability, and Cluster reach"
         >
@@ -175,6 +176,7 @@ export function CveFlow({ highlightSeverity }: { highlightSeverity: string | nul
           ))}
 
           {NODES.map((node) => (
+            // biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: keyboard-focusable node that exposes its tooltip text as an image label.
             <g
               key={node.id}
               className={styles.sankeyNode}

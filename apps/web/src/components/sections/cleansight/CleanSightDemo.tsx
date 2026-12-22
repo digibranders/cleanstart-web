@@ -315,6 +315,7 @@ export function CleanSightDemo(): React.ReactElement {
                 </div>
               </div>
             </header>
+            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard-focusable so keyboard users can scroll it. */}
             <div ref={workspace} className={styles.workspace} tabIndex={0} data-lenis-prevent>
               {view.step !== "overview" && (
                 <button type="button" className={styles.quiet} onClick={goBack}>
