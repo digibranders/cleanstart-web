@@ -57,8 +57,8 @@ export default async function CareersListingPage(): Promise<React.ReactElement> 
           )}
         />
       )}
-      {/* Clips the listing's background decor, which www's footer slot used to cover. */}
-      <div id="open-roles" className="relative overflow-hidden">
+      {/* Clips the listing's background decor, which www's footer slot used to cover. `clip`, not `hidden`: hidden makes this div the sticky scroll container and the filter sidebar stops sticking. */}
+      <div id="open-roles" className="relative overflow-clip">
         <Suspense
           fallback={
             <CareersContent
