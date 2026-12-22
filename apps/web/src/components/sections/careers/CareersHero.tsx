@@ -13,7 +13,7 @@ export function CareersHero({ initialQuery }: CareersHeroProps): React.ReactElem
   return (
     <section
       className="relative overflow-hidden"
-      style={{ minHeight: "clamp(420px, 37vw, 521px)", background: HERO_GRADIENT }}
+      style={{ background: HERO_GRADIENT }}
       aria-labelledby="careers-hero-title"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -72,7 +72,7 @@ export function CareersHero({ initialQuery }: CareersHeroProps): React.ReactElem
 
       <div className="relative mx-auto max-w-[var(--container-default)] px-6 sm:px-10">
         <div
-          className="flex flex-col items-center gap-6 lg:gap-8 mx-auto pt-[calc(clamp(112px,8vw,128px)+var(--cs-header-extra))]"
+          className="flex flex-col items-center gap-6 lg:gap-8 mx-auto pt-[calc(clamp(48px,4vw,64px)+var(--cs-header-extra))] pb-[clamp(40px,4vw,56px)]"
           style={{ maxWidth: "955px" }}
         >
           <div

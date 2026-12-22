@@ -11,7 +11,7 @@ import { JsonLd, breadcrumbSchema, itemListSchema } from "@/lib/seo/jsonld";
 
 export const revalidate = 21600; // 6h ISR fallback; on-demand publish revalidation keeps this fresh
 
-const TITLE = "Open roles";
+const TITLE = "Software Supply Chain Security Jobs | CleanStart Careers";
 const DESCRIPTION =
   "Join CleanStart and help secure the software supply chain. See open roles in security, engineering, and compliance at a growing cybersecurity company.";
 

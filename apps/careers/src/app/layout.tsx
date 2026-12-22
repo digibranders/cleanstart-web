@@ -57,7 +57,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 const allowIndexing = isIndexingAllowed();
 
-const TITLE = "Careers at CleanStart";
+const TITLE = "Careers at CleanStart | Security and Engineering Jobs";
 const DESCRIPTION =
   "Open roles at CleanStart. Help secure the software supply chain in security, engineering and go-to-market.";
 

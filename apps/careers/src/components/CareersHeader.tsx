@@ -42,9 +42,6 @@ export function CareersHeader(): ReactNode {
             >
               cleanstart.com
             </a>
-            <Link href="/#open-roles" className="cs-btn-glass">
-              Open roles
-            </Link>
           </nav>
         </div>
       </Container>
