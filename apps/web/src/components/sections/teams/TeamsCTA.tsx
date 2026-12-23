@@ -1,3 +1,4 @@
+import { CAREERS_SITE_ORIGIN } from "@/lib/jobs-utils";
 import Link from "next/link";
 import { Reveal } from "@/components/ui/Reveal";
 
@@ -121,7 +122,7 @@ export function TeamsCTA() {
             Visit our career page to explore open opportunities.
           </p>
           <Link
-            href="/careers"
+            href={CAREERS_SITE_ORIGIN}
             className="cs-btn-glass"
             style={
               {
@@ -167,7 +168,7 @@ export function TeamsCTA() {
           Visit our career page to explore open opportunities.
         </p>
         <Link
-          href="/careers"
+          href={CAREERS_SITE_ORIGIN}
           className="cs-btn-glass relative w-full justify-center"
           style={
             {

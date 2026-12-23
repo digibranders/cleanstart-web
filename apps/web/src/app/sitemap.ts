@@ -57,12 +57,11 @@ type CmsList<T> = { docs: T[] };
 
 // Per-collection published filters mirror each collection's lifecycle field:
 // blogs/resources/events/guides/knowledgeBase/legalDocuments use `publishedAt`,
-// news uses `publicationDate`, jobs surface only open + published roles.
+// news uses `publicationDate`. Jobs are not listed here: they live on careers.cleanstart.com.
 // Authors has no `publishedAt` field — status-only filter is correct.
 const BLOG_FILTER = 'where[_status][equals]=published&where[publishedAt][exists]=true';
 const AUTHORS_FILTER = 'where[_status][equals]=published';
 const NEWS_FILTER = 'where[_status][equals]=published&where[publicationDate][exists]=true';
-const JOBS_FILTER = 'where[_status][equals]=published&where[hiringStatus][equals]=open';
 
 // Only the fields CmsDoc actually reads — keeps each response well under
 // Next's 2 MB data-cache ceiling (knowledgeBase full-body was 19.8 MB).
@@ -105,7 +104,6 @@ const STATIC_ROUTES: ReadonlyArray<{ path: string }> = [
   { path: '/attack-surface-reduction' },
   { path: '/blogs' },
   { path: '/book-a-demo' },
-  { path: '/careers' },
   { path: '/case-studies' },
   { path: '/clean-libraries' },
   { path: '/cleansight' },
@@ -206,7 +204,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     authors,
     news,
     events,
-    jobs,
     guides,
     legal,
     knowledgeBase,
@@ -220,7 +217,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       fetchDocs('authors', AUTHORS_FILTER),
       fetchDocs('news', NEWS_FILTER),
       fetchDocs('events', BLOG_FILTER),
-      fetchDocs('jobs', JOBS_FILTER),
       fetchDocs('guides', BLOG_FILTER),
       fetchDocs('legalDocuments', BLOG_FILTER),
       fetchDocs('knowledgeBase', BLOG_FILTER),
@@ -242,7 +238,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...authors.map((a) => entry(`/author/${a.slug}`, effectiveModifiedAt(a))),
     ...news.map((n) => entry(`/news/${n.slug}`, effectiveModifiedAt(n))),
     ...events.map((e) => entry(`/event/${e.slug}`, effectiveModifiedAt(e))),
-    ...jobs.map((j) => entry(`/job/${j.slug}`, effectiveModifiedAt(j))),
     ...guides.map((g) => entry(`/guide/${g.slug}`, effectiveModifiedAt(g))),
     // `legalHref` — not `/legal/<slug>` — because the Privacy Policy's canonical
     // public URL is the standalone `/privacy-policy`; `/legal/privacy-policy`

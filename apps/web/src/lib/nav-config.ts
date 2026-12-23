@@ -6,6 +6,7 @@
 // the href is data-only until the page exists. When a page is marked ✅ in WEB-PAGES.md,
 // switch its renderer from <span> to <Link> in MegaMenu / MobileNav.
 
+import { CAREERS_SITE_ORIGIN } from "@/lib/jobs-utils";
 import { sectionIndexHref } from "@/lib/nav/section-index";
 import { VIDEOS_PAGE_PUBLIC } from "@/lib/videos-launch";
 
@@ -252,7 +253,7 @@ export const NAV_TREE: NavItem[] = [
           { label: "About Us", href: "/about-us", description: "Why we started, where we're going.", icon: "info" },
           { label: "Teams", href: "/teams", description: "The engineers, designers, and operators behind it.", icon: "users" },
           { label: "Community", href: "/community", description: "Open builds, public discussions, contributor program.", icon: "network" },
-          { label: "Careers", href: "/careers", description: "Hiring engineers, SEs, and designers.", icon: "star" },
+          { label: "Careers", href: CAREERS_SITE_ORIGIN, description: "Hiring engineers, SEs, and designers.", icon: "star" },
           { label: "Contact Us", href: "/contact-us", description: "Sales, support, partnerships, press.", icon: "mail" },
         ],
       },

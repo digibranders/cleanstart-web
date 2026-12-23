@@ -3,6 +3,8 @@
  * 1276×330 / radius-40 slot. The Footer owns the frame; this only paints fill,
  * decorative art, and copy/CTAs.
  */
+import { CAREERS_SITE_ORIGIN } from "@/lib/jobs-utils";
+
 export function AboutCTA() {
   return (
     <div
@@ -77,7 +79,7 @@ export function AboutCTA() {
           Contact Sales
         </a>
         <a
-          href="/careers"
+          href={CAREERS_SITE_ORIGIN}
           className="cs-btn-blue"
           style={{ minWidth: "111px" }}
         >

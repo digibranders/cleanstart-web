@@ -25,7 +25,7 @@
 - [About CleanStart](https://www.cleanstart.com/about-us): Mission, team, and the story behind the platform.
 - [Partners](https://www.cleanstart.com/partners): Technology and channel partner ecosystem.
 - [Community](https://www.cleanstart.com/community): Open-source projects, forums, and contributor resources.
-- [Careers](https://www.cleanstart.com/careers): Open roles across engineering, security, and go-to-market.
+- [Careers](https://careers.cleanstart.com): Open roles across engineering, security, and go-to-market.
 
 ## Resources
 - [Blog](https://www.cleanstart.com/blogs): Expert insights on container security, CVE management, SBOM, and software supply chain threats.

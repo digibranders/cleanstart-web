@@ -107,9 +107,33 @@ const nextConfig: NextConfig = {
         destination: "/event/:slug",
         permanent: true,
       },
+      // Careers moved to its own site (apps/careers) on careers.cleanstart.com.
+      // Every old www job and listing URL, including ones already posted on
+      // LinkedIn and other job boards, 308s to the same path there. Query
+      // strings (utm tags, filters) carry over. `/preview/jobs/*` stays on www.
+      {
+        source: "/careers",
+        destination: "https://careers.cleanstart.com",
+        permanent: true,
+      },
       {
         source: "/careers/:slug",
-        destination: "/job/:slug",
+        destination: "https://careers.cleanstart.com/job/:slug",
+        permanent: true,
+      },
+      {
+        source: "/job/:slug",
+        destination: "https://careers.cleanstart.com/job/:slug",
+        permanent: true,
+      },
+      {
+        source: "/jobs",
+        destination: "https://careers.cleanstart.com",
+        permanent: true,
+      },
+      {
+        source: "/jobs/:slug",
+        destination: "https://careers.cleanstart.com/job/:slug",
         permanent: true,
       },
       // Post-launch rename of the financial services page, requested

@@ -1,3 +1,4 @@
+import { CAREERS_SITE_ORIGIN } from "@/lib/jobs-utils";
 import React from "react";
 import Link from "next/link";
 
@@ -45,7 +46,7 @@ const COL_COMPANY: FooterLink[] = [
   // have to change when a comparison is added or reordered. This is the only
   // site-wide internal link the comparison family has.
   { label: "Compare", href: "/compare" },
-  { label: "Careers", href: "/careers" },
+  { label: "Careers", href: CAREERS_SITE_ORIGIN },
   { label: "Partners", href: "/partners" },
   { label: "Newsroom", href: "/news" },
   { label: "Events", href: "/events" },

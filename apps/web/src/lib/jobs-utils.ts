@@ -7,6 +7,9 @@
 // types are declared here (the canonical home) and re-exported from `jobs.ts`;
 // runtime values import the types type-only, so there is no runtime cycle.
 
+/** Origin of the careers site. www links and redirects point here. */
+export const CAREERS_SITE_ORIGIN = "https://careers.cleanstart.com";
+
 /** Listing URL path: "/careers" on www, "/" on careers.cleanstart.com (set per app via env). */
 export const CAREERS_LISTING_PATH: string = process.env.NEXT_PUBLIC_CAREERS_LISTING_PATH ?? "/careers";
 

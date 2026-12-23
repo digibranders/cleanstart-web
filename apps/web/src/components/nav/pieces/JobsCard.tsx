@@ -1,3 +1,4 @@
+import { CAREERS_SITE_ORIGIN } from "@/lib/jobs-utils";
 import Link from "next/link";
 import { ArrowGlyph } from "@/components/nav/pieces/ArrowGlyph";
 
@@ -19,7 +20,7 @@ export function JobsCard({ count }: { count: number }) {
   const roleWord = count === 1 ? "role" : "roles";
   return (
     <Link
-      href="/careers"
+      href={CAREERS_SITE_ORIGIN}
       className="cs-hero-surface group/cta flex flex-col rounded-[14px] p-4 text-white"
       style={{ background: BRAND_GRADIENT }}
     >

@@ -1,3 +1,4 @@
+import { CAREERS_SITE_ORIGIN } from "@/lib/jobs-utils";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { SpotlightCard } from "@/components/nav/data/spotlights";
@@ -96,7 +97,7 @@ export function SpotlightRenderer({ spotlight, hero = false, dense = false, styl
 
   if (spotlight.kind === "careers") {
     return (
-      <Link href="/careers" className={`${CARD} ${minH("min-h-[280px]")}`} style={style}>
+      <Link href={CAREERS_SITE_ORIGIN} className={`${CARD} ${minH("min-h-[280px]")}`} style={style}>
         <div>
           <div className={headlineClass}>Build the base layer with us.</div>
           <div className="mt-1.5 text-xs leading-relaxed text-white/65">

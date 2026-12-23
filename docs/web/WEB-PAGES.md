@@ -76,8 +76,8 @@ down to 1024.
 | # | Page Name | URL Slug | Type | Status | Notes |
 |---|-----------|----------|------|--------|-------|
 | 22 | About Us | `/about-us` | Static | ✅ | Route at `src/app/about-us/` |
-| 23 | Careers | `/careers` | CMS Listing | ✅ | Backed by Payload `jobs` + `jobLocations` collections; published roles only. Apply form is live on CMS-native open jobs → `POST /api/career-applications/apply` (resume to private R2, application row, Brevo HR notification). |
-| 23b | Job – Single | `/job/[slug]` | CMS Detail | ✅ | Route at `src/app/job/[slug]/` (singular — sibling to the `/careers` listing). Emits JobPosting + BreadcrumbList JSON-LD (open roles only). |
+| 23 | Careers | `/careers` | CMS Listing | ➡️ moved to careers.cleanstart.com (308 from `/careers`, `/careers/:slug`, `/job/:slug`, `/jobs`) | Backed by Payload `jobs` + `jobLocations` collections; published roles only. Apply form is live on CMS-native open jobs → `POST /api/career-applications/apply` (resume to private R2, application row, Brevo HR notification). |
+| 23b | Job – Single | `/job/[slug]` | CMS Detail | ➡️ served by apps/careers; www route is shadowed by the 308 | Route at `src/app/job/[slug]/` (singular — sibling to the `/careers` listing). Emits JobPosting + BreadcrumbList JSON-LD (open roles only). |
 | 24 | Community | `/community` | Static | ✅ | Built 2026-05-22 from Figma 732:3192 |
 | 25 | Contact Us | `/contact-us` | Static | ✅ | Built 2026-05-23 from Figma 817:14719 |
 | 26 | Teams | `/teams` | Static | ✅ | All 5 sections built (2026-05-20) |
