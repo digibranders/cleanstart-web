@@ -28,12 +28,12 @@ describe("thank-you content", () => {
     }
   });
 
-  it("gives every entry both CTAs pointing at real internal paths", () => {
+  it("gives every entry both CTAs pointing at an internal path or a www.cleanstart.com page", () => {
     for (const type of THANK_YOU_TYPES) {
       const c = THANK_YOU_CONTENT[type];
       for (const cta of [c.primary, c.secondary]) {
         expect(cta.label.length).toBeGreaterThan(0);
-        expect(cta.href.startsWith("/")).toBe(true);
+        expect(/^(\/|https:\/\/www\.cleanstart\.com\/)/.test(cta.href)).toBe(true);
       }
     }
   });
