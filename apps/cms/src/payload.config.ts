@@ -5,6 +5,7 @@ import { postgresAdapter } from '@payloadcms/db-postgres';
 
 import { jobsCollectionOverrides, jobsEndpointAccess } from './payload/access/jobs';
 import { withStuckJobRelease } from './payload/jobs/release-stuck-jobs';
+import { resumePrefix } from './payload/lib/careers/resume-store';
 import { resolveDbPoolMax } from './payload/lib/db-pool';
 import { brevoEmailAdapter } from './payload/lib/email/payload-adapter';
 import { cleanstartLexicalEditor } from './payload/lib/lexical/editor-config';
@@ -106,6 +107,7 @@ import { drainLeadQueueTask } from './payload/jobs/drain-lead-queue';
 import { purgeCareerApplicationsTask } from './payload/jobs/purge-career-applications';
 import { purgeDealRegistrationsTask } from './payload/jobs/purge-deal-registrations';
 import { retryDealSyncTask } from './payload/jobs/retry-deal-sync';
+import { retryHrEmailTask } from './payload/jobs/retry-hr-email';
 import { purgeConsentLogTask } from './payload/jobs/purge-consent-log';
 import { purgeLeadsPiiTask } from './payload/jobs/purge-leads-pii';
 import { purgePreviewAuditTask } from './payload/jobs/purge-preview-audit';
@@ -208,9 +210,7 @@ const storagePlugins = r2EnvComplete()
             },
           },
           resumes: {
-            prefix:
-              process.env.R2_RESUME_PREFIX ??
-              (process.env.NODE_ENV === 'production' ? 'web/resumes' : 'dev/resumes'),
+            prefix: resumePrefix(),
           },
           // Email assets keep their uploaded filename and a fixed prefix so
           // the CDN URL embedded in already-sent mail never moves. Unlike
@@ -553,6 +553,7 @@ export default buildConfig({
       dashboardRefreshDailyTask,
       analyticsCachePruneTask,
       retryDealSyncTask,
+      retryHrEmailTask,
       purgeDealRegistrationsTask,
       refreshContentInsightsTask,
       refreshCruxTask,
@@ -610,6 +611,10 @@ export default buildConfig({
       {
         cron: '*/10 * * * *', // every 10 minutes — re-attempt failed deal-registration HubSpot Deal sync
         queue: 'dealSyncRetry',
+      },
+      {
+        cron: '*/10 * * * *', // every 10 minutes: re-send careers HR emails whose first send failed
+        queue: 'hrEmailRetry',
       },
       {
         cron: '30 3 * * *', // daily at 03:30 UTC — deal-registration PII 365-day redaction

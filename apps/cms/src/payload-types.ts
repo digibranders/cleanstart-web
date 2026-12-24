@@ -223,6 +223,7 @@ export interface Config {
       dashboardRefreshDaily: TaskDashboardRefreshDaily;
       analyticsCachePrune: TaskAnalyticsCachePrune;
       retryDealSync: TaskRetryDealSync;
+      retryHrEmail: TaskRetryHrEmail;
       purgeDealRegistrations: TaskPurgeDealRegistrations;
       refreshContentInsights: TaskRefreshContentInsights;
       refreshCrux: TaskRefreshCrux;
@@ -9826,6 +9827,7 @@ export interface PayloadJob {
           | 'dashboardRefreshDaily'
           | 'analyticsCachePrune'
           | 'retryDealSync'
+          | 'retryHrEmail'
           | 'purgeDealRegistrations'
           | 'refreshContentInsights'
           | 'refreshCrux'
@@ -9879,6 +9881,7 @@ export interface PayloadJob {
         | 'dashboardRefreshDaily'
         | 'analyticsCachePrune'
         | 'retryDealSync'
+        | 'retryHrEmail'
         | 'purgeDealRegistrations'
         | 'refreshContentInsights'
         | 'refreshCrux'
@@ -14922,6 +14925,14 @@ export interface TaskAnalyticsCachePrune {
  * via the `definition` "TaskRetryDealSync".
  */
 export interface TaskRetryDealSync {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskRetryHrEmail".
+ */
+export interface TaskRetryHrEmail {
   input?: unknown;
   output?: unknown;
 }

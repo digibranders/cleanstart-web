@@ -348,6 +348,7 @@ Thirteen cron tasks in `apps/cms/src/payload/jobs/`. All gated by `PAYLOAD_AUTO_
 | Lead queue drain | every 5 min | `drain-lead-queue.ts` |
 | Webhook retry | every 5 min | `retry-webhook.ts` |
 | Deal-registration sync retry | every 10 min | `retry-deal-sync.ts` |
+| Careers HR email retry | every 10 min | `retry-hr-email.ts` (re-sends HR notifications that failed in the last 24 hours; no-op without `CAREERS_HR_EMAIL` or R2) |
 | Search-log purge (90-day) | daily 03:00 | `purge-search-log.ts` |
 | Leads PII redaction (365-day) | daily 03:15 | `purge-leads-pii.ts` |
 | Deal-registrations purge (365-day) | daily 03:30 | `purge-deal-registrations.ts` |

@@ -135,7 +135,7 @@ export const EMAIL_TEMPLATES: readonly EmailTemplateEntry[] = [
     key: 'careers-hr-notification',
     form: 'job application',
     audience: 'internal',
-    sentFrom: 'endpoints/careers-apply.ts',
+    sentFrom: 'endpoints/careers-apply.ts, re-sent by lib/careers/retry-hr-email.ts',
     sample: () =>
       buildHrApplicationEmail({
         jobTitle: 'Senior Platform Engineer',
