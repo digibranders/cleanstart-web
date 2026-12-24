@@ -28,6 +28,7 @@ If your task touches `apps/cms/src/studio/**`, `apps/cms/src/app/(studio)/**` or
 - **Shared job body.** `apps/web/src/components/sections/careers/JobDetail.tsx` renders the posting without Header, Footer or `<main>`. `apps/careers` wraps it in `<main>`; the www editor draft preview (`/preview/jobs/[slug]`) wraps it in www chrome.
 - **Host differences come from env.** `NEXT_PUBLIC_SITE_URL=https://careers.cleanstart.com` drives canonicals and JSON-LD; `NEXT_PUBLIC_CAREERS_LISTING_PATH=/` makes `careersListingHref()` emit `/`. See `apps/careers/.env.example`.
 - **CMS env vars** (off until cutover): `CAREERS_SITE_URL` (switches job URLs, sitemap and search to the careers host), `CAREERS_REVALIDATE_URL` and `CAREERS_REVALIDATE_SECRET` (publish hook calls the careers `/api/revalidate`).
+- **Applications post to the CMS from the browser.** Two settings must name this host or every application fails: the GitHub variable `LEAD_SUBMIT_ALLOWED_ORIGINS` must list `https://careers.cleanstart.com` (once set it replaces the code default, and it needs a CMS deploy to reach the droplet), and the Vercel variable `NEXT_PUBLIC_TURNSTILE_SITE_KEY` must hold the real site key (a `vercel env pull` copy is the text `[SENSITIVE]`, not the key). See the 2026-12-24 entry in `docs/operations/INCIDENTS.md`.
 - **www links** to careers (nav, footer, CTAs) are the absolute URL `https://careers.cleanstart.com`. The www nav still shows the open-roles count.
 
 ---

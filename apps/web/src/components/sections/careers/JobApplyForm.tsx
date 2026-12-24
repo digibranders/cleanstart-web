@@ -36,6 +36,28 @@ function formatBytes(bytes: number): string {
 }
 const CONSENT_TEXT =
   "I consent to CleanStart storing and processing my application data and resume for recruitment purposes.";
+const GENERIC_FAILURE =
+  "Your application couldn't be submitted. Please check your connection and try again.";
+// Keyed by the error code the CMS apply endpoint returns. Anything missing
+// here, a dropped connection included, falls back to GENERIC_FAILURE.
+const FAILURE_MESSAGES: Readonly<Record<string, string>> = {
+  invalid_body:
+    "Some details didn't pass our checks. Please check your email, phone number and LinkedIn link, then try again.",
+  turnstile_failed:
+    "We couldn't confirm the security check. Wait for it to finish above the submit button, then try again.",
+  rate_limited:
+    "Too many attempts from your network. Please wait a few minutes and try again.",
+  resume_required: "Please attach your resume: a PDF, DOC, or DOCX file.",
+  resume_type_unsupported:
+    "That resume format isn't supported. Please upload a PDF, DOC, or DOCX file.",
+  resume_too_large: "Your resume is over 10 MB. Please upload a smaller file.",
+  cover_letter_file_invalid:
+    "The cover letter file must be a PDF, DOC, or DOCX under 10 MB.",
+  payload_too_large:
+    "Your files are too large to upload together. Please keep each under 10 MB.",
+  invalid_job:
+    "This role is no longer accepting applications. Please see our other open roles.",
+};
 const HEAR_OPTIONS = [
   "LinkedIn",
   "Job board",
@@ -171,8 +193,7 @@ export function JobApplyForm({
       setStatus({
         tone: "error",
         title: "Submission failed",
-        message:
-          "Your application couldn't be submitted. Please check your connection and try again.",
+        message: FAILURE_MESSAGES[result.error] ?? GENERIC_FAILURE,
       });
       inFlightRef.current = false;
     }
@@ -328,8 +349,9 @@ export function JobApplyForm({
               <Field
                 label="LinkedIn URL"
                 name="linkedinUrl"
-                type="url"
-                placeholder="https://linkedin.com/in/…"
+                inputMode="url"
+                autoComplete="url"
+                placeholder="linkedin.com/in/yourname"
               />
             </div>
 
@@ -657,6 +679,7 @@ interface FieldProps {
   required?: boolean;
   placeholder?: string;
   autoComplete?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
 }
 
 function Field({
@@ -666,6 +689,7 @@ function Field({
   required,
   placeholder,
   autoComplete,
+  inputMode,
 }: FieldProps): React.ReactElement {
   return (
     <div>
@@ -695,6 +719,7 @@ function Field({
         required={required}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        inputMode={inputMode}
         className="cs-field font-sans w-full outline-none"
         style={{
           height: "44px",
