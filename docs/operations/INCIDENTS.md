@@ -214,3 +214,14 @@ A running, reverse-chronological log of production incidents and non-obvious bug
 - **Left open:** the applicant confirmation is still a single attempt and its outcome is not stored on the row. A timeout does not prove Brevo dropped the message, so HR can occasionally get the same notification twice, and during a long outage the oldest failed row is tried again every 10 minutes.
 - **Reusable lesson:** when an upstream stops answering it tends to stay down for minutes, so retry later from stored state, not inside the request. Check the neighbouring calls in the same trace before blaming your own network.
 
+
+## 2026-12-25: browser error tracking was off on every site, and form refusals were invisible
+
+- **Area:** `apps/web`, `apps/careers`, `apps/cms` admin, `apps/events`; Sentry SDK wiring.
+- **Symptom:** none, which is the problem. The 2026-12-24 careers outage raised no error anywhere. Checking why showed `window.__SENTRY__` undefined on www and careers: the browser SDK was not running at all.
+- **Root cause 1:** the browser SDK was started from `sentry.client.config.ts`. That file is loaded by the SDK's webpack plugin. All apps build with Turbopack, which only loads `instrumentation-client.ts`, so the file was dead code and nothing warned about it.
+- **Root cause 2:** `apps/careers` had no DSN set and `apps/events` had no SDK, so their server errors went nowhere too.
+- **Root cause 3:** a refused submission is a plain 403 and Payload turns its own API faults into JSON responses, so neither reaches an error hook unless code reports it.
+- **Fix:** renamed the file to `instrumentation-client.ts` in each app; added the SDK to events; `onRequestError` in every `instrumentation.ts`; Payload `afterError` for 5xx; refusal reports in `report-refusal.ts`; a browser check for a bad Turnstile site key; one check-in per scheduled job run. Everything reports to Statusboard. See `docs/operations/ERROR-TRACKING.md`.
+- **Status:** Fixed, verification pending the deploy.
+- **Reusable lesson:** an error tracker that is quiet proves nothing. After wiring one, throw a test error from each runtime (browser, server, job) and watch it arrive. With Turbopack the browser file must be `instrumentation-client.ts`.

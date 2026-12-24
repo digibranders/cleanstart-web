@@ -11,6 +11,7 @@ import {
 import { dealRegistrationSchema } from '../lib/deal-registrations/schema';
 import { sendBrevoEmail } from '../lib/email/brevo';
 import { DEFAULT_RATE_LIMITS, checkAndRecord } from '../lib/rate-limit';
+import { reportOriginRefused, reportTurnstileRefused } from '../lib/report-refusal';
 import { verifyTurnstileToken } from '../lib/turnstile';
 
 const json = (data: unknown, init?: ResponseInit): Response =>
@@ -59,7 +60,10 @@ export const dealRegistrationApplyOptionsEndpoint: Endpoint = {
   method: 'options',
   handler: async (req) => {
     const origin = req.headers.get('origin');
-    if (!isAllowedOrigin(origin)) return json({ ok: false, error: 'origin_forbidden' }, { status: 403 });
+    if (!isAllowedOrigin(origin)) {
+      reportOriginRefused('deal-registration', origin);
+      return json({ ok: false, error: 'origin_forbidden' }, { status: 403 });
+    }
     return new Response(null, { status: 204, headers: corsHeaders(origin) });
   },
 };
@@ -70,6 +74,7 @@ export const dealRegistrationApplyEndpoint: Endpoint = {
   handler: async (req) => {
     const origin = req.headers.get('origin');
     if (origin != null && !isAllowedOrigin(origin)) {
+      reportOriginRefused('deal-registration', origin);
       return json({ ok: false, error: 'origin_forbidden' }, { status: 403 });
     }
     const cors = isAllowedOrigin(origin) ? corsHeaders(origin) : {};
@@ -157,6 +162,7 @@ export const dealRegistrationApplyEndpoint: Endpoint = {
 
     const turnstile = await verifyTurnstileToken(data.turnstileToken, ip);
     if (!turnstile.ok) {
+      reportTurnstileRefused('deal-registration', turnstile);
       return json({ ok: false, error: 'turnstile_failed', reason: turnstile.reason }, { status: 403, headers: cors });
     }
 

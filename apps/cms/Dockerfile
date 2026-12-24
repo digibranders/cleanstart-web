@@ -25,12 +25,16 @@ ARG NEXT_PUBLIC_SITE_ORIGIN=https://cleanstart.com
 ARG NEXT_PUBLIC_SITE_HOSTS=cleanstart.com,www.cleanstart.com
 ARG PAYLOAD_PUBLIC_ENV=production
 ARG PAYLOAD_PUBLIC_ROBOTS_DISALLOW=false
+# Public address of the error tracker, read by the admin's browser code. Empty
+# switches browser error reporting off (local builds).
+ARG NEXT_PUBLIC_SENTRY_DSN=
 
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 ENV NEXT_PUBLIC_SITE_ORIGIN=$NEXT_PUBLIC_SITE_ORIGIN
 ENV NEXT_PUBLIC_SITE_HOSTS=$NEXT_PUBLIC_SITE_HOSTS
 ENV PAYLOAD_PUBLIC_ENV=$PAYLOAD_PUBLIC_ENV
 ENV PAYLOAD_PUBLIC_ROBOTS_DISALLOW=$PAYLOAD_PUBLIC_ROBOTS_DISALLOW
+ENV NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN
 
 # Payload requires DATABASE_URI at build time only to generate types/importmap.
 # We use a placeholder here — it is never used at runtime from this value.
@@ -98,7 +102,7 @@ COPY --from=builder --chown=payload:nodejs /app/apps/cms/tsconfig.json ./apps/cm
 COPY --from=builder --chown=payload:nodejs /app/apps/cms/next.config.ts ./apps/cms/next.config.ts
 COPY --from=builder --chown=payload:nodejs /app/apps/cms/next-env.d.ts ./apps/cms/next-env.d.ts
 COPY --from=builder --chown=payload:nodejs /app/apps/cms/instrumentation.ts ./apps/cms/instrumentation.ts
-COPY --from=builder --chown=payload:nodejs /app/apps/cms/sentry.client.config.ts ./apps/cms/sentry.client.config.ts
+COPY --from=builder --chown=payload:nodejs /app/apps/cms/instrumentation-client.ts ./apps/cms/instrumentation-client.ts
 COPY --from=builder --chown=payload:nodejs /app/apps/cms/sentry.edge.config.ts ./apps/cms/sentry.edge.config.ts
 COPY --from=builder --chown=payload:nodejs /app/apps/cms/sentry.server.config.ts ./apps/cms/sentry.server.config.ts
 COPY --from=builder --chown=payload:nodejs /app/apps/cms/src ./apps/cms/src

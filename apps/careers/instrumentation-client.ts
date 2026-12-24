@@ -6,10 +6,13 @@ if (dsn) {
   Sentry.init({
     dsn,
     environment: process.env.NODE_ENV,
-    tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 0,
+    // Statusboard stores errors only, so no traces are sent.
+    tracesSampleRate: 0,
     // Session replays off: no visitor recordings.
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 0,
     sendDefaultPii: false,
   });
 }
+
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

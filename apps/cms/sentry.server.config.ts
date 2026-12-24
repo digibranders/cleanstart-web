@@ -29,7 +29,8 @@ if (dsn) {
   Sentry.init({
     dsn,
     environment: process.env.NODE_ENV,
-    tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 0,
+    // Statusboard stores errors only, so no traces are sent.
+    tracesSampleRate: 0,
     sendDefaultPii: false,
     beforeSend: (event) => {
       if (event.request?.data) {

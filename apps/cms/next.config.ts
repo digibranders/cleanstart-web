@@ -22,6 +22,10 @@ const r2PublicHost = (() => {
 // 'self' covers localhost dev.
 const r2ConnectSrc = r2PublicHost ? `https://${r2PublicHost}` : '';
 
+// Error tracker intake (Statusboard, through the Sentry SDK). The admin's browser
+// code posts errors here directly, so connect-src must allow it.
+const ERROR_INTAKE = 'https://statusboard.fynix.digital';
+
 // Web origin embedded by the Live Preview iframe. Falls back to localhost dev
 // when WEB_BASE_URL is unset. Both production hosts are pre-listed so prod
 // images don't depend on the env var being set at admin boot time.
@@ -48,7 +52,7 @@ const csp = [
   `style-src 'self' 'unsafe-inline'`,
   `img-src 'self' blob: data: https:`,
   `font-src 'self' data:`,
-  `connect-src 'self' ${r2ConnectSrc}`.trim(),
+  `connect-src 'self' ${ERROR_INTAKE} ${r2ConnectSrc}`.trim(),
   `media-src 'self' blob:`,
   `worker-src 'none'`,
   `object-src 'none'`,
@@ -155,7 +159,9 @@ const nextConfig: NextConfig = {
 // chunk graph at the cost of slightly slower cold-start in dev.
 const withCleanstart = withPayload(nextConfig, { devBundleServerPackages: true });
 
-// Sentry wrapper is a no-op when SENTRY_DSN is unset (the runtime
+// Error tracking uses the Sentry SDK and reports to Statusboard (see
+// docs/operations/ERROR-TRACKING.md). No tunnelRoute: the SDK only tunnels
+// sentry.io addresses. The wrapper is a no-op when SENTRY_DSN is unset (the runtime
 // configs early-return). Source-map upload is gated on the auth token
 // — when SENTRY_AUTH_TOKEN is unset it skips the upload step too.
 export default withSentryConfig(withCleanstart, {
@@ -163,7 +169,7 @@ export default withSentryConfig(withCleanstart, {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   widenClientFileUpload: true,
-  tunnelRoute: '/monitoring',
+  sentryUrl: process.env.SENTRY_URL,
   sourcemaps: {
     deleteSourcemapsAfterUpload: true,
   },

@@ -11,6 +11,7 @@ import { formatJobLocation } from '../lib/careers/job-location';
 import { clientIpFromHeaders } from '../lib/client-ip';
 import { type BrevoSendResult, sendBrevoEmail } from '../lib/email/brevo';
 import { DEFAULT_RATE_LIMITS, checkAndRecord } from '../lib/rate-limit';
+import { reportOriginRefused, reportTurnstileRefused } from '../lib/report-refusal';
 import { verifyTurnstileToken } from '../lib/turnstile';
 import { RESUME_LIMIT, checkUploadSize } from '../lib/upload-limits';
 
@@ -60,7 +61,10 @@ export const careersApplyOptionsEndpoint: Endpoint = {
   method: 'options',
   handler: async (req) => {
     const origin = req.headers.get('origin');
-    if (!isAllowedOrigin(origin)) return json({ ok: false, error: 'origin_forbidden' }, { status: 403 });
+    if (!isAllowedOrigin(origin)) {
+      reportOriginRefused('careers', origin);
+      return json({ ok: false, error: 'origin_forbidden' }, { status: 403 });
+    }
     return new Response(null, { status: 204, headers: corsHeaders(origin) });
   },
 };
@@ -82,6 +86,7 @@ export const careersApplyEndpoint: Endpoint = {
   handler: async (req) => {
     const origin = req.headers.get('origin');
     if (origin != null && !isAllowedOrigin(origin)) {
+      reportOriginRefused('careers', origin);
       return json({ ok: false, error: 'origin_forbidden' }, { status: 403 });
     }
     const cors = isAllowedOrigin(origin) ? corsHeaders(origin) : {};
@@ -228,6 +233,7 @@ export const careersApplyEndpoint: Endpoint = {
     // Turnstile (no exemption for careers).
     const turnstile = await verifyTurnstileToken(data.turnstileToken, ip);
     if (!turnstile.ok) {
+      reportTurnstileRefused('careers', turnstile);
       return json({ ok: false, error: 'turnstile_failed', reason: turnstile.reason }, { status: 403, headers: cors });
     }
 

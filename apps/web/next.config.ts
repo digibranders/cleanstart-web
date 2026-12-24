@@ -322,14 +322,15 @@ const nextConfig: NextConfig = {
   },
 };
 
-// Sentry wrapper is a no-op when SENTRY_DSN is unset. The tunnelRoute proxies
-// Sentry events through /monitoring so adblockers cannot intercept them.
+// Error tracking uses the Sentry SDK and reports to Statusboard (see
+// docs/operations/ERROR-TRACKING.md). The wrapper is a no-op when SENTRY_DSN is unset.
+// No tunnelRoute: the SDK only tunnels sentry.io addresses.
 // Source-map upload is gated on SENTRY_AUTH_TOKEN — skipped when unset.
 export default withSentryConfig(withBundleAnalyzer(nextConfig), {
   silent: !process.env.SENTRY_AUTH_TOKEN,
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
-  tunnelRoute: "/monitoring",
+  sentryUrl: process.env.SENTRY_URL,
   sourcemaps: {
     deleteSourcemapsAfterUpload: true,
   },

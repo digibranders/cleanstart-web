@@ -1,3 +1,5 @@
+import * as Sentry from '@sentry/nextjs';
+
 /**
  * Next.js instrumentation entry. Imports the Sentry server/edge configs
  * exactly once per runtime so initialization is symmetric across cold
@@ -36,3 +38,6 @@ export const register = async (): Promise<void> => {
     await import('./sentry.edge.config');
   }
 };
+
+// Reports errors thrown while rendering a page or running a route handler.
+export const onRequestError = Sentry.captureRequestError;

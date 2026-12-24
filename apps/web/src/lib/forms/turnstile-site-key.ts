@@ -1,0 +1,31 @@
+import * as Sentry from "@sentry/nextjs";
+
+// Real keys look like 0x4AAAA...; Cloudflare's test keys start 1x, 2x or 3x.
+const SITE_KEY_SHAPE = /^[0-9]x[0-9A-Za-z_-]{10,}$/;
+
+/**
+ * NEXT_PUBLIC_TURNSTILE_SITE_KEY is baked in at build time. A site built without
+ * a real one shows no working challenge, so every form posts without a token and
+ * the CMS refuses it. From the server that looks like bot traffic, so the browser
+ * says so itself. On 2026-12-24 careers.cleanstart.com shipped with the
+ * placeholder text "[SENSITIVE]" as its key.
+ */
+export const reportBadSiteKey = (siteKey: string, env: string | undefined, host: string): void => {
+  if (env !== "production" || SITE_KEY_SHAPE.test(siteKey)) return;
+  Sentry.captureMessage(
+    `Turnstile site key is missing or not a real key on ${host}: every form submission will be refused`,
+    { level: "fatal", fingerprint: ["turnstile-site-key", host] },
+  );
+};
+
+/**
+ * Turnstile's 110xxx codes are setup faults (unknown key, host not in the
+ * widget's allowed domains). Other codes are failed challenges and are not ours.
+ */
+export const reportWidgetError = (code: string | undefined, host: string): void => {
+  if (!code?.startsWith("110")) return;
+  Sentry.captureMessage(
+    `Turnstile refused to load on ${host} (error ${code}): check the site key and its allowed domains`,
+    { level: "fatal", fingerprint: ["turnstile-widget", host, code] },
+  );
+};

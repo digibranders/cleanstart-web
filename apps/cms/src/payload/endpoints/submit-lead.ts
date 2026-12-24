@@ -14,6 +14,7 @@ import { buildResourceDownloadEmail } from '../lib/email/lead-emails';
 import { extractEmail, extractName } from '../lib/lead-handlers/extract-fields';
 import { signDownloadToken } from '../lib/resources/download-token';
 import { buildUnlockCookieHeader } from '../lib/resources/unlock-cookie';
+import { reportOriginRefused, reportTurnstileRefused } from '../lib/report-refusal';
 import { verifyTurnstileToken } from '../lib/turnstile';
 import { dispatchEvent } from '../lib/webhooks/dispatch';
 
@@ -91,6 +92,7 @@ export const submitLeadOptionsEndpoint: Endpoint = {
   handler: async (req) => {
     const origin = req.headers.get('origin');
     if (!isAllowedOrigin(origin)) {
+      reportOriginRefused('lead', origin);
       return json({ ok: false, error: 'origin_forbidden' }, { status: 403 });
     }
     return new Response(null, { status: 204, headers: corsHeaders(origin) });
@@ -118,6 +120,7 @@ export const submitLeadEndpoint: Endpoint = {
     // header — those proceed. Browser cross-origin requests must match the
     // allow-list.
     if (origin != null && !isAllowedOrigin(origin)) {
+      reportOriginRefused('lead', origin);
       return json({ ok: false, error: 'origin_forbidden' }, { status: 403 });
     }
     const responseCors = isAllowedOrigin(origin) ? corsHeaders(origin) : {};
@@ -310,6 +313,7 @@ export const submitLeadEndpoint: Endpoint = {
     if (!turnstileExempt) {
       const turnstile = await verifyTurnstileToken(data.turnstileToken, ip);
       if (!turnstile.ok) {
+        reportTurnstileRefused('lead', turnstile);
         return json(
           {
             ok: false,

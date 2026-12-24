@@ -7,6 +7,7 @@ import { type BrevoSendResult, sendBrevoEmail } from '../lib/email/brevo';
 import { buildPartnerAdminEmail, buildPartnerApplicantEmail } from '../lib/partners/partner-emails';
 import { partnerSubmissionSchema } from '../lib/partners/partner-schema';
 import { DEFAULT_RATE_LIMITS, checkAndRecord } from '../lib/rate-limit';
+import { reportOriginRefused, reportTurnstileRefused } from '../lib/report-refusal';
 import { verifyTurnstileToken } from '../lib/turnstile';
 
 const json = (data: unknown, init?: ResponseInit): Response =>
@@ -41,7 +42,10 @@ export const partnerApplyOptionsEndpoint: Endpoint = {
   method: 'options',
   handler: async (req) => {
     const origin = req.headers.get('origin');
-    if (!isAllowedOrigin(origin)) return json({ ok: false, error: 'origin_forbidden' }, { status: 403 });
+    if (!isAllowedOrigin(origin)) {
+      reportOriginRefused('partner', origin);
+      return json({ ok: false, error: 'origin_forbidden' }, { status: 403 });
+    }
     return new Response(null, { status: 204, headers: corsHeaders(origin) });
   },
 };
@@ -52,6 +56,7 @@ export const partnerApplyEndpoint: Endpoint = {
   handler: async (req) => {
     const origin = req.headers.get('origin');
     if (origin != null && !isAllowedOrigin(origin)) {
+      reportOriginRefused('partner', origin);
       return json({ ok: false, error: 'origin_forbidden' }, { status: 403 });
     }
     const cors = isAllowedOrigin(origin) ? corsHeaders(origin) : {};
@@ -132,6 +137,7 @@ export const partnerApplyEndpoint: Endpoint = {
         { ip, reason: turnstile.reason, email: data.email },
         'Partner submission rejected — Turnstile failed',
       );
+      reportTurnstileRefused('partner', turnstile);
       return json({ ok: false, error: 'turnstile_failed', reason: turnstile.reason }, { status: 403, headers: cors });
     }
 

@@ -114,6 +114,8 @@ import { purgePreviewAuditTask } from './payload/jobs/purge-preview-audit';
 import { purgeSearchLogTask } from './payload/jobs/purge-search-log';
 import { reindexMeiliTask } from './payload/jobs/reindex-meili';
 import { retryWebhookTask } from './payload/jobs/retry-webhook';
+import { withCheckIn } from './payload/jobs/check-in';
+import { reportServerError } from './payload/hooks/report-server-error';
 import { analyticsCachePruneTask } from './payload/jobs/analytics-cache-prune';
 import { refreshContentInsightsTask } from './payload/jobs/refresh-content-insights';
 import { refreshCruxTask } from './payload/jobs/refresh-crux';
@@ -531,6 +533,9 @@ export default buildConfig({
     leadAttributionEndpoint,
     calcomInboundEndpoint,
   ],
+  hooks: {
+    afterError: [reportServerError],
+  },
   jobs: {
     // Admin-only job queue: see payload/access/jobs.ts for why every signed-in user must not reach it.
     access: {
@@ -558,7 +563,7 @@ export default buildConfig({
       refreshContentInsightsTask,
       refreshCruxTask,
       syncYoutubeVideosTask,
-    ].map(withStuckJobRelease),
+    ].map(withStuckJobRelease).map(withCheckIn),
     autoRun: [
       {
         cron: '*/5 * * * *', // every 5 minutes

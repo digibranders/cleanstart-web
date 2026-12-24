@@ -1,3 +1,5 @@
+import * as Sentry from "@sentry/nextjs";
+
 export const register = async (): Promise<void> => {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     await import("./sentry.server.config");
@@ -6,3 +8,6 @@ export const register = async (): Promise<void> => {
     await import("./sentry.edge.config");
   }
 };
+
+// Reports errors thrown while rendering a page or running a route handler.
+export const onRequestError = Sentry.captureRequestError;

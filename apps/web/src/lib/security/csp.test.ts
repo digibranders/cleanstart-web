@@ -69,6 +69,13 @@ describe('buildCsp', () => {
     expect(d['frame-src']).toContain('https://challenges.cloudflare.com');
   });
 
+  it('allows the browser to send errors to Statusboard', () => {
+    const d = parse(buildCsp(base));
+    // The SDK posts straight to the error tracker (no tunnel route), so a
+    // missing entry silently drops every browser error once CSP_ENFORCE is set.
+    expect(d['connect-src']).toContain('https://statusboard.fynix.digital');
+  });
+
   it('allows GA4 gtag.js and its collect endpoints (incl. regional)', () => {
     const d = parse(buildCsp(base));
     expect(d['connect-src']).toContain('https://www.googletagmanager.com');

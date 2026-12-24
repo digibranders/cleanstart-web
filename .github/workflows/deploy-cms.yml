@@ -66,6 +66,10 @@ jobs:
           file: apps/cms/Dockerfile
           tags: cms:${{ env.DEPLOY_SHA }}
           load: true
+          # The error tracker address is public by design; the admin's browser
+          # code needs it at build time.
+          build-args: |
+            NEXT_PUBLIC_SENTRY_DSN=${{ secrets.SENTRY_DSN }}
           cache-from: type=gha,scope=cms-deploy
           cache-to: type=gha,scope=cms-deploy,mode=max
 

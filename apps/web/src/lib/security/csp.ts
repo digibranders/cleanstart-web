@@ -11,7 +11,8 @@ export interface BuildCspOptions {
   isPreviewPath?: boolean;
 }
 
-const SENTRY_INGEST = 'https://*.ingest.sentry.io';
+// Error tracker intake (Statusboard, through the Sentry SDK). Browsers post here directly.
+const ERROR_INTAKE = 'https://statusboard.fynix.digital';
 const VERCEL_INSIGHTS = 'https://vitals.vercel-insights.com';
 const VERCEL_SCRIPTS = 'https://va.vercel-scripts.com';
 // gtag.js library host (also in script-src); also a beacon target.
@@ -163,7 +164,7 @@ export function buildCsp({
   const connectSrc = [
     "'self'",
     'https://cms.cleanstart.com',
-    SENTRY_INGEST,
+    ERROR_INTAKE,
     VERCEL_INSIGHTS,
     VERCEL_SCRIPTS,
     GTM,

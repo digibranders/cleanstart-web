@@ -3,6 +3,8 @@
 import Script from "next/script";
 import { useCallback, useRef } from "react";
 
+import { reportBadSiteKey, reportWidgetError } from "@/lib/forms/turnstile-site-key";
+
 declare global {
   interface Window {
     turnstile?: {
@@ -11,7 +13,7 @@ declare global {
         options: {
           sitekey: string;
           callback?: (token: string) => void;
-          "error-callback"?: () => void;
+          "error-callback"?: (code?: string) => void;
           "expired-callback"?: () => void;
           theme?: "light" | "dark" | "auto";
           size?: "normal" | "compact";
@@ -24,6 +26,10 @@ declare global {
 }
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+
+if (typeof window !== "undefined") {
+  reportBadSiteKey(SITE_KEY, process.env.NODE_ENV, window.location.hostname);
+}
 
 interface TurnstileWidgetProps {
   /** Called with the challenge token once the user passes. */
@@ -67,7 +73,8 @@ export function TurnstileWidget({
       callback: (token: string) => {
         onToken?.(token);
       },
-      "error-callback": () => {
+      "error-callback": (code) => {
+        reportWidgetError(code, window.location.hostname);
         onError?.();
       },
       "expired-callback": () => {
