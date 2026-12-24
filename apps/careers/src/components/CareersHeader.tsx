@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -40,7 +41,8 @@ export function CareersHeader(): ReactNode {
               className={`hidden min-h-11 items-center rounded-sm text-white/80 transition-colors duration-200 hover:text-white sm:inline-flex ${FOCUS_RING}`}
               style={{ fontSize: "var(--fs-caption)", fontWeight: 500 }}
             >
-              cleanstart.com
+              <ArrowLeft aria-hidden="true" className="mr-1.5 size-4" strokeWidth={2} />
+              Back to cleanstart.com
             </a>
           </nav>
         </div>

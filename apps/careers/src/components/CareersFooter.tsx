@@ -6,7 +6,9 @@ import { sectionIndexHref } from "@/lib/nav/section-index";
 
 const WWW = "https://www.cleanstart.com";
 
-const LEGAL_LINKS = [
+const FOOTER_LINKS = [
+  { label: "How we work", href: `${WWW}/teams` },
+  { label: "About us", href: `${WWW}/about-us` },
   { label: "Legal", href: `${WWW}${sectionIndexHref("/legal")}` },
   { label: "Privacy Policy", href: `${WWW}/privacy-policy` },
   { label: "Acceptable Use Policy", href: `${WWW}/legal/acceptable-use-policy` },
@@ -25,7 +27,7 @@ export function CareersFooter(): ReactNode {
             &copy;2026 CleanStart. All rights reserved.
           </span>
           <ul className="flex flex-wrap items-center gap-x-5">
-            {LEGAL_LINKS.map((link) => (
+            {FOOTER_LINKS.map((link) => (
               <li key={link.href}>
                 <a
                   href={link.href}
