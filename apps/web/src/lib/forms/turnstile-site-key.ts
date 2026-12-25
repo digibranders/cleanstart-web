@@ -29,3 +29,16 @@ export const reportWidgetError = (code: string | undefined, host: string): void 
     { level: "fatal", fingerprint: ["turnstile-widget", host, code] },
   );
 };
+
+/**
+ * A visitor pressed Submit and Cloudflare's script was not on the page, or the
+ * widget had failed. One visitor with a content blocker is normal. Many at once means we are blocking
+ * the script ourselves, and the browser is the only place that can see it:
+ * the form no longer sends a request the CMS could refuse and report.
+ */
+export const reportWidgetMissing = (host: string): void => {
+  Sentry.captureMessage(`Turnstile did not load or failed on ${host}: a visitor could not submit a form`, {
+    level: "warning",
+    fingerprint: ["turnstile-not-loaded", host],
+  });
+};

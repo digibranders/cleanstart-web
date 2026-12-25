@@ -17,6 +17,7 @@ so `tracesSampleRate` is 0 everywhere.
 | One of our own sites refused by a form endpoint (origin missing from `LEAD_SUBMIT_ALLOWED_ORIGINS`) | error, one issue per form and site. Other origins are scanners and are not reported | `apps/cms/src/payload/lib/report-refusal.ts` |
 | Turnstile refusals | warning, one issue per form, reason and Cloudflare error code, so a wrong secret key opens its own issue | same file |
 | A site built without a real Turnstile site key, or whose host the widget rejects | fatal, from the browser, one issue per site | `apps/web/src/lib/forms/turnstile-site-key.ts` |
+| A visitor pressed Submit and the Turnstile script was not on the page, or the widget had failed | warning, from the browser, one issue per site. The form holds the submit, so the CMS never sees this case | `reportWidgetMissing` in the same file, and inline in `apps/events/src/components/TurnstileWidget.tsx` |
 | Every run of a scheduled CMS job, and the error of a failed run | check-in named after the task slug | `apps/cms/src/payload/jobs/check-in.ts` |
 
 Refusals are reported because a refusal is an ordinary 403, not an exception. On
@@ -26,8 +27,10 @@ nothing recorded it (see `INCIDENTS.md`).
 Statusboard alerts when an issue is new, when a resolved one returns, or when its
 rate jumps (20 or more events in an hour and five times its usual hourly rate,
 for an issue older than a day). So a report must be new exactly when something
-of ours breaks. Bot traffic fails Turnstile every day with no token or a made-up
-one; those two issues stay open and only their rate matters.
+of ours breaks. A post with no token or a made-up one is now a script or a bot: the forms hold
+the submit until the widget has produced a token. Those two issues stay open and
+only their rate matters, but read a new event before dismissing it. The first
+one, on 2026-12-25, was a real applicant.
 
 ## Statusboard projects
 

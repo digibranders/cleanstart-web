@@ -44,7 +44,7 @@ const FAILURE_MESSAGES: Readonly<Record<string, string>> = {
   invalid_body:
     "Some details didn't pass our checks. Please check your email, phone number and LinkedIn link, then try again.",
   turnstile_failed:
-    "We couldn't confirm the security check. Wait for it to finish above the submit button, then try again.",
+    "We couldn't confirm the security check. Finish the human check above the submit button, then try again.",
   rate_limited:
     "Too many attempts from your network. Please wait a few minutes and try again.",
   resume_required: "Please attach your resume: a PDF, DOC, or DOCX file.",

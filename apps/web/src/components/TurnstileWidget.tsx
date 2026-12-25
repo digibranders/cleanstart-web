@@ -1,9 +1,14 @@
 "use client";
 
 import Script from "next/script";
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { reportBadSiteKey, reportWidgetError } from "@/lib/forms/turnstile-site-key";
+import { FIELD_ERROR_TEXT } from "@/components/forms/field-surface";
+import {
+  reportBadSiteKey,
+  reportWidgetError,
+  reportWidgetMissing,
+} from "@/lib/forms/turnstile-site-key";
 
 declare global {
   interface Window {
@@ -31,6 +36,14 @@ if (typeof window !== "undefined") {
   reportBadSiteKey(SITE_KEY, process.env.NODE_ENV, window.location.hostname);
 }
 
+const TOKEN_FIELD = "cf-turnstile-response";
+
+const HOLD_MESSAGES = {
+  unchecked: "Finish the human check above, then submit again.",
+  "not-loaded":
+    "The security check did not load. Reload the page, or turn off any content blocker for this site, then try again.",
+} as const;
+
 interface TurnstileWidgetProps {
   /** Called with the challenge token once the user passes. */
   onToken?: (token: string) => void;
@@ -50,6 +63,11 @@ interface TurnstileWidgetProps {
  * into the container, so the token is included in any surrounding <form>
  * submission without extra wiring.
  *
+ * While there is no token the widget holds the surrounding form's submit and
+ * says why underneath itself. The CMS refuses a post without a token, and a
+ * visitor who pressed Submit before ticking the box used to lose their entry
+ * to that refusal.
+ *
  * Requires NEXT_PUBLIC_TURNSTILE_SITE_KEY in the environment.
  */
 export function TurnstileWidget({
@@ -60,6 +78,32 @@ export function TurnstileWidget({
 }: TurnstileWidgetProps): React.ReactElement {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
+  const [hold, setHold] = useState<keyof typeof HOLD_MESSAGES | null>(null);
+  // Set by error-callback: the script is on the page but the widget is not working.
+  const failedRef = useRef(false);
+
+  useEffect(() => {
+    const form = containerRef.current?.closest("form");
+    if (!form || !SITE_KEY) return;
+
+    const holdWithoutToken = (event: SubmitEvent): void => {
+      if (new FormData(form).get(TOKEN_FIELD)) return;
+      event.preventDefault();
+      // The form's own onSubmit is React's, which listens above this element.
+      event.stopPropagation();
+      if (window.turnstile && !failedRef.current) {
+        setHold("unchecked");
+      } else {
+        setHold("not-loaded");
+        reportWidgetMissing(window.location.hostname);
+      }
+      // Enter in a field at the top of a long form submits it too.
+      containerRef.current?.scrollIntoView({ block: "nearest" });
+    };
+
+    form.addEventListener("submit", holdWithoutToken);
+    return () => form.removeEventListener("submit", holdWithoutToken);
+  }, []);
 
   const handleReady = useCallback(() => {
     if (!containerRef.current || !window.turnstile) return;
@@ -71,9 +115,12 @@ export function TurnstileWidget({
       theme: "light",
       size: "normal",
       callback: (token: string) => {
+        failedRef.current = false;
+        setHold(null);
         onToken?.(token);
       },
       "error-callback": (code) => {
+        failedRef.current = true;
         reportWidgetError(code, window.location.hostname);
         onError?.();
       },
@@ -100,7 +147,24 @@ export function TurnstileWidget({
         strategy="afterInteractive"
         onReady={handleReady}
       />
-      <div ref={containerRef} className={className} />
+      <div>
+        <div ref={containerRef} className={className} />
+        {hold ? (
+          <p
+            role="alert"
+            aria-live="polite"
+            className="mt-1.5"
+            style={{
+              color: FIELD_ERROR_TEXT,
+              fontFamily: "var(--font-display), 'Manrope', sans-serif",
+              fontSize: "var(--fs-caption)",
+              lineHeight: 1.35,
+            }}
+          >
+            {HOLD_MESSAGES[hold]}
+          </p>
+        ) : null}
+      </div>
     </>
   );
 }
