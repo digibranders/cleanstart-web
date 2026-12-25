@@ -178,8 +178,8 @@ export const DsarActionsPanel = (): ReactElement => {
               {deleteResult.applicationsFailed > 0 ? (
                 <p className="cs-dsar-panel__warning" role="alert">
                   {deleteResult.applicationsFailed} job application
-                  {deleteResult.applicationsFailed !== 1 ? 's were' : ' was'} not deleted, because a resume file
-                  could not be removed. Run this erasure again.
+                  {deleteResult.applicationsFailed !== 1 ? 's were' : ' was'} not deleted, because a file could
+                  not be removed. Run this erasure again.
                 </p>
               ) : null}
             </>

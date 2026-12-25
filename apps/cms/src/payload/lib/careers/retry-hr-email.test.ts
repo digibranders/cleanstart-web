@@ -113,6 +113,16 @@ describe('retryHrEmails', () => {
     expect(sendBrevoEmail).toHaveBeenCalledTimes(2);
   });
 
+  it('never emails HR about an application whose resume was deleted', async () => {
+    const payload = makePayload([{ ...row(9, 'timeout'), resume: null }]);
+
+    const result = await retryHrEmails(payload as never, cfg);
+
+    expect(result.retried).toBe(0);
+    expect(sendBrevoEmail).not.toHaveBeenCalled();
+    expect(payload.update).not.toHaveBeenCalled();
+  });
+
   it('leaves the row untouched when the resume cannot be read, so a later run tries again', async () => {
     readStoredResume.mockResolvedValue(null);
     const payload = makePayload([row(9, 'timeout')]);

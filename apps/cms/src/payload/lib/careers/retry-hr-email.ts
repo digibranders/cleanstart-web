@@ -80,6 +80,8 @@ export const retryHrEmails = async (
     if (retried >= cfg.maxPerRun) break;
     if (!RETRYABLE.test(row.emailDelivery?.error ?? '')) continue;
 
+    // No resume means it was deleted by an erasure or the purge: say nothing more about this applicant.
+    if (row.resume == null) continue;
     const files = [row.resume, row.coverLetterFile].filter((file) => file != null);
     const loaded = await Promise.all(files.map(toAttachment));
     const attachments = loaded.filter((attachment) => attachment !== null);

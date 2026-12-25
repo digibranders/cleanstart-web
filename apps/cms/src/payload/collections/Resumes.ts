@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload';
 import { ValidationError } from 'payload';
 
 import { isAdmin, isAdminEditorOrHr } from '../access';
+import { deleteStoredResume } from '../lib/careers/resume-store';
 import { ALLOWED_MIME_TYPES, RESUME_MIME_TYPES, checkUploadSize } from '../lib/upload-limits';
 
 /**
@@ -33,6 +34,21 @@ export const Resumes: CollectionConfig = {
     mimeTypes: [...RESUME_MIME_TYPES],
   },
   hooks: {
+    // Runs before the row is deleted, and a throw here cancels the delete: a
+    // file that storage refused to remove keeps its row, so it can be retried.
+    beforeDelete: [
+      async ({ id, req }) => {
+        const doc = (await req.payload.findByID({
+          collection: 'resumes',
+          id,
+          depth: 0,
+          overrideAccess: true,
+          disableErrors: true,
+          req,
+        })) as { filename?: string | null; prefix?: string | null } | null;
+        if (doc?.filename) await deleteStoredResume(doc.filename, doc.prefix);
+      },
+    ],
     beforeValidate: [
       ({ data, req }) => {
         const file = req.file;

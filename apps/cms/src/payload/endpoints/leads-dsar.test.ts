@@ -143,4 +143,21 @@ describe('dsarDeleteEndpoint', () => {
     expect(req.payload.delete).toHaveBeenCalledTimes(1);
     expect(req.payload.logger.warn).toHaveBeenCalled();
   });
+
+  it('writes the audit row for a job-application erasure that only partly worked', async () => {
+    deleteCareerApplicationsByEmail.mockResolvedValue({ deleted: 0, failed: 1 });
+    const req = makeReq({ body: { email: 'dana@example.com' }, leads: [] });
+    await runDelete(req);
+
+    expect(req.payload.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'audit-log',
+        data: expect.objectContaining({
+          action: 'dsar_erasure',
+          targetCollection: 'career-applications',
+          metadata: { email: 'dana@example.com', deleted: 0, failed: 1 },
+        }),
+      }),
+    );
+  });
 });

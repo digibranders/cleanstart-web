@@ -23,6 +23,8 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM "career_applications" WHERE "resume_id" IS NULL) THEN
       ALTER TABLE "career_applications" ALTER COLUMN "resume_id" SET NOT NULL;
+    ELSE
+      RAISE NOTICE 'career_applications.resume_id stays nullable: some applications have no resume';
     END IF;
   END $$;`)
 }

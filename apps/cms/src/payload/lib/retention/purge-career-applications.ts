@@ -15,8 +15,9 @@ export type PurgeCareerApplicationsResult = { redacted: number; failed: number }
  * career-application older than `retentionDays`. Idempotent: redacted rows
  * (piiRedactedAt set) are excluded by the query, so re-runs skip them.
  *
- * A row whose file could not be deleted still has its personal fields cleared,
- * but is not stamped and is counted in `failed`, so the next run retries it.
+ * A row whose file could not be deleted is left exactly as it is and counted
+ * in `failed`: the next run retries it, and an erasure by email can still find
+ * it in the meantime.
  */
 export const purgeCareerApplications = async (
   payload: BasePayload,
@@ -39,7 +40,10 @@ export const purgeCareerApplications = async (
   let redacted = 0;
   let failed = 0;
   for (const doc of docs) {
-    const filesDeleted = await deleteApplicationFiles(payload, doc, 'retention purge');
+    if (!(await deleteApplicationFiles(payload, doc, 'retention purge'))) {
+      failed += 1;
+      continue;
+    }
     await payload.update({
       collection: 'career-applications',
       id: doc.id,
@@ -55,12 +59,11 @@ export const purgeCareerApplications = async (
         hrNotes: null,
         ip: null,
         userAgent: null,
-        ...(filesDeleted ? { piiRedactedAt: now.toISOString() } : {}),
+        piiRedactedAt: now.toISOString(),
       },
       overrideAccess: true,
     });
-    if (filesDeleted) redacted += 1;
-    else failed += 1;
+    redacted += 1;
   }
 
   return { redacted, failed };

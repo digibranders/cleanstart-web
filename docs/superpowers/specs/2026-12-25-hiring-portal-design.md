@@ -198,8 +198,9 @@ The fix:
   first, and what they do when a file delete fails is what changes:
   - **Purge:** deletes the resume and the cover letter file, then clears the
     personal fields (now including `location` and `howDidYouHear`). If a file
-    could not be deleted, the fields are still cleared but the row is not
-    stamped as done, so the next nightly run tries again.
+    could not be deleted, the row is left exactly as it is, so the next
+    nightly run tries again and an erasure by email can still find it. The
+    job raises a Sentry alert, because the run itself still succeeds.
   - **Erasure:** deletes the resume and the cover letter file (it skips the
     cover letter file today), then the application. If a file could not be
     deleted, the application is kept and reported as not deleted, so the
@@ -207,6 +208,18 @@ The fix:
   - Before this, both paths logged a warning and marked the work done. That
     is how the fault stayed hidden, and it would have left files that nothing
     points to.
+- Storage failures now count. Payload's storage plugin deletes the stored
+  object only after the row is gone, and it swallows a failure. A
+  `beforeDelete` hook on `resumes` deletes the object first and lets the
+  error stop the delete, so the row keeps pointing at a file that is still
+  there.
+- Erasure finds an application whatever the letter case of the stored email.
+  Emails are stored as typed and the old lookup was case-sensitive, so
+  `Ada@Example.com` was missed.
+- **Found, not changed:** `career_applications.job_id` has the same
+  `NOT NULL` with `ON DELETE SET NULL` pair, so a job posting that has
+  applications cannot be deleted. That protects the applications, so it is
+  left alone and reported to the owner.
 - `resumes` update and delete become admin only, in this step. Today the
   `NOT NULL` is the only thing that stops an HR or editor account from
   deleting a resume an application needs; once it is gone, that delete would

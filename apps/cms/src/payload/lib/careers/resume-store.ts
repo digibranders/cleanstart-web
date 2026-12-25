@@ -1,4 +1,4 @@
-import { GetObjectCommand } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 
 import { getR2Client } from '../r2';
 
@@ -32,4 +32,16 @@ export const readStoredResume = async (
   } catch {
     return null;
   }
+};
+
+/**
+ * Deletes a stored resume or cover letter and throws when storage refuses.
+ * The storage plugin deletes the object too, but only after the row is gone and
+ * it swallows a failure, which would leave a file nothing points to. A missing
+ * object is not an error in S3, so deleting twice is safe. No-op without R2.
+ */
+export const deleteStoredResume = async (filename: string, prefix: string | null | undefined): Promise<void> => {
+  const r2 = getR2Client();
+  if (!r2) return;
+  await r2.client.send(new DeleteObjectCommand({ Bucket: r2.bucket, Key: `${prefix || resumePrefix()}/${filename}` }));
 };

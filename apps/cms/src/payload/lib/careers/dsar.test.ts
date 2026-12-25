@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { deleteCareerApplicationsByEmail } from './dsar';
 
-type Doc = { id: number; resume: number | { id?: number } | null; coverLetterFile?: number | { id?: number } | null };
+type Doc = {
+  id: number;
+  email?: string;
+  resume: number | { id?: number } | null;
+  coverLetterFile?: number | { id?: number } | null;
+};
 
 const makePayload = (docs: Doc[], failDeleteOf: number[] = []) => {
   const calls: string[] = [];
@@ -20,7 +25,7 @@ const makePayload = (docs: Doc[], failDeleteOf: number[] = []) => {
 
 describe('deleteCareerApplicationsByEmail', () => {
   it('deletes the resume and cover letter files, then the application', async () => {
-    const payload = makePayload([{ id: 1, resume: 11, coverLetterFile: { id: 12 } }]);
+    const payload = makePayload([{ id: 1, email: 'ada@example.com', resume: 11, coverLetterFile: { id: 12 } }]);
     const result = await deleteCareerApplicationsByEmail(payload as never, 'ada@example.com');
 
     expect(result).toEqual({ deleted: 1, failed: 0 });
@@ -28,7 +33,7 @@ describe('deleteCareerApplicationsByEmail', () => {
   });
 
   it('deletes an application that has no files', async () => {
-    const payload = makePayload([{ id: 3, resume: null }]);
+    const payload = makePayload([{ id: 3, email: 'ada@example.com', resume: null }]);
     const result = await deleteCareerApplicationsByEmail(payload as never, 'ada@example.com');
 
     expect(result).toEqual({ deleted: 1, failed: 0 });
@@ -38,8 +43,8 @@ describe('deleteCareerApplicationsByEmail', () => {
   it('keeps an application whose file could not be deleted, so the erasure can be run again', async () => {
     const payload = makePayload(
       [
-        { id: 1, resume: 11 },
-        { id: 2, resume: 22 },
+        { id: 1, email: 'ada@example.com', resume: 11 },
+        { id: 2, email: 'ada@example.com', resume: 22 },
       ],
       [11],
     );
@@ -49,5 +54,35 @@ describe('deleteCareerApplicationsByEmail', () => {
     expect(payload.calls).not.toContain('career-applications:1');
     expect(payload.calls).toContain('career-applications:2');
     expect(payload.logger.error).toHaveBeenCalledTimes(1);
+  });
+
+  it('finds an application whatever the letter case of the stored email', async () => {
+    const payload = makePayload([{ id: 4, email: 'Ada@Example.com', resume: null }]);
+    const result = await deleteCareerApplicationsByEmail(payload as never, 'ada@example.com');
+
+    expect(result).toEqual({ deleted: 1, failed: 0 });
+    expect(payload.find).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { email: { contains: 'ada@example.com' } } }),
+    );
+  });
+
+  it('never deletes an application whose email only contains the one asked for', async () => {
+    const payload = makePayload([
+      { id: 5, email: 'nada@example.com', resume: 51 },
+      { id: 6, email: 'ada@example.com.au', resume: 61 },
+    ]);
+    const result = await deleteCareerApplicationsByEmail(payload as never, 'ada@example.com');
+
+    expect(result).toEqual({ deleted: 0, failed: 0 });
+    expect(payload.delete).not.toHaveBeenCalled();
+  });
+
+  it('treats _ and % in the address as plain characters', async () => {
+    const payload = makePayload([]);
+    await deleteCareerApplicationsByEmail(payload as never, 'a_b%c@example.com');
+
+    expect(payload.find).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { email: { contains: 'a\\_b\\%c@example.com' } } }),
+    );
   });
 });

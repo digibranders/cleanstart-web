@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs';
 import type { TaskConfig } from 'payload';
 
 import { purgeCareerApplications } from '../lib/retention/purge-career-applications';
@@ -17,6 +18,13 @@ export const purgeCareerApplicationsTask: TaskConfig<'purgeCareerApplications'> 
     const result = await purgeCareerApplications(req.payload, {
       retentionDays: Number.isFinite(RETENTION_DAYS) ? RETENTION_DAYS : 365,
     });
+    // A run that could not delete some files still succeeds, so nothing else would flag it.
+    if (result.failed > 0) {
+      Sentry.captureMessage('Career application purge could not delete some applicant files', {
+        level: 'error',
+        extra: { ...result },
+      });
+    }
     return { output: result };
   },
 };

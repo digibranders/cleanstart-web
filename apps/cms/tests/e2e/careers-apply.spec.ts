@@ -150,7 +150,7 @@ test.describe('@phase-j-careers', () => {
     expect(linkedJobId).toBe(openJobId);
 
     // The resume relationship points at a real resumes row.
-    const resumeId = typeof application.resume === 'object' ? application.resume.id : application.resume;
+    const resumeId = typeof application.resume === 'object' ? application.resume?.id : application.resume;
     expect(typeof resumeId).toBe('number');
     createdResumeIds.push(resumeId as number);
 

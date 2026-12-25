@@ -215,7 +215,7 @@ export const dsarDeleteEndpoint: Endpoint = {
     const { deleted: careerApplicationsDeleted, failed: careerApplicationsFailed } =
       await deleteCareerApplicationsByEmail(req.payload, targetEmail);
 
-    if (careerApplicationsDeleted > 0) {
+    if (careerApplicationsDeleted > 0 || careerApplicationsFailed > 0) {
       await req.payload.create({
         collection: 'audit-log',
         data: {
@@ -225,7 +225,7 @@ export const dsarDeleteEndpoint: Endpoint = {
           targetId: targetEmail,
           actorUserId: actorId,
           requestIp: ip,
-          metadata: { email: targetEmail, deleted: careerApplicationsDeleted },
+          metadata: { email: targetEmail, deleted: careerApplicationsDeleted, failed: careerApplicationsFailed },
         },
         overrideAccess: true,
       });
