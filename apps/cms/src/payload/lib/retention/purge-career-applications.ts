@@ -10,7 +10,8 @@ export type PurgeCareerApplicationsOptions = {
 export type PurgeCareerApplicationsResult = { redacted: number; failed: number };
 
 /**
- * Deletes the resume and cover-letter files and redacts applicant PII on every
+ * Deletes the resume and cover-letter files and redacts applicant PII (HR's
+ * notes about the applicant included) on every
  * career-application older than `retentionDays`. Idempotent: redacted rows
  * (piiRedactedAt set) are excluded by the query, so re-runs skip them.
  *
@@ -51,6 +52,7 @@ export const purgeCareerApplications = async (
         howDidYouHear: null,
         coverLetter: null,
         linkedinUrl: null,
+        hrNotes: null,
         ip: null,
         userAgent: null,
         ...(filesDeleted ? { piiRedactedAt: now.toISOString() } : {}),

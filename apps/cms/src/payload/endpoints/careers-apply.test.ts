@@ -245,7 +245,7 @@ describe('careersApplyEndpoint', () => {
     expect(req.payload.create).toHaveBeenCalledWith(
       expect.objectContaining({
         collection: 'career-applications',
-        data: expect.objectContaining({ job: 5, resume: 99, turnstilePassed: true }),
+        data: expect.objectContaining({ job: 5, resume: 99, stage: 'new', turnstilePassed: true }),
       }),
     );
     process.env.CAREERS_HR_EMAIL = '';

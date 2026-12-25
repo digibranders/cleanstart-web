@@ -288,7 +288,7 @@ export const Jobs: CollectionConfig = {
       label: 'Applications',
       admin: {
         allowCreate: false,
-        defaultColumns: ['firstName', 'lastName', 'email', 'emailDelivery', 'createdAt'],
+        defaultColumns: ['firstName', 'lastName', 'email', 'stage', 'createdAt'],
         description:
           'Applications submitted for this job (read-only). Open one to download the resume.',
       },

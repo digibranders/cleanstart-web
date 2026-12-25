@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload';
 import { isAdmin, isAdminEditorOrHr } from '../access';
 import { attributionFields } from '../fields/attribution';
 import { careersApplyEndpoint, careersApplyOptionsEndpoint } from '../endpoints/careers-apply';
+import { APPLICATION_STAGES, STAGE_LABELS } from '../lib/careers/stages';
 import { normalizeOptionalUrlHook, validateOptionalUrl } from '../lib/url-shape';
 
 /**
@@ -11,15 +12,22 @@ import { normalizeOptionalUrlHook, validateOptionalUrl } from '../lib/url-shape'
  * separate from the leads/HubSpot pipeline: no crmHandlers, no HubSpot sync.
  * PII (applicant fields, ip, userAgent) is purged by the retention cron, which
  * also deletes the linked resume and cover-letter files.
+ *
+ * What the applicant sent never changes after it is stored. The screening
+ * fields (stage, hrNotes and the two stamps) are HR's own and move only
+ * through the hiring portal's screening endpoint, so the generic update path
+ * stays closed for the whole collection.
  */
+const portalOnly = { update: (): boolean => false };
+
 export const CareerApplications: CollectionConfig = {
   slug: 'career-applications',
   labels: { singular: 'Application', plural: 'Applications' },
   admin: {
     group: 'Recruiting',
     useAsTitle: 'email',
-    defaultColumns: ['job', 'firstName', 'lastName', 'email', 'emailDelivery', 'createdAt'],
-    description: 'Job applications (append-only). Resumes are stored privately and emailed to HR.',
+    defaultColumns: ['job', 'firstName', 'lastName', 'email', 'stage', 'createdAt'],
+    description: 'Job applications (append-only). Resumes are stored privately. HR screens them in the hiring portal.',
   },
   access: {
     read: isAdminEditorOrHr,
@@ -72,6 +80,36 @@ export const CareerApplications: CollectionConfig = {
     // resume, and the link has to clear when the purge or an erasure deletes
     // the file.
     { name: 'resume', type: 'relationship', relationTo: 'resumes' },
+    {
+      name: 'stage',
+      type: 'select',
+      required: true,
+      defaultValue: 'new',
+      index: true,
+      options: APPLICATION_STAGES.map((value) => ({ label: STAGE_LABELS[value], value })),
+      access: portalOnly,
+      admin: { readOnly: true, position: 'sidebar', description: 'Set in the hiring portal.' },
+    },
+    {
+      name: 'hrNotes',
+      type: 'textarea',
+      maxLength: 5000,
+      access: portalOnly,
+      admin: { readOnly: true, description: 'HR notes, written in the hiring portal.' },
+    },
+    {
+      name: 'stageChangedAt',
+      type: 'date',
+      access: portalOnly,
+      admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } },
+    },
+    {
+      name: 'stageChangedBy',
+      type: 'relationship',
+      relationTo: 'users',
+      access: portalOnly,
+      admin: { readOnly: true, position: 'sidebar' },
+    },
     { name: 'source', type: 'text', admin: { position: 'sidebar', description: 'Referrer URL.' } },
     { name: 'ip', type: 'text', admin: { readOnly: true, position: 'sidebar' } },
     { name: 'userAgent', type: 'text', admin: { readOnly: true } },

@@ -456,6 +456,7 @@ export const careersApplyEndpoint: Endpoint = {
             messageId: 'messageId' in delivery ? (delivery.messageId ?? null) : null,
             error: delivery.status === 'failed' ? delivery.error : null,
           },
+          stage: 'new',
           turnstilePassed: true,
           ...attributionColumns({
             utm: data.utm,

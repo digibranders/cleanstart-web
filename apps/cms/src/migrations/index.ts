@@ -74,6 +74,7 @@ import * as migration_20261125_130000_event_pages_drafts from './20261125_130000
 import * as migration_20261127_100000_guides_blogs_video_url from './20261127_100000_guides_blogs_video_url';
 import * as migration_20261224_170000_add_retry_hr_email_task_slug from './20261224_170000_add_retry_hr_email_task_slug';
 import * as migration_20261225_100000_career_applications_resume_nullable from './20261225_100000_career_applications_resume_nullable';
+import * as migration_20261225_110000_career_applications_screening from './20261225_110000_career_applications_screening';
 
 export const migrations = [
   {
@@ -430,5 +431,10 @@ export const migrations = [
     up: migration_20261225_100000_career_applications_resume_nullable.up,
     down: migration_20261225_100000_career_applications_resume_nullable.down,
     name: '20261225_100000_career_applications_resume_nullable',
+  },
+  {
+    up: migration_20261225_110000_career_applications_screening.up,
+    down: migration_20261225_110000_career_applications_screening.down,
+    name: '20261225_110000_career_applications_screening',
   },
 ];

@@ -40,7 +40,7 @@ describe('purgeCareerApplications', () => {
     ]);
   });
 
-  it('clears every personal field and stamps the row', async () => {
+  it('clears every personal field and the HR notes, and stamps the row', async () => {
     const payload = makePayload([{ id: 1, resume: 11 }]);
     await purgeCareerApplications(payload as never, options);
 
@@ -53,6 +53,7 @@ describe('purgeCareerApplications', () => {
       howDidYouHear: null,
       coverLetter: null,
       linkedinUrl: null,
+      hrNotes: null,
       ip: null,
       userAgent: null,
       piiRedactedAt: '2027-01-01T00:00:00.000Z',

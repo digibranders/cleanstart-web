@@ -6592,7 +6592,7 @@ export interface JobLocation {
   createdAt: string;
 }
 /**
- * Job applications (append-only). Resumes are stored privately and emailed to HR.
+ * Job applications (append-only). Resumes are stored privately. HR screens them in the hiring portal.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "career-applications".
@@ -6630,6 +6630,16 @@ export interface CareerApplication {
   coverLetterFile?: (number | null) | Resume;
   linkedinUrl?: string | null;
   resume?: (number | null) | Resume;
+  /**
+   * Set in the hiring portal.
+   */
+  stage: 'new' | 'shortlisted' | 'interview' | 'offer' | 'hired' | 'on_hold' | 'rejected';
+  /**
+   * HR notes, written in the hiring portal.
+   */
+  hrNotes?: string | null;
+  stageChangedAt?: string | null;
+  stageChangedBy?: (number | null) | User;
   /**
    * Referrer URL.
    */
@@ -6707,6 +6717,53 @@ export interface Resume {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  name: string;
+  currentPassword?: string | null;
+  /**
+   * Uncheck to block this user from logging in. Use the "Disable account" action instead of editing this directly.
+   */
+  enabled?: boolean | null;
+  /**
+   * Composite roles supported. Author = own drafts only. Editor = publish content. Admin = full access.
+   */
+  roles: ('admin' | 'editor' | 'author' | 'seo' | 'hr' | 'events' | 'legal')[];
+  preferences?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  enableAPIKey?: boolean | null;
+  apiKey?: string | null;
+  apiKeyIndex?: string | null;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -9242,53 +9299,6 @@ export interface PageRegistry {
   createdAt: string;
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  name: string;
-  currentPassword?: string | null;
-  /**
-   * Uncheck to block this user from logging in. Use the "Disable account" action instead of editing this directly.
-   */
-  enabled?: boolean | null;
-  /**
-   * Composite roles supported. Author = own drafts only. Editor = publish content. Admin = full access.
-   */
-  roles: ('admin' | 'editor' | 'author' | 'seo' | 'hr' | 'events' | 'legal')[];
-  preferences?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-  enableAPIKey?: boolean | null;
-  apiKey?: string | null;
-  apiKeyIndex?: string | null;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
  * Connect CleanStart to your other tools — CRM, analytics, notifications, and automations. Each row is one connection. Your technical team handles credentials; you control what gets sent where.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -9572,6 +9582,7 @@ export interface AuditLog {
     | 'lead_deleted'
     | 'lead_exported'
     | 'partner_exported'
+    | 'career_applications_exported'
     | 'dsar_export'
     | 'dsar_erasure'
     | 'schema_override_changed'
@@ -13967,6 +13978,10 @@ export interface CareerApplicationsSelect<T extends boolean = true> {
   coverLetterFile?: T;
   linkedinUrl?: T;
   resume?: T;
+  stage?: T;
+  hrNotes?: T;
+  stageChangedAt?: T;
+  stageChangedBy?: T;
   source?: T;
   ip?: T;
   userAgent?: T;
