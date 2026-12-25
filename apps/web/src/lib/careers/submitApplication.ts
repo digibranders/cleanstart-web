@@ -1,3 +1,4 @@
+import { humanCheckUsed } from "@/lib/forms/human-check";
 import { reportUnanswered } from "@/lib/forms/report-unanswered";
 import type { AttributionSubmission } from "@/lib/attribution/types";
 /**
@@ -86,6 +87,8 @@ export async function submitApplication(
   } catch {
     reportUnanswered("careers", "network_error");
     return { ok: false, error: "network_error" };
+  } finally {
+    humanCheckUsed();
   }
 
   if (!res.ok) {

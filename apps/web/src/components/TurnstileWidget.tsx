@@ -4,8 +4,10 @@ import Script from "next/script";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { FIELD_ERROR_TEXT } from "@/components/forms/field-surface";
+import { onHumanCheckUsed } from "@/lib/forms/human-check";
 import {
   reportBadSiteKey,
+  reportCheckFailed,
   reportWidgetError,
   reportWidgetMissing,
 } from "@/lib/forms/turnstile-site-key";
@@ -45,6 +47,8 @@ const TOKEN_MAX_AGE_MS = 240_000;
 const HOLD_MESSAGES = {
   unchecked: "Finish the human check above, then submit again.",
   expired: "The human check expired. Finish it again above, then submit.",
+  failed:
+    "The security check failed, so it is running again. Wait for it to pass, then submit. If it keeps failing, open this page in another browser.",
   "not-loaded":
     "The security check did not load. Reload the page, or turn off any content blocker for this site, then try again.",
 } as const;
@@ -86,16 +90,21 @@ export function TurnstileWidget({
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const [hold, setHold] = useState<keyof typeof HOLD_MESSAGES | null>(null);
-  // Set by error-callback: the script is on the page but the widget is not working.
-  const failedRef = useRef(false);
+  // Cloudflare's code for the last failure, until the check passes or runs again.
+  const failureRef = useRef<string | null>(null);
   const issuedAtRef = useRef(0);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const runCheckAgain = useCallback((): void => {
+    failureRef.current = null;
+    // Any token still on the page is spent or expired.
+    issuedAtRef.current = 0;
     if (widgetIdRef.current && window.turnstile) window.turnstile.reset(widgetIdRef.current);
   }, []);
 
   useEffect(() => () => clearTimeout(refreshTimerRef.current), []);
+
+  useEffect(() => onHumanCheckUsed(runCheckAgain), [runCheckAgain]);
 
   useEffect(() => {
     const form = containerRef.current?.closest("form");
@@ -113,11 +122,15 @@ export function TurnstileWidget({
       if (expired) {
         runCheckAgain();
         setHold("expired");
-      } else if (window.turnstile && !failedRef.current) {
-        setHold("unchecked");
-      } else {
+      } else if (!window.turnstile) {
         setHold("not-loaded");
         reportWidgetMissing(window.location.hostname);
+      } else if (failureRef.current) {
+        reportCheckFailed(window.location.hostname, failureRef.current);
+        runCheckAgain();
+        setHold("failed");
+      } else {
+        setHold("unchecked");
       }
       // Enter in a field at the top of a long form submits it too.
       containerRef.current?.scrollIntoView({ block: "nearest" });
@@ -137,7 +150,7 @@ export function TurnstileWidget({
       theme: "light",
       size: "normal",
       callback: (token: string) => {
-        failedRef.current = false;
+        failureRef.current = null;
         issuedAtRef.current = Date.now();
         clearTimeout(refreshTimerRef.current);
         refreshTimerRef.current = setTimeout(runCheckAgain, TOKEN_MAX_AGE_MS);
@@ -145,7 +158,7 @@ export function TurnstileWidget({
         onToken?.(token);
       },
       "error-callback": (code) => {
-        failedRef.current = true;
+        failureRef.current = code ?? "unknown";
         reportWidgetError(code, window.location.hostname);
         onError?.();
       },

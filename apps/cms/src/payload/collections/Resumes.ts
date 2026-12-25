@@ -1,9 +1,10 @@
+import { resumeTypeFromBytes } from '@cleanstart/forms';
 import type { CollectionConfig } from 'payload';
 import { ValidationError } from 'payload';
 
 import { isAdmin, isAdminEditorOrHr } from '../access';
 import { deleteStoredResume } from '../lib/careers/resume-store';
-import { ALLOWED_MIME_TYPES, RESUME_MIME_TYPES, checkUploadSize } from '../lib/upload-limits';
+import { RESUME_MIME_TYPES, checkUploadSize } from '../lib/upload-limits';
 
 /**
  * Private resume store for career applications. Unlike `media`, this collection
@@ -32,6 +33,9 @@ export const Resumes: CollectionConfig = {
   },
   upload: {
     mimeTypes: [...RESUME_MIME_TYPES],
+    // Payload's own file check refuses every .doc, and any PDF with more than
+    // 1 KB after its end marker. The beforeValidate hook below checks instead.
+    allowRestrictedFileTypes: true,
   },
   hooks: {
     // Runs before the row is deleted, and a throw here cancels the delete: a
@@ -59,7 +63,7 @@ export const Resumes: CollectionConfig = {
               errors: [{ message: sized.reason, path: 'filename' }],
             });
           }
-          if (!ALLOWED_MIME_TYPES.includes(file.mimetype as (typeof ALLOWED_MIME_TYPES)[number])) {
+          if (resumeTypeFromBytes(file.data) !== file.mimetype) {
             throw new ValidationError({
               errors: [{ message: 'Unsupported file type for resume.', path: 'filename' }],
             });

@@ -1,3 +1,4 @@
+import { humanCheckUsed } from "@/lib/forms/human-check";
 import { reportUnanswered } from "@/lib/forms/report-unanswered";
 import type { AttributionSubmission } from "@/lib/attribution/types";
 const CMS_URL = process.env.NEXT_PUBLIC_CMS_URL ?? "http://localhost:3000";
@@ -57,5 +58,7 @@ export async function submitDealRegistration(
   } catch {
     reportUnanswered("deal-registration", "network_error");
     return { ok: false, error: "network_error" };
+  } finally {
+    humanCheckUsed();
   }
 }

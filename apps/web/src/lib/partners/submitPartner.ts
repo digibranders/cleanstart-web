@@ -1,3 +1,4 @@
+import { humanCheckUsed } from "@/lib/forms/human-check";
 import { reportUnanswered } from "@/lib/forms/report-unanswered";
 import type { AttributionSubmission } from "@/lib/attribution/types";
 /**
@@ -53,6 +54,8 @@ export async function submitPartner(input: SubmitPartnerInput): Promise<SubmitPa
   } catch {
     reportUnanswered("partner", "network_error");
     return { ok: false, error: "network_error" };
+  } finally {
+    humanCheckUsed();
   }
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;

@@ -27,8 +27,8 @@ const ALLOWED = 'https://cleanstart.com';
 let ipCounter = 0;
 const nextIp = (): string => `192.0.2.${++ipCounter}`;
 
-const pdf = (size = 1024): File =>
-  new File([new Uint8Array(size)], 'resume.pdf', { type: 'application/pdf' });
+const pdf = (): File => new File(['%PDF-1.4 a resume'], 'resume.pdf', { type: 'application/pdf' });
+const OLD_WORD = Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0);
 
 const baseFields: Record<string, string> = {
   jobSlug: 'senior-engineer',
@@ -188,6 +188,30 @@ describe('careersApplyEndpoint', () => {
     const res = await runPost(makeReq({ form: buildForm(baseFields, bad) }));
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ error: 'resume_type_unsupported' });
+  });
+
+  it('rejects a file that is not what its type says, before spending the human check', async () => {
+    const fake = new File(['MZ a program'], 'resume.pdf', { type: 'application/pdf' });
+    const res = await runPost(makeReq({ form: buildForm(baseFields, fake) }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: 'resume_type_unsupported' });
+    expect(verifyTurnstileToken).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['cv.doc', 'application/msword', 'cv.doc'],
+    ['cv.doc', '', 'cv.doc'],
+    ['cv.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'cv.doc'],
+    ['Dana.Lee', 'application/octet-stream', 'Dana.Lee.doc'],
+  ])('stores an old Word file sent as %s (%s) as what it is', async (name, type, stored) => {
+    const req = makeReq({ form: buildForm(baseFields, new File([OLD_WORD], name, { type })) });
+    expect((await runPost(req)).status).toBe(200);
+    expect(req.payload.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'resumes',
+        file: expect.objectContaining({ mimetype: 'application/msword', name: stored }),
+      }),
+    );
   });
 
   it('rejects an over-sized resume', async () => {

@@ -1,9 +1,12 @@
 import * as Sentry from '@sentry/nextjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { humanCheckUsed } from '@/lib/forms/human-check';
+
 import { submitApplication } from './submitApplication';
 
 vi.mock('@sentry/nextjs', () => ({ captureMessage: vi.fn() }));
+vi.mock('@/lib/forms/human-check', () => ({ humanCheckUsed: vi.fn() }));
 
 const input = {
   jobSlug: 'senior-engineer',
@@ -73,5 +76,17 @@ describe('submitApplication', () => {
       level: 'warning',
       fingerprint: ['form-unanswered', 'careers', 'network_error'],
     });
+  });
+
+  it.each([
+    ['a refusal', Response.json({ ok: false, error: 'capture_failed' }, { status: 502 })],
+    ['no answer at all', new TypeError('Failed to fetch')],
+  ])('asks for a new human check after %s, because the token is spent', async (_name, answer) => {
+    vi.mocked(humanCheckUsed).mockClear();
+    answerWith(answer);
+
+    await submitApplication(input);
+
+    expect(humanCheckUsed).toHaveBeenCalledTimes(1);
   });
 });

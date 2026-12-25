@@ -14,6 +14,7 @@
  * The endpoint always responds 200 for a tripped honeypot, so callers should
  * treat `{ ok: true }` as success and surface `error` only when `ok` is false.
  */
+import { humanCheckUsed } from "@/lib/forms/human-check";
 import { reportUnanswered } from "@/lib/forms/report-unanswered";
 import type { AttributionSubmission } from "@/lib/attribution/types";
 import { readHubspotContext } from "./hubspot-context";
@@ -143,5 +144,7 @@ export async function submitLead(input: SubmitLeadInput): Promise<SubmitLeadResu
   } catch {
     reportUnanswered(input.formSlug ?? "lead", "network_error");
     return { ok: false, error: "network_error" };
+  } finally {
+    humanCheckUsed();
   }
 }

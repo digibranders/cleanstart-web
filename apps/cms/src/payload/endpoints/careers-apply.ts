@@ -1,3 +1,4 @@
+import { DOC_MIME, DOCX_MIME, PDF_MIME, type ResumeMime, resumeTypeFromBytes } from '@cleanstart/forms';
 import * as Sentry from '@sentry/nextjs';
 import type { Endpoint } from 'payload';
 
@@ -13,7 +14,7 @@ import { type BrevoSendResult, sendBrevoEmail } from '../lib/email/brevo';
 import { DEFAULT_RATE_LIMITS, checkAndRecord } from '../lib/rate-limit';
 import { reportOriginRefused, reportTurnstileRefused, reportingRejections } from '../lib/report-refusal';
 import { verifyTurnstileToken } from '../lib/turnstile';
-import { RESUME_LIMIT, checkUploadSize } from '../lib/upload-limits';
+import { RESUME_LIMIT } from '../lib/upload-limits';
 
 
 const json = (data: unknown, init?: ResponseInit): Response =>
@@ -28,11 +29,18 @@ const json = (data: unknown, init?: ResponseInit): Response =>
  * the body is buffered through arrayBuffer() and bounced on overflow BEFORE the
  * multipart parser runs, so an unbounded chunked upload can't exhaust memory. */
 export const CAREERS_MAX_BYTES = 12 * 1024 * 1024;
-const RESUME_MIMES = new Set([
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-]);
+const EXTENSIONS: Record<ResumeMime, string> = { [PDF_MIME]: 'pdf', [DOC_MIME]: 'doc', [DOCX_MIME]: 'docx' };
+
+type ApplicantFile = { data: Buffer; mimetype: ResumeMime; name: string; size: number };
+
+/** The file with the type and extension its content has, or null when it is not a PDF or Word file. */
+const readApplicantFile = async (file: File, fallbackName: string): Promise<ApplicantFile | null> => {
+  const data = Buffer.from(await file.arrayBuffer());
+  const mimetype = resumeTypeFromBytes(data);
+  if (!mimetype) return null;
+  const base = file.name.replace(/\.(pdf|docx?|rtf)$/i, '') || fallbackName;
+  return { data, mimetype, name: `${base}.${EXTENSIONS[mimetype]}`, size: file.size };
+};
 
 const DEFAULT_ALLOWED_ORIGINS = [
   'https://cleanstart.com',
@@ -207,27 +215,22 @@ export const careersApplyEndpoint: Endpoint = {
     if (!(file instanceof File) || file.size === 0) {
       return json({ ok: false, error: 'resume_required' }, { status: 400, headers: cors });
     }
-    if (!RESUME_MIMES.has(file.type)) {
-      return json({ ok: false, error: 'resume_type_unsupported' }, { status: 400, headers: cors });
-    }
-    // Resumes are hard-capped at 10 MB regardless of type. limitForMime grants
-    // PDFs 50 MB (for Media uploads), so this explicit cap must run first.
     if (file.size > RESUME_LIMIT) {
       return json({ ok: false, error: 'resume_too_large' }, { status: 400, headers: cors });
     }
-    const sized = checkUploadSize(file.type, file.size);
-    if (!sized.ok) {
-      return json({ ok: false, error: 'resume_too_large', reason: sized.reason }, { status: 400, headers: cors });
+    const resume = await readApplicantFile(file, 'resume');
+    if (!resume) {
+      return json({ ok: false, error: 'resume_type_unsupported' }, { status: 400, headers: cors });
     }
 
-    // Optional cover-letter file — same MIME allow-list + 10 MB cap as the resume.
+    // Optional cover-letter file, held to the same rules as the resume.
     const coverFileRaw = form.get('coverLetterFile');
-    let coverFile: File | null = null;
+    let coverFile: ApplicantFile | null = null;
     if (coverFileRaw instanceof File && coverFileRaw.size > 0) {
-      if (!RESUME_MIMES.has(coverFileRaw.type) || coverFileRaw.size > RESUME_LIMIT) {
+      coverFile = coverFileRaw.size > RESUME_LIMIT ? null : await readApplicantFile(coverFileRaw, 'cover-letter');
+      if (!coverFile) {
         return json({ ok: false, error: 'cover_letter_file_invalid' }, { status: 400, headers: cors });
       }
-      coverFile = coverFileRaw;
     }
 
     // Turnstile (no exemption for careers).
@@ -264,15 +267,13 @@ export const careersApplyEndpoint: Endpoint = {
       .filter((name): name is string => name.length > 0);
     const jobLocation = formatJobLocation({ remote: job.remote, locationNames });
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-
     // 1. Store the resume (private upload collection).
     let resumeId: number;
     try {
       const created = await req.payload.create({
         collection: 'resumes',
         data: {},
-        file: { data: buffer, mimetype: file.type, name: file.name || 'resume', size: file.size },
+        file: resume,
         overrideAccess: true,
       });
       resumeId = created.id as number;
@@ -288,19 +289,12 @@ export const careersApplyEndpoint: Endpoint = {
     // 1b. Store the cover-letter file if provided (same private collection).
     //     Non-fatal: a failure here doesn't block the application.
     let coverLetterFileId: number | null = null;
-    let coverBuffer: Buffer | null = null;
     if (coverFile) {
       try {
-        coverBuffer = Buffer.from(await coverFile.arrayBuffer());
         const created = await req.payload.create({
           collection: 'resumes',
           data: {},
-          file: {
-            data: coverBuffer,
-            mimetype: coverFile.type,
-            name: coverFile.name || 'cover-letter',
-            size: coverFile.size,
-          },
+          file: coverFile,
           overrideAccess: true,
         });
         coverLetterFileId = created.id as number;
@@ -310,7 +304,7 @@ export const careersApplyEndpoint: Endpoint = {
           { err: err instanceof Error ? err.message : String(err) },
           'Cover-letter file upload failed — continuing without it',
         );
-        coverBuffer = null;
+        coverFile = null;
       }
     }
 
@@ -334,9 +328,9 @@ export const careersApplyEndpoint: Endpoint = {
     // 3. Send HR email (non-fatal) BEFORE the application create so the result
     //    is written in the initial append-only row.
     const fullName = `${data.firstName} ${data.lastName}`.trim();
-    const attachments = [{ name: file.name || 'resume', content: buffer.toString('base64') }];
-    if (coverBuffer && coverFile) {
-      attachments.push({ name: coverFile.name || 'cover-letter', content: coverBuffer.toString('base64') });
+    const attachments = [{ name: resume.name, content: resume.data.toString('base64') }];
+    if (coverFile) {
+      attachments.push({ name: coverFile.name, content: coverFile.data.toString('base64') });
     }
     const hrEmail = process.env.CAREERS_HR_EMAIL;
 

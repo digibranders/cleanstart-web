@@ -22,6 +22,23 @@ type SiteverifyResponse = {
   'error-codes'?: string[];
 };
 
+/** Cloudflare's answer, or null when it could not be reached or gave none. */
+const askCloudflare = async (body: URLSearchParams): Promise<SiteverifyResponse | null> => {
+  try {
+    const response = await fetch(SITEVERIFY_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body,
+      // 5s cap: anything slower means Turnstile is degraded, and the public
+      // submit endpoint must not hang on an upstream stall.
+      signal: AbortSignal.timeout(5_000),
+    });
+    return response.ok ? ((await response.json()) as SiteverifyResponse) : null;
+  } catch {
+    return null;
+  }
+};
+
 export const verifyTurnstileToken = async (
   token: string | null | undefined,
   remoteIp?: string,
@@ -35,28 +52,16 @@ export const verifyTurnstileToken = async (
     return { ok: false, reason: 'missing-token' };
   }
 
-  const body = new URLSearchParams({ secret, response: token });
+  const body = new URLSearchParams({
+    secret,
+    response: token,
+    // Lets the second try below ask about the same token without it counting as a duplicate.
+    idempotency_key: crypto.randomUUID(),
+  });
   if (remoteIp) body.set('remoteip', remoteIp);
 
-  let response: Response;
-  try {
-    response = await fetch(SITEVERIFY_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body,
-      // 5s cap — anything slower means Turnstile is degraded; block to keep
-      // the public submit endpoint from hanging on an upstream stall.
-      signal: AbortSignal.timeout(5_000),
-    });
-  } catch {
-    return { ok: false, reason: 'network' };
-  }
-
-  if (!response.ok) {
-    return { ok: false, reason: 'network' };
-  }
-
-  const data = (await response.json().catch(() => null)) as SiteverifyResponse | null;
+  // One dropped connection to Cloudflare must not cost a visitor their submission.
+  const data = (await askCloudflare(body)) ?? (await askCloudflare(body));
   if (!data) return { ok: false, reason: 'network' };
 
   if (data.success) {

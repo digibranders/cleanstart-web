@@ -12,6 +12,8 @@ if (dsn) {
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 0,
     sendDefaultPii: false,
+    // Errors thrown by the visitor's own browser extensions are not ours.
+    denyUrls: [/^(chrome|moz|safari|safari-web)-extension:/],
   });
 }
 

@@ -56,3 +56,23 @@ describe('Resumes beforeDelete', () => {
     expect(deleteStoredResume).not.toHaveBeenCalled();
   });
 });
+
+describe('Resumes file check', () => {
+  const hook = Resumes.hooks?.beforeValidate?.[0] as (args: unknown) => unknown;
+  const check = (data: Buffer, mimetype: string): unknown =>
+    hook({ data: {}, req: { file: { data, mimetype, size: data.length, name: 'cv' } } });
+
+  // Payload's own check refuses every .doc and any PDF with more than 1 KB after its end marker.
+  it("replaces Payload's file check with ours", () => {
+    expect(Resumes.upload).toMatchObject({ allowRestrictedFileTypes: true });
+  });
+
+  it('accepts an old Word file', () => {
+    expect(check(Buffer.from('d0cf11e0a1b11ae10000', 'hex'), 'application/msword')).toEqual({});
+  });
+
+  it('refuses a file that is not a resume, whatever type it claims', () => {
+    expect(() => check(Buffer.from('MZ a program'), 'application/pdf')).toThrow();
+    expect(() => check(Buffer.from('%PDF-1.4'), 'text/html')).toThrow();
+  });
+});

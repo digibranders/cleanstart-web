@@ -5,6 +5,7 @@ import Link from "next/link";
 import * as Sentry from "@sentry/nextjs";
 import { Logo } from "@/components/icons/Logo";
 import { StateView, type StateVariant } from "@/components/feedback";
+import { reloadStalePage } from "@/lib/reload-stale-page";
 
 // Header and Footer are async Server Components that transitively import
 // cms-fetch.ts → next/headers, which cannot be statically imported inside a
@@ -61,7 +62,7 @@ export default function ErrorBoundary({
   reset: () => void;
 }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    if (!reloadStalePage(error)) Sentry.captureException(error);
   }, [error]);
 
   return (

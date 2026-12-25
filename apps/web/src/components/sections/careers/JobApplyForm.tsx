@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { resumeTypeFromBytes } from "@cleanstart/forms";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { StatusBanner, useFormStatus } from "@/components/forms/StatusBanner";
@@ -26,12 +26,6 @@ import { submitApplication } from "@/lib/careers/submitApplication";
 import { trackEvent } from "@/lib/analytics/track";
 
 const MAX_RESUME_BYTES = 10 * 1024 * 1024;
-const RESUME_EXT_RE = /\.(pdf|doc|docx)$/i;
-const RESUME_MIMES = new Set([
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-]);
 const RESUME_ACCEPT =
   ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const ACCENT = "#4a3bf1";
@@ -58,7 +52,7 @@ const FAILURE_MESSAGES: Readonly<Record<string, string>> = {
     "Too many attempts from your network. Please wait a few minutes and try again.",
   resume_required: "Please attach your resume: a PDF, DOC, or DOCX file.",
   resume_type_unsupported:
-    "That resume format isn't supported. Please upload a PDF, DOC, or DOCX file.",
+    "We couldn't read that resume as a PDF, DOC or DOCX. Save it as a new PDF, attach it, then submit again.",
   resume_too_large: "Your resume is over 10 MB. Please upload a smaller file.",
   cover_letter_file_invalid:
     "The cover letter file must be a PDF, DOC, or DOCX under 10 MB.",
@@ -568,19 +562,36 @@ function FileDrop({
     return () => URL.revokeObjectURL(objectUrl);
   }, [file]);
 
-  const accept = (next: File | undefined): void => {
+  const refuse = (message: string): void => {
+    setFieldError(message);
+    // Without this, picking the same file again fires no change event.
+    if (inputRef.current) inputRef.current.value = "";
+  };
+
+  const accept = async (next: File | undefined): Promise<void> => {
     if (!next) return;
-    const okType = RESUME_EXT_RE.test(next.name) || RESUME_MIMES.has(next.type);
-    if (!okType) {
-      setFieldError("File must be a PDF, DOC, or DOCX.");
+    if (next.size > MAX_RESUME_BYTES) {
+      refuse("File must be 10 MB or smaller.");
       return;
     }
-    if (next.size > MAX_RESUME_BYTES) {
-      setFieldError("File must be 10 MB or smaller.");
+    let bytes: ArrayBuffer;
+    try {
+      bytes = await next.arrayBuffer();
+    } catch {
+      refuse(
+        "We couldn't open that file. If it is in Google Drive or another cloud app, download it to your device first, then attach it.",
+      );
+      return;
+    }
+    const type = resumeTypeFromBytes(new Uint8Array(bytes));
+    if (!type) {
+      refuse("We couldn't read that file as a PDF, DOC or DOCX. Save it as a new PDF and attach that.");
       return;
     }
     setFieldError(null);
-    onChange(next);
+    // A copy, not the original: Android drops its access to a picked file, and
+    // the upload then fails before it starts.
+    onChange(new File([bytes], next.name, { type }));
   };
 
   const clear = (): void => {
@@ -620,7 +631,7 @@ function FileDrop({
         onDrop={(e) => {
           e.preventDefault();
           setDragOver(false);
-          accept(e.dataTransfer.files?.[0]);
+          void accept(e.dataTransfer.files?.[0]);
         }}
       >
         {file ? (
@@ -726,7 +737,7 @@ function FileDrop({
           id={id}
           type="file"
           accept={RESUME_ACCEPT}
-          onChange={(e) => accept(e.target.files?.[0])}
+          onChange={(e) => void accept(e.target.files?.[0])}
           aria-label={
             label
               ? `${label} (PDF, DOC, or DOCX, 10 MB max)`
@@ -1006,9 +1017,15 @@ function RecruitmentConsent(): React.ReactElement {
         }}
       >
         {CONSENT_TEXT} See our{" "}
-        <Link href="/privacy-policy" className="underline" style={{ color: ACCENT }}>
+        <a
+          href="https://www.cleanstart.com/privacy-policy"
+          target="_blank"
+          rel="noreferrer"
+          className="underline"
+          style={{ color: ACCENT }}
+        >
           Privacy Policy
-        </Link>
+        </a>
         .<span aria-hidden style={{ color: ACCENT }}> *</span>
       </span>
     </label>

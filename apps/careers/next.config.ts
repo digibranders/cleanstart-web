@@ -12,6 +12,12 @@ const nextConfig: NextConfig = {
     staticGenerationMaxConcurrency: 4,
   },
   expireTime: 31_536_000,
+  // The cookie banner is shared with www and links to this page, which only www has.
+  async redirects() {
+    return [
+      { source: "/privacy-policy", destination: "https://www.cleanstart.com/privacy-policy", permanent: true },
+    ];
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     // Cache optimized image variants for 1 year at Vercel's edge. The default

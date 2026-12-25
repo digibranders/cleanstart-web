@@ -138,15 +138,44 @@ describe('TurnstileWidget submit guard', () => {
     });
   });
 
-  it('says the check did not load, and reports it, when the widget loaded but then failed', async () => {
+  it('runs a failed check again on Submit, says so, and reports the code', async () => {
     const { form, onSubmit } = await mountForm(TEST_KEY);
     act(() => widgetOptions?.['error-callback']?.('600010'));
 
     fireEvent.submit(form);
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert').textContent).toContain('The security check did not load.');
-    expect(vi.mocked(Sentry.captureMessage)).toHaveBeenCalledTimes(1);
+    expect(window.turnstile?.reset).toHaveBeenCalledWith('widget-1');
+    expect(screen.getByRole('alert').textContent).toContain('The security check failed');
+    expect(vi.mocked(Sentry.captureMessage).mock.calls[0]?.[1]).toMatchObject({
+      level: 'warning',
+      tags: { turnstile: '600010' },
+      fingerprint: ['turnstile-check-failed', window.location.hostname],
+    });
+  });
+
+  it('lets the form through once a failed check has passed', async () => {
+    const { form, onSubmit } = await mountForm(TEST_KEY);
+    act(() => widgetOptions?.['error-callback']?.('300030'));
+    fireEvent.submit(form);
+    passCheck(form);
+
+    fireEvent.submit(form);
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('runs the check again after a post, because Cloudflare accepts a token once', async () => {
+    const { form, onSubmit } = await mountForm(TEST_KEY);
+    passCheck(form);
+    const { humanCheckUsed } = await import('@/lib/forms/human-check');
+
+    act(() => humanCheckUsed());
+    fireEvent.submit(form);
+
+    expect(window.turnstile?.reset).toHaveBeenCalledWith('widget-1');
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('stays out of the way when no site key is set, as in local development', async () => {

@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
 
+import { reloadStalePage } from "@/lib/reload-stale-page";
+
 export default function GlobalError({
   error,
   reset,
@@ -11,7 +13,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    if (!reloadStalePage(error)) Sentry.captureException(error);
   }, [error]);
 
   return (

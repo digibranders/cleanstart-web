@@ -53,10 +53,21 @@ describe("reportWidgetError", () => {
     );
   });
 
+  it("reports a key Cloudflare does not accept or has switched off", () => {
+    for (const code of ["110100", "110110", "400020", "400021", "400070"]) {
+      reportWidgetError(code, "careers.cleanstart.com");
+    }
+
+    expect(Sentry.captureMessage).toHaveBeenCalledTimes(5);
+  });
+
   it("stays quiet for challenge failures, which bots and flaky browsers cause all day", () => {
     reportWidgetError("300030", "www.cleanstart.com");
     reportWidgetError("600010", "www.cleanstart.com");
     reportWidgetError(undefined, "www.cleanstart.com");
+    // Timeouts: the visitor's phone was too slow or nobody answered the check.
+    reportWidgetError("110600", "careers.cleanstart.com");
+    reportWidgetError("110620", "careers.cleanstart.com");
 
     expect(Sentry.captureMessage).not.toHaveBeenCalled();
   });

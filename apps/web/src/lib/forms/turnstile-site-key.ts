@@ -18,12 +18,15 @@ export const reportBadSiteKey = (siteKey: string, env: string | undefined, host:
   );
 };
 
+// Unknown key, host not in the widget's allowed domains, key switched off.
+const SETUP_FAULTS = new Set(["110100", "110110", "110200", "400020", "400021", "400070"]);
+
 /**
- * Turnstile's 110xxx codes are setup faults (unknown key, host not in the
- * widget's allowed domains). Other codes are failed challenges and are not ours.
+ * Every other code is a check that failed or timed out for one visitor, 110600
+ * and 110620 included, and is not ours.
  */
 export const reportWidgetError = (code: string | undefined, host: string): void => {
-  if (!code?.startsWith("110")) return;
+  if (!code || !SETUP_FAULTS.has(code)) return;
   Sentry.captureMessage(
     `Turnstile refused to load on ${host} (error ${code}): check the site key and its allowed domains`,
     { level: "fatal", fingerprint: ["turnstile-widget", host, code] },
@@ -31,14 +34,22 @@ export const reportWidgetError = (code: string | undefined, host: string): void 
 };
 
 /**
- * A visitor pressed Submit and Cloudflare's script was not on the page, or the
- * widget had failed. One visitor with a content blocker is normal. Many at once means we are blocking
+ * A visitor pressed Submit and Cloudflare's script was not on the page. One visitor with a content blocker is normal. Many at once means we are blocking
  * the script ourselves, and the browser is the only place that can see it:
  * the form no longer sends a request the CMS could refuse and report.
  */
 export const reportWidgetMissing = (host: string): void => {
-  Sentry.captureMessage(`Turnstile did not load or failed on ${host}: a visitor could not submit a form`, {
+  Sentry.captureMessage(`Turnstile did not load on ${host}: a visitor could not submit a form`, {
     level: "warning",
     fingerprint: ["turnstile-not-loaded", host],
+  });
+};
+
+/** A visitor pressed Submit after Cloudflare had failed them. The check runs again. */
+export const reportCheckFailed = (host: string, code: string): void => {
+  Sentry.captureMessage(`Turnstile check failed on ${host}: a visitor had to run it again to submit a form`, {
+    level: "warning",
+    tags: { turnstile: code },
+    fingerprint: ["turnstile-check-failed", host],
   });
 };
