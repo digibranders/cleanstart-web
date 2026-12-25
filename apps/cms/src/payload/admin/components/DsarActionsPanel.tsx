@@ -9,7 +9,7 @@ import { Dialog, DialogHeader, DialogBody, DialogFooter, ConfirmDialog } from '@
 type LeadMatch = { id: number; createdAt: string; formId: number | string };
 
 type FindResponse = { ok: boolean; error?: string; matches?: LeadMatch[]; count?: number };
-type DeleteResponse = { ok: boolean; error?: string; deleted?: number };
+type DeleteResponse = { ok: boolean; error?: string; deleted?: number; careerApplicationsFailed?: number };
 
 /**
  * GDPR DSAR admin panel — "Find by email" and "Delete by email".
@@ -30,7 +30,7 @@ export const DsarActionsPanel = (): ReactElement => {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [findResult, setFindResult] = useState<LeadMatch[] | null>(null);
-  const [deleteResult, setDeleteResult] = useState<{ deleted: number } | null>(null);
+  const [deleteResult, setDeleteResult] = useState<{ deleted: number; applicationsFailed: number } | null>(null);
 
   const serverURL = config?.serverURL ?? '';
 
@@ -73,7 +73,7 @@ export const DsarActionsPanel = (): ReactElement => {
         alert(`Delete failed: ${body.error ?? 'unknown error'}`);
         return;
       }
-      setDeleteResult({ deleted: body.deleted ?? 0 });
+      setDeleteResult({ deleted: body.deleted ?? 0, applicationsFailed: body.careerApplicationsFailed ?? 0 });
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Unexpected error');
     } finally {
@@ -170,10 +170,19 @@ export const DsarActionsPanel = (): ReactElement => {
         <DialogHeader title="DSAR: Delete leads by email" onClose={resetDelete} />
         <DialogBody>
           {deleteResult ? (
-            <p>
-              Deleted <strong>{deleteResult.deleted}</strong> lead record
-              {deleteResult.deleted !== 1 ? 's' : ''}.
-            </p>
+            <>
+              <p>
+                Deleted <strong>{deleteResult.deleted}</strong> lead record
+                {deleteResult.deleted !== 1 ? 's' : ''}.
+              </p>
+              {deleteResult.applicationsFailed > 0 ? (
+                <p className="cs-dsar-panel__warning" role="alert">
+                  {deleteResult.applicationsFailed} job application
+                  {deleteResult.applicationsFailed !== 1 ? 's were' : ' was'} not deleted, because a resume file
+                  could not be removed. Run this erasure again.
+                </p>
+              ) : null}
+            </>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <p className="cs-dsar-panel__warning">

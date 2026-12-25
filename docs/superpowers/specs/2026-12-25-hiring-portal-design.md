@@ -172,10 +172,10 @@ must not build them early.
 ## Step 0: resume files can be deleted
 
 Found by the design review. The schema is confirmed against the production
-database (2026-12-25); the failure itself is inferred from that schema and has
-not been observed. The plan's first task is to reproduce it on a local
-database. It is a fault in what exists today, not part of the portal, and it
-ships first as its own small change.
+database (2026-12-25), and the failure was reproduced on a local database the
+same day: Postgres refuses the delete with a not-null error. It is a fault in
+what exists today, not part of the portal, and it ships first as its own
+small change.
 
 - `career_applications.resume_id` is `NOT NULL` with `ON DELETE SET NULL`.
   Deleting a resume that an application points to therefore fails.
@@ -193,10 +193,20 @@ The fix:
 - Migration: drop `NOT NULL` on `resume_id`. The field loses `required` in the
   collection; the apply endpoint already refuses a submission without a
   resume, so nothing changes for applicants.
-- Purge: clear `resume` and `coverLetterFile` on the row, then delete both
-  files. Also clear `location` and `howDidYouHear`, which it leaves today.
-- Erasure: delete the application first, then its resume and cover letter
-  files (it does not delete the cover letter file today).
+- With the constraint gone, deleting a file works while the application still
+  points to it: Postgres clears the link. So both paths delete the files
+  first, and what they do when a file delete fails is what changes:
+  - **Purge:** deletes the resume and the cover letter file, then clears the
+    personal fields (now including `location` and `howDidYouHear`). If a file
+    could not be deleted, the fields are still cleared but the row is not
+    stamped as done, so the next nightly run tries again.
+  - **Erasure:** deletes the resume and the cover letter file (it skips the
+    cover letter file today), then the application. If a file could not be
+    deleted, the application is kept and reported as not deleted, so the
+    erasure can be run again. The admin's erasure dialog says so.
+  - Before this, both paths logged a warning and marked the work done. That
+    is how the fault stayed hidden, and it would have left files that nothing
+    points to.
 - `resumes` update and delete become admin only, in this step. Today the
   `NOT NULL` is the only thing that stops an HR or editor account from
   deleting a resume an application needs; once it is gone, that delete would
@@ -204,8 +214,10 @@ The fix:
 - Correct the comments in `CareerApplications.ts` and `dsar.ts` that say
   deletion works.
 - Code that reads `resume` must accept an application without one.
-- Tests assert the order of the calls, and one local run against a real
-  database proves a referenced resume can be deleted.
+- Tests assert the order of the calls and the failure handling. One local
+  run of the real purge and the real erasure against made-up applications
+  proved both files are deleted, and the same run failed with the old
+  constraint put back.
 
 ## Step 1 design
 

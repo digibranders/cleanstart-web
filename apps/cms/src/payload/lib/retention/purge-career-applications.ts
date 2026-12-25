@@ -1,18 +1,21 @@
 import type { BasePayload } from 'payload';
 
+import { type ApplicationFileRefs, deleteApplicationFiles } from '../careers/application-files';
+
 export type PurgeCareerApplicationsOptions = {
   retentionDays: number;
   now?: Date;
 };
 
-export type PurgeCareerApplicationsResult = { redacted: number };
-
-type ExpiredRow = { id: number; resume: number | { id?: number } | null };
+export type PurgeCareerApplicationsResult = { redacted: number; failed: number };
 
 /**
- * Hard-deletes the resume file and redacts applicant PII on every
+ * Deletes the resume and cover-letter files and redacts applicant PII on every
  * career-application older than `retentionDays`. Idempotent: redacted rows
  * (piiRedactedAt set) are excluded by the query, so re-runs skip them.
+ *
+ * A row whose file could not be deleted still has its personal fields cleared,
+ * but is not stamped and is counted in `failed`, so the next run retries it.
  */
 export const purgeCareerApplications = async (
   payload: BasePayload,
@@ -21,6 +24,8 @@ export const purgeCareerApplications = async (
   const now = options.now ?? new Date();
   const cutoff = new Date(now.getTime() - options.retentionDays * 24 * 60 * 60 * 1000).toISOString();
 
+  // shortcut: a row whose file delete keeps failing is retried every run and
+  // takes a slot in this batch; add a failure counter if `failed` stays above zero.
   const res = await payload.find({
     collection: 'career-applications',
     where: { and: [{ createdAt: { less_than: cutoff } }, { piiRedactedAt: { exists: false } }] },
@@ -28,21 +33,12 @@ export const purgeCareerApplications = async (
     depth: 0,
     overrideAccess: true,
   });
-  const docs = res.docs as unknown as ExpiredRow[];
+  const docs = res.docs as unknown as ApplicationFileRefs[];
 
   let redacted = 0;
+  let failed = 0;
   for (const doc of docs) {
-    const resumeId = typeof doc.resume === 'object' && doc.resume !== null ? doc.resume.id : doc.resume;
-    if (typeof resumeId === 'number') {
-      try {
-        await payload.delete({ collection: 'resumes', id: resumeId, overrideAccess: true });
-      } catch (err) {
-        payload.logger.warn(
-          { err: err instanceof Error ? err.message : String(err), resumeId },
-          'Resume delete failed during purge',
-        );
-      }
-    }
+    const filesDeleted = await deleteApplicationFiles(payload, doc, 'retention purge');
     await payload.update({
       collection: 'career-applications',
       id: doc.id,
@@ -51,16 +47,19 @@ export const purgeCareerApplications = async (
         lastName: null,
         email: null,
         phone: null,
+        location: null,
+        howDidYouHear: null,
         coverLetter: null,
         linkedinUrl: null,
         ip: null,
         userAgent: null,
-        piiRedactedAt: now.toISOString(),
+        ...(filesDeleted ? { piiRedactedAt: now.toISOString() } : {}),
       },
       overrideAccess: true,
     });
-    redacted += 1;
+    if (filesDeleted) redacted += 1;
+    else failed += 1;
   }
 
-  return { redacted };
+  return { redacted, failed };
 };

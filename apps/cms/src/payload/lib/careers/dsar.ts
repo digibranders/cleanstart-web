@@ -1,13 +1,14 @@
 import type { BasePayload } from 'payload';
 
-export type DeleteCareerApplicationsResult = { deleted: number };
+import { type ApplicationFileRefs, deleteApplicationFiles } from './application-files';
 
-type Row = { id: number; resume: number | { id?: number } | null };
+export type DeleteCareerApplicationsResult = { deleted: number; failed: number };
 
 /**
- * GDPR Art. 17 erasure for career applications: deletes every application
- * matching the email and hard-deletes each linked resume file. Resume delete
- * failures are logged but never block the application delete.
+ * GDPR Art. 17 erasure for career applications: for every application matching
+ * the email, deletes its resume and cover-letter files, then the application.
+ * An application whose file could not be deleted is kept and counted in
+ * `failed`, so running the erasure again finds it.
  */
 export const deleteCareerApplicationsByEmail = async (
   payload: BasePayload,
@@ -20,24 +21,18 @@ export const deleteCareerApplicationsByEmail = async (
     depth: 0,
     overrideAccess: true,
   });
-  const docs = res.docs as unknown as Row[];
+  const docs = res.docs as unknown as ApplicationFileRefs[];
 
   let deleted = 0;
+  let failed = 0;
   for (const doc of docs) {
-    const resumeId = typeof doc.resume === 'object' && doc.resume !== null ? doc.resume.id : doc.resume;
-    if (typeof resumeId === 'number') {
-      try {
-        await payload.delete({ collection: 'resumes', id: resumeId, overrideAccess: true });
-      } catch (err) {
-        payload.logger.warn(
-          { err: err instanceof Error ? err.message : String(err), resumeId },
-          'Resume delete failed during DSAR erasure',
-        );
-      }
+    if (!(await deleteApplicationFiles(payload, doc, 'DSAR erasure'))) {
+      failed += 1;
+      continue;
     }
     await payload.delete({ collection: 'career-applications', id: doc.id, overrideAccess: true });
     deleted += 1;
   }
 
-  return { deleted };
+  return { deleted, failed };
 };

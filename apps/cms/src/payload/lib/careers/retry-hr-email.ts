@@ -18,7 +18,7 @@ type ApplicationRow = {
   howDidYouHear?: string | null;
   coverLetter?: string | null;
   linkedinUrl?: string | null;
-  resume: StoredFile;
+  resume?: StoredFile;
   coverLetterFile?: StoredFile;
   emailDelivery?: { error?: string | null } | null;
 };

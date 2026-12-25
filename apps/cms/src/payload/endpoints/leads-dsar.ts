@@ -212,10 +212,8 @@ export const dsarDeleteEndpoint: Endpoint = {
       deleted += 1;
     }
 
-    const { deleted: careerApplicationsDeleted } = await deleteCareerApplicationsByEmail(
-      req.payload,
-      targetEmail,
-    );
+    const { deleted: careerApplicationsDeleted, failed: careerApplicationsFailed } =
+      await deleteCareerApplicationsByEmail(req.payload, targetEmail);
 
     if (careerApplicationsDeleted > 0) {
       await req.payload.create({
@@ -259,6 +257,7 @@ export const dsarDeleteEndpoint: Endpoint = {
       deleted,
       hubspotDeleted,
       careerApplicationsDeleted,
+      careerApplicationsFailed,
       partnerApplicationsDeleted,
     });
   },

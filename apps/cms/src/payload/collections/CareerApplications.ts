@@ -10,7 +10,7 @@ import { normalizeOptionalUrlHook, validateOptionalUrl } from '../lib/url-shape'
  * endpoint (overrideAccess); the public never POSTs here directly. Entirely
  * separate from the leads/HubSpot pipeline: no crmHandlers, no HubSpot sync.
  * PII (applicant fields, ip, userAgent) is purged by the retention cron, which
- * also deletes the linked resume file.
+ * also deletes the linked resume and cover-letter files.
  */
 export const CareerApplications: CollectionConfig = {
   slug: 'career-applications',
@@ -68,7 +68,10 @@ export const CareerApplications: CollectionConfig = {
       hooks: { beforeValidate: [normalizeOptionalUrlHook] },
       validate: validateOptionalUrl,
     },
-    { name: 'resume', type: 'relationship', relationTo: 'resumes', required: true },
+    // Not `required`: the careers-apply endpoint refuses a submission without a
+    // resume, and the link has to clear when the purge or an erasure deletes
+    // the file.
+    { name: 'resume', type: 'relationship', relationTo: 'resumes' },
     { name: 'source', type: 'text', admin: { position: 'sidebar', description: 'Referrer URL.' } },
     { name: 'ip', type: 'text', admin: { readOnly: true, position: 'sidebar' } },
     { name: 'userAgent', type: 'text', admin: { readOnly: true } },

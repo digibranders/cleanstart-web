@@ -60,7 +60,7 @@ const runDelete = (req: unknown): Promise<Response> =>
   (dsarDeleteEndpoint.handler as (r: unknown) => Promise<Response>)(req);
 
 beforeEach(() => {
-  deleteCareerApplicationsByEmail.mockResolvedValue({ deleted: 0 });
+  deleteCareerApplicationsByEmail.mockResolvedValue({ deleted: 0, failed: 0 });
   deletePartnerApplicationsByEmail.mockResolvedValue({ deleted: 0 });
   hubspotGdprDeleteByEmail.mockResolvedValue(true);
 });
@@ -111,7 +111,7 @@ describe('dsarDeleteEndpoint', () => {
   });
 
   it('deletes matching leads, cascades, and reports counts', async () => {
-    deleteCareerApplicationsByEmail.mockResolvedValue({ deleted: 2 });
+    deleteCareerApplicationsByEmail.mockResolvedValue({ deleted: 2, failed: 1 });
     deletePartnerApplicationsByEmail.mockResolvedValue({ deleted: 1 });
     const req = makeReq({
       body: { email: 'dana@example.com' },
@@ -124,6 +124,7 @@ describe('dsarDeleteEndpoint', () => {
       deleted: 2,
       hubspotDeleted: true,
       careerApplicationsDeleted: 2,
+      careerApplicationsFailed: 1,
       partnerApplicationsDeleted: 1,
     });
     expect(req.payload.delete).toHaveBeenCalledTimes(2);

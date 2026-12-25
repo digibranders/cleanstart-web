@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload';
 import { ValidationError } from 'payload';
 
-import { isAdminEditorOrHr } from '../access';
+import { isAdmin, isAdminEditorOrHr } from '../access';
 import { ALLOWED_MIME_TYPES, RESUME_MIME_TYPES, checkUploadSize } from '../lib/upload-limits';
 
 /**
@@ -9,7 +9,10 @@ import { ALLOWED_MIME_TYPES, RESUME_MIME_TYPES, checkUploadSize } from '../lib/u
  * is NOT registered with `disablePayloadAccessControl`, so files are served
  * through Payload's access-controlled `/api/resumes/file/:filename` route and
  * never exposed on a public R2 URL. Rows are created by the careers-apply
- * endpoint via overrideAccess; only admins/editors can read or download.
+ * endpoint via overrideAccess. Admins, editors and HR can read and download.
+ * Only an admin can replace or delete a file by hand: an application no longer
+ * needs a resume at the database level, so nothing else would stop a stray
+ * delete. The retention purge and DSAR erasure use overrideAccess.
  */
 export const Resumes: CollectionConfig = {
   slug: 'resumes',
@@ -23,8 +26,8 @@ export const Resumes: CollectionConfig = {
   access: {
     read: isAdminEditorOrHr,
     create: () => false,
-    update: isAdminEditorOrHr,
-    delete: isAdminEditorOrHr,
+    update: isAdmin,
+    delete: isAdmin,
   },
   upload: {
     mimeTypes: [...RESUME_MIME_TYPES],

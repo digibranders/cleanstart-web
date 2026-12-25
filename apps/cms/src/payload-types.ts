@@ -6629,7 +6629,7 @@ export interface CareerApplication {
    */
   coverLetterFile?: (number | null) | Resume;
   linkedinUrl?: string | null;
-  resume: number | Resume;
+  resume?: (number | null) | Resume;
   /**
    * Referrer URL.
    */
