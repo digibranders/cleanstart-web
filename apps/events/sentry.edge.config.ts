@@ -1,4 +1,6 @@
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from '@sentry/nextjs';
+
+import { scrubErrorReport } from '@/lib/scrub-error-report';
 
 const dsn = process.env.SENTRY_DSN;
 
@@ -9,5 +11,6 @@ if (dsn) {
     // Statusboard stores errors only, so no traces are sent.
     tracesSampleRate: 0,
     sendDefaultPii: false,
+    beforeSend: scrubErrorReport,
   });
 }

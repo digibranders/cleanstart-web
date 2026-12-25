@@ -58,6 +58,11 @@ after 10 from one project in an hour.
   Statusboard whose check-in name is the task slug and whose check-in project is
   CleanStart CMS. Without one the check-ins are ignored and a dead job goes
   unnoticed.
+- **Reports never carry a request body.** `scrubErrorReport` runs as `beforeSend`
+  in the server and edge config of every app. It drops the body, the cookies and
+  the IP, User-Agent, Cookie and Authorization headers. A form post arrives as one
+  raw string, so redacting by field name does not work on it. Do not add the body
+  back to debug a form: read the stored row in the CMS instead.
 - **Uptime and form checks live in Statusboard only.** The two form checks send a
   CORS preflight (`OPTIONS` with an `Origin` header) to the apply and lead
   endpoints. They prove the origin allow-list, not Turnstile or delivery.

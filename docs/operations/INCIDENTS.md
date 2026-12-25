@@ -225,3 +225,15 @@ A running, reverse-chronological log of production incidents and non-obvious bug
 - **Fix:** renamed the file to `instrumentation-client.ts` in each app; added the SDK to events; `onRequestError` in every `instrumentation.ts`; Payload `afterError` for 5xx; refusal reports in `report-refusal.ts`; a browser check for a bad Turnstile site key; one check-in per scheduled job run. Everything reports to Statusboard. See `docs/operations/ERROR-TRACKING.md`.
 - **Status:** Fixed, verification pending the deploy.
 - **Reusable lesson:** an error tracker that is quiet proves nothing. After wiring one, throw a test error from each runtime (browser, server, job) and watch it arrive. With Turbopack the browser file must be `instrumentation-client.ts`.
+
+---
+
+## 2026-12-25: a refused job application was copied into the error tracker, resume included
+
+- **Status:** Fixed, verification pending.
+- **Symptom:** the first refused-submission report in Statusboard (a careers application with no Turnstile token, 03:21 UTC) showed the whole request: name, email, phone, LinkedIn address, the resume bytes, the visitor IP and the User-Agent.
+- **Root cause:** `beforeSend` redacted `event.request.data` by field name, which only works when the body is a parsed object. A form post reaches the SDK as one raw string (multipart or JSON), and `redact` returns a string unchanged. The gap is as old as the redaction, but it was dormant: until the monitoring commit of the same day, refused submissions and Payload API errors were not reported at all, so no report was built inside a form request. The request headers were never filtered either.
+- **Fix:** `scrubErrorReport` (`apps/cms/src/payload/lib/scrub-error-report.ts`, with copies in `apps/web/src/lib/security/` for www and careers, and in `apps/events/src/lib/`) drops the body, the cookies and the IP, User-Agent, Cookie and Authorization headers from every report. It is the `beforeSend` of the server and edge config in all four apps. The tests use string bodies, which the old tests of the idea would not have.
+- **Also found:** the refusal was real. The applicant pressed Submit before ticking "Verify you are human", the form sent the application anyway, and the CMS answered `turnstile_failed`. They did not retry. Caddy's access log for the same day shows 3 refusals against 38 saved applications before the deploy and 1 against 5 after it, so this is how the form has always behaved, about 1 application in 13. Open: make the form ask for the check instead of sending.
+- **Reusable lesson:** a privacy filter that walks an object says nothing about a body that arrives as a string, and a test with an object body will pass while the real request leaks. When new reporting is added to a route that receives personal data, open the first real report and read all of it before calling the work done.
+
