@@ -3,6 +3,14 @@ import type { CollectionConfig } from 'payload';
 import { isAdmin, isAdminEditorOrHr } from '../access';
 import { attributionFields } from '../fields/attribution';
 import { careersApplyEndpoint, careersApplyOptionsEndpoint } from '../endpoints/careers-apply';
+import {
+  screeningDetailEndpoint,
+  screeningQueryEndpoint,
+  screeningRolesEndpoint,
+  screeningUpdateEndpoint,
+} from '../endpoints/careers-screening';
+import { screeningFileEndpoint } from '../endpoints/careers-screening-file';
+import { exportApplicationsCsvEndpoint } from '../endpoints/export-applications-csv';
 import { APPLICATION_STAGES, STAGE_LABELS } from '../lib/careers/stages';
 import { normalizeOptionalUrlHook, validateOptionalUrl } from '../lib/url-shape';
 
@@ -35,7 +43,16 @@ export const CareerApplications: CollectionConfig = {
     update: () => false,
     delete: isAdmin,
   },
-  endpoints: [careersApplyEndpoint, careersApplyOptionsEndpoint],
+  endpoints: [
+    careersApplyEndpoint,
+    careersApplyOptionsEndpoint,
+    screeningQueryEndpoint,
+    screeningUpdateEndpoint,
+    screeningRolesEndpoint,
+    screeningDetailEndpoint,
+    screeningFileEndpoint,
+    exportApplicationsCsvEndpoint,
+  ],
   fields: [
     { name: 'job', type: 'relationship', relationTo: 'jobs', required: true },
     {
