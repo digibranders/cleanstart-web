@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { cmsOrigin, hrOrigin, isAllowedHrApiPath, isHrHost } from './hr/lib/host';
+
 /**
  * Edge-cacheability headers for anonymous reads of public content collections.
  *
@@ -83,7 +85,47 @@ export const isAnonymousPublicRead = (req: {
   return collection !== null && CACHEABLE_COLLECTIONS.has(collection);
 };
 
+/**
+ * Routing for the hiring portal's own host (see `hr/lib/host.ts`). Returns null
+ * when the request is none of the portal's business, which is every request
+ * while `HR_PORTAL_HOST` is unset.
+ *
+ * On the portal host: pages are served from `/hr/*`, only the API paths the
+ * portal needs are reachable, and `/admin` goes back to the CMS host. On the
+ * CMS host: `/hr/*` moves to the portal host, so each page has one address.
+ */
+const hrRouting = (request: NextRequest): NextResponse | null => {
+  const origin = hrOrigin();
+  if (origin === null) return null;
+  const { pathname, search } = request.nextUrl;
+  const underHr = pathname === '/hr' || pathname.startsWith('/hr/');
+  const toPortal = (): NextResponse => NextResponse.redirect(`${origin}${pathname.slice('/hr'.length) || '/'}${search}`);
+
+  if (!isHrHost(request.headers.get('host'))) return underHr ? toPortal() : null;
+
+  if (pathname === '/api' || pathname.startsWith('/api/')) {
+    return isAllowedHrApiPath(pathname) ? null : NextResponse.json({ errors: [{ message: 'Not Found' }] }, { status: 404 });
+  }
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    return NextResponse.redirect(`${cmsOrigin()}${pathname}${search}`);
+  }
+  if (underHr) return toPortal();
+  // Files from /public are the same on every host.
+  if (/\.[a-z0-9]+$/i.test(pathname)) return null;
+
+  const target = request.nextUrl.clone();
+  target.pathname = pathname === '/' ? '/hr' : `/hr${pathname}`;
+  const response = NextResponse.rewrite(target);
+  // next.config's headers for /hr/* match the browser's path, which has no /hr here.
+  response.headers.set('cache-control', 'private, no-store');
+  response.headers.set('x-robots-tag', 'noindex, nofollow');
+  return response;
+};
+
 export function proxy(request: NextRequest): NextResponse {
+  const hr = hrRouting(request);
+  if (hr) return hr;
+
   const ttl = smaxage();
   if (ttl === 0) return NextResponse.next();
 
@@ -109,5 +151,7 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  matcher: '/api/:path*',
+  // API requests for the edge cache header and the portal's allow-list; pages
+  // so the portal's host can be mapped onto /hr. Framework paths are skipped.
+  matcher: ['/api/:path*', '/((?!api/|_next/).*)'],
 };

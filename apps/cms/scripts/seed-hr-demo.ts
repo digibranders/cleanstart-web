@@ -16,6 +16,10 @@
  * carry `source: 'seed-hr-demo'`; --reset deletes those rows and their files
  * first, and touches nothing else.
  *
+ * With HR_DEMO_PASSWORD set in apps/cms/.env it also keeps two made-up sign-ins
+ * for the portal: hr.demo@example.com (role hr) and author.demo@example.com
+ * (role author, which the portal must refuse).
+ *
  * Run from apps/cms:
  *   pnpm exec tsx --env-file=.env scripts/seed-hr-demo.ts --yes
  *   pnpm exec tsx --env-file=.env scripts/seed-hr-demo.ts --yes --reset
@@ -91,6 +95,21 @@ const main = async (): Promise<void> => {
     }
     console.log(`removed ${old.docs.length} earlier demo applications`);
   }
+
+  const password = process.env.HR_DEMO_PASSWORD;
+  if (password) {
+    for (const account of [
+      { email: 'hr.demo@example.com', name: 'Demo HR', roles: ['hr' as const] },
+      { email: 'author.demo@example.com', name: 'Demo Author', roles: ['author' as const] },
+    ]) {
+      const existing = await payload.find({ collection: 'users', where: { email: { equals: account.email } }, limit: 1, depth: 0, overrideAccess: true });
+      const data = { ...account, password, enabled: true };
+      if (existing.docs[0]) await payload.update({ collection: 'users', id: existing.docs[0].id, data, overrideAccess: true });
+      else await payload.create({ collection: 'users', data, overrideAccess: true });
+    }
+    console.log('demo sign-ins ready: hr.demo@example.com and author.demo@example.com');
+  }
+  if (process.argv.includes('--users-only')) return;
 
   const jobs = (await payload.find({ collection: 'jobs', pagination: false, depth: 0, sort: 'id', overrideAccess: true })).docs as Job[];
   const active = jobs.filter((job) => job.hiringStatus !== 'closed').slice(0, 3);

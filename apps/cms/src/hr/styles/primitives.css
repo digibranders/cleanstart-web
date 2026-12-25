@@ -1,0 +1,243 @@
+/* Hiring portal styles for the @cleanstart/ui primitives it uses: buttons and
+   the dialog (ConfirmDialog), popover, menu, tooltip, combobox, spinner and
+   toast. Class names come from packages/ui/src/primitives/*. Tokens only. */
+
+@layer components {
+  /* Buttons used inside primitives (ConfirmDialog). */
+  .cs-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: var(--control-lg);
+    padding: 0 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 550;
+    white-space: nowrap;
+    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+  }
+  .cs-btn:hover { background: var(--bg-hover); }
+  .cs-btn:disabled { opacity: 0.5; pointer-events: none; }
+  .cs-btn--primary { background: var(--primary); border-color: transparent; color: var(--on-primary); }
+  .cs-btn--primary:hover { background: var(--primary-hover); }
+  .cs-btn--subtle { background: transparent; border-color: transparent; color: var(--text-secondary); }
+  .cs-btn--subtle:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .cs-btn--danger { background: var(--danger); border-color: transparent; color: var(--on-danger); }
+  .cs-btn--danger:hover { background: var(--danger-hover); }
+
+  /* Dialog: native <dialog>, top layer. */
+  .cs-dialog {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    max-width: none;
+    max-height: none;
+  }
+  .cs-dialog::backdrop { background: var(--backdrop); }
+  .cs-dialog { margin: auto; }
+  .cs-dialog__panel {
+    display: flex;
+    flex-direction: column;
+    width: min(440px, calc(100vw - 32px));
+    max-height: min(85vh, 880px);
+    background: var(--bg-overlay);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elevation-dialog);
+    overflow: hidden;
+  }
+  .cs-dialog[open] .cs-dialog__panel { animation: hr-dialog-in var(--duration-slow) var(--ease-out); }
+
+  .cs-dialog__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 24px 12px;
+  }
+  .cs-dialog__heading { min-width: 0; }
+  .cs-dialog__title {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    font-weight: var(--text-title--font-weight);
+    letter-spacing: var(--text-title--letter-spacing);
+    margin: 0;
+  }
+  .cs-dialog__description,
+  .cs-confirm__description { margin: 4px 0 0; color: var(--text-secondary); font-size: var(--text-body); line-height: var(--text-body--line-height); }
+  .cs-dialog__close {
+    display: inline-grid;
+    place-items: center;
+    width: var(--control-md);
+    height: var(--control-md);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+  }
+  .cs-dialog__close:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .cs-dialog__body { padding: 4px 24px 24px; overflow: auto; }
+  .cs-dialog__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 24px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  /* Popover, menu, tooltip */
+  .cs-popover,
+  .cs-menu {
+    z-index: var(--z-popover);
+    background: var(--bg-overlay);
+    border-radius: var(--radius-md);
+    box-shadow: var(--elevation-popover);
+    color: var(--text-primary);
+    animation: hr-pop-in var(--duration-base) var(--ease-out);
+  }
+  .cs-popover { padding: 8px; }
+  .cs-menu { min-width: 220px; padding: 6px; }
+  .cs-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: var(--control-lg);
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-body);
+    text-align: left;
+    color: var(--text-primary);
+  }
+  .cs-menu__item:hover,
+  .cs-menu__item:focus-visible { background: var(--bg-hover); }
+  .cs-menu__item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+  .cs-menu__item.is-disabled { color: var(--text-disabled); pointer-events: none; }
+  .cs-menu__item--danger { color: var(--danger); }
+  .cs-menu__icon { display: inline-flex; width: 16px; color: var(--text-secondary); }
+  .cs-menu__label-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cs-menu__label { padding: 8px 10px 4px; font-size: var(--text-small); font-weight: 550; color: var(--text-tertiary); }
+  .cs-menu__separator { margin: 4px 0; border: 0; border-top: 1px solid var(--border-subtle); }
+
+  .cs-tooltip {
+    z-index: var(--z-popover);
+    max-width: 320px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--tip);
+    color: var(--tip-text);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    pointer-events: none;
+  }
+
+  /* Combobox */
+  .cs-combobox { display: flex; flex-direction: column; gap: 4px; }
+  .cs-combobox__field { position: relative; display: flex; align-items: center; }
+  .cs-combobox__input {
+    width: 100%;
+    height: var(--control-lg);
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-control);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: var(--text-body);
+  }
+  .cs-combobox__input::placeholder { color: var(--text-tertiary); }
+  .cs-combobox__input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 0; border-color: transparent; }
+  .cs-combobox__loading { position: absolute; right: 8px; }
+  .cs-combobox__list { max-height: 320px; overflow: auto; padding: 4px 0; }
+  .cs-combobox__empty { padding: 12px 8px; color: var(--text-tertiary); font-size: var(--text-body); }
+  .cs-combobox__option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: var(--control-lg);
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    text-align: left;
+    font-size: var(--text-body);
+  }
+  .cs-combobox__option.is-active { background: var(--bg-hover); }
+  .cs-combobox__option.is-selected { color: var(--accent-text); }
+  .cs-combobox__check { display: inline-flex; margin-left: auto; flex-shrink: 0; }
+  .cs-combobox__option-text { display: flex; flex-direction: column; min-width: 0; }
+  .cs-combobox__option-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cs-combobox__option-description { color: var(--text-tertiary); font-size: var(--text-small); line-height: var(--text-small--line-height); }
+
+  /* Spinner */
+  .cs-spinner { display: inline-flex; color: currentColor; }
+  .cs-spinner__ring {
+    display: block;
+    border-radius: var(--radius-full);
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: hr-spin 700ms linear infinite;
+  }
+  .cs-spinner--sm .cs-spinner__ring { width: 14px; height: 14px; }
+  .cs-spinner--md .cs-spinner__ring { width: 20px; height: 20px; }
+  .cs-spinner--lg .cs-spinner__ring { width: 28px; height: 28px; }
+  .cs-spinner__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Toasts: one dark strip at the bottom centre, clear of the table's page buttons. */
+  .cs-toast-region {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: var(--z-toast);
+    width: max-content;
+    max-width: min(560px, calc(100vw - 32px));
+  }
+  .cs-toast-region__list { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .cs-toast {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 48px;
+    padding: 8px 12px 8px 18px;
+    background: var(--tip);
+    color: var(--tip-text);
+    border-radius: var(--radius-md);
+    box-shadow: var(--elevation-popover);
+    animation: hr-toast-in var(--duration-slow) var(--ease-out);
+  }
+  .cs-toast__body { flex: 1; min-width: 0; font-size: var(--text-body); }
+  .cs-toast__title { font-weight: 600; }
+  .cs-toast__action {
+    height: var(--control-md);
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    color: var(--tip-action);
+    font-size: var(--text-body);
+    font-weight: 600;
+  }
+  .cs-toast__close { width: var(--control-sm); height: var(--control-sm); border-radius: var(--radius-sm); font-size: 18px; line-height: 1; }
+  .cs-toast__action:hover,
+  .cs-toast__close:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .cs-toast :focus-visible { outline-color: var(--tip-action); }
+}
+
+@keyframes hr-dialog-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes hr-pop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes hr-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes hr-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-dialog[open] .cs-dialog__panel,
+  .cs-popover,
+  .cs-menu,
+  .cs-toast { animation: none; }
+  .cs-spinner__ring { animation-duration: 2s; }
+}

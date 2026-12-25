@@ -127,6 +127,8 @@ const nextConfig: NextConfig = {
       // Explicit noindex on every admin route — belt-and-suspenders alongside
       // the metadata export in (payload)/layout.tsx.
       { source: '/admin(.*)', headers: [adminNoindexHeader] },
+      // The hiring portal, when it is reached at /hr on this host.
+      { source: '/hr(.*)', headers: [adminNoindexHeader] },
       // Keep the public REST API out of the search index (cross-host duplicate
       // content of the canonical www pages).
       { source: '/api/(.*)', headers: [apiNoindexHeader] },

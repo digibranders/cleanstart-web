@@ -11,6 +11,12 @@ describe('canScreen', () => {
     expect(canScreen({ id: 1, roles: [role] })).toBe(false);
   });
 
+  it('refuses a disabled account, whose session Payload keeps alive until its token expires', () => {
+    expect(canScreen({ id: 1, roles: ['hr'], enabled: false })).toBe(false);
+    expect(canScreen({ id: 1, roles: ['admin'], enabled: false })).toBe(false);
+    expect(canScreen({ id: 1, roles: ['hr'], enabled: true })).toBe(true);
+  });
+
   it('refuses a signed-out request and an account with no roles', () => {
     expect(canScreen(null)).toBe(false);
     expect(canScreen(undefined)).toBe(false);

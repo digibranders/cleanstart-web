@@ -116,3 +116,99 @@ describe('proxy response headers', () => {
     expect(get('https://cms.cleanstart.com/api/leads').headers.get('cache-control')).toBeNull();
   });
 });
+
+describe('hiring portal host', () => {
+  const HR = 'hr.cleanstart.com';
+  const CMS = 'cms.cleanstart.com';
+  const on = (host: string, path: string, init: { method?: string } = {}): NextRequest =>
+    new NextRequest(`http://${host}${path}`, { method: init.method ?? 'GET', headers: { host } });
+  const enable = (): void => {
+    vi.stubEnv('HR_PORTAL_HOST', HR);
+    vi.stubEnv('PAYLOAD_PUBLIC_SERVER_URL', `https://${CMS}`);
+  };
+
+  it('changes nothing on any host while HR_PORTAL_HOST is unset', () => {
+    vi.stubEnv('HR_PORTAL_HOST', '');
+    for (const path of ['/', '/hr/applications', '/admin', '/api/users', '/applications']) {
+      const res = proxy(on(HR, path));
+      expect(res.headers.get('x-middleware-next')).toBe('1');
+      expect(res.headers.get('x-middleware-rewrite')).toBeNull();
+      expect(res.headers.get('location')).toBeNull();
+    }
+  });
+
+  it('serves portal pages from /hr on the HR host, uncached and unindexed', () => {
+    enable();
+    const res = proxy(on(HR, '/applications?role=7'));
+    expect(res.headers.get('x-middleware-rewrite')).toBe(`http://${HR}/hr/applications?role=7`);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect(res.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(proxy(on(HR, '/')).headers.get('x-middleware-rewrite')).toBe(`http://${HR}/hr`);
+  });
+
+  it('keeps one address per page: /hr/... on the HR host moves to the short path', () => {
+    enable();
+    const res = proxy(on(HR, '/hr/applications?stage=new'));
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(`https://${HR}/applications?stage=new`);
+    expect(proxy(on(HR, '/hr')).headers.get('location')).toBe(`https://${HR}/`);
+  });
+
+  it('lets static files and framework assets through untouched on the HR host', () => {
+    enable();
+    for (const path of ['/_next/static/chunks/app.js', '/icon.svg', '/favicon.ico']) {
+      const res = proxy(on(HR, path));
+      expect(res.headers.get('x-middleware-next')).toBe('1');
+      expect(res.headers.get('x-middleware-rewrite')).toBeNull();
+    }
+  });
+
+  it('answers 404 for every API path the portal does not need, on the HR host only', async () => {
+    enable();
+    for (const path of ['/api/users', '/api/leads', '/api/resumes/file/Asha_Verma.pdf', '/api/career-applications/12']) {
+      const res = proxy(on(HR, path));
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ errors: [{ message: 'Not Found' }] });
+    }
+    expect(proxy(on(CMS, '/api/users')).headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it('passes the portal\'s own API paths through on the HR host', () => {
+    enable();
+    for (const path of ['/api/users/login', '/api/career-applications/screening/query', '/api/career-applications/export-csv']) {
+      const res = proxy(on(HR, path, { method: 'POST' }));
+      expect(res.status).toBe(200);
+      expect(res.headers.get('x-middleware-next')).toBe('1');
+    }
+  });
+
+  it('sends /admin on the HR host to the CMS, so there is one admin address', () => {
+    enable();
+    const res = proxy(on(HR, '/admin/collections/jobs?limit=10'));
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(`https://${CMS}/admin/collections/jobs?limit=10`);
+  });
+
+  it('sends /hr on the CMS host to the portal address once it has one', () => {
+    enable();
+    const res = proxy(on(CMS, '/hr/applications?open=12'));
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(`https://${HR}/applications?open=12`);
+    expect(proxy(on(CMS, '/hr')).headers.get('location')).toBe(`https://${HR}/`);
+  });
+
+  it('leaves every other CMS path alone, including ones that only start with the letters hr', () => {
+    enable();
+    for (const path of ['/admin', '/api/blogs', '/', '/hrx']) {
+      const res = proxy(on(CMS, path));
+      expect(res.headers.get('x-middleware-next')).toBe('1');
+      expect(res.headers.get('location')).toBeNull();
+    }
+  });
+
+  it('still adds the edge cache header to an anonymous public read on the CMS host', () => {
+    enable();
+    vi.stubEnv('CMS_EDGE_CACHE_SMAXAGE', '300');
+    expect(proxy(on(CMS, '/api/blogs')).headers.get('cache-control')).toContain('s-maxage=300');
+  });
+});

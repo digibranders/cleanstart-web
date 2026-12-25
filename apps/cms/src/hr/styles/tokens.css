@@ -1,0 +1,148 @@
+/* Hiring portal design tokens. The portal has its own look and shares nothing
+   with the CMS admin or Studio (the owner's decision, 2026-12-25).
+   Theme-independent values first, then one block per theme. Radius and type
+   sizes live in the Tailwind @theme in hr.css. */
+
+:root {
+  --font-ui: "Figtree Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --control-sm: 28px;
+  --control-md: 32px;
+  --control-lg: 36px;
+
+  --duration-fast: 100ms;
+  --duration-base: 150ms;
+  --duration-slow: 200ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+  --z-sticky: 10;
+  --z-header: 30;
+  --z-popover: 40;
+  --z-toast: 60;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg-canvas: #eef3f0;
+  --bg-surface: #ffffff;
+  --bg-raised: #f6f9f7;
+  --bg-overlay: #ffffff;
+  --bg-hover: #f1f6f3;
+  --bg-active: #e4ece7;
+  --border-subtle: #e6ece8;
+  --border: #d5ded8;
+  --border-strong: #b9c6be;
+  --border-control: #7a8981;
+  --text-primary: #17231d;
+  --text-secondary: #43524a;
+  --text-tertiary: #5a6961;
+  --text-disabled: #a3afa8;
+  --primary: #17664c;
+  --primary-hover: #115340;
+  --on-primary: #ffffff;
+  --accent: #17664c;
+  --accent-hover: #115340;
+  --on-accent: #ffffff;
+  --accent-text: #17664c;
+  --accent-soft: #dff0e8;
+  --focus-ring: #1b7d5d;
+  --neutral-soft: #e9efeb;
+  --success: #166645;
+  --success-soft: #ddf1e5;
+  --warning: #7f4a00;
+  --warning-soft: #fbedd0;
+  --danger: #ad2a22;
+  --danger-soft: #fbe5e2;
+  --danger-hover: #92211a;
+  --on-danger: #ffffff;
+  --bar: #143d31;
+  --bar-hover: #1b4a3c;
+  --bar-active: #225848;
+  --bar-text: #ffffff;
+  --bar-text-muted: #bcd6ca;
+  --tip: #1f2d26;
+  --tip-text: #f3f8f5;
+  --tip-action: #8fe0bd;
+  --avatar-1: #d9eee3;
+  --avatar-1-text: #17573f;
+  --avatar-2: #f8e8c8;
+  --avatar-2-text: #704300;
+  --avatar-3: #dbe8f8;
+  --avatar-3-text: #234c80;
+  --avatar-4: #f9e0dc;
+  --avatar-4-text: #8a2f28;
+  --avatar-5: #e2e6e4;
+  --avatar-5-text: #3f4c45;
+  --elevation-raised: 0 1px 2px rgb(23 45 35 / 0.06);
+  --elevation-sheet: 0 1px 3px rgb(23 45 35 / 0.07);
+  --elevation-popover: 0 0 0 1px rgb(23 45 35 / 0.08), 0 12px 32px -8px rgb(23 45 35 / 0.22);
+  --elevation-dialog: 0 24px 64px -16px rgb(23 45 35 / 0.32);
+  --backdrop: rgb(20 40 32 / 0.42);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-canvas: #111a16;
+  --bg-surface: #18231e;
+  --bg-raised: #1d2a24;
+  --bg-overlay: #22302a;
+  --bg-hover: #203029;
+  --bg-active: #2a3c34;
+  --border-subtle: #26352e;
+  --border: #33453c;
+  --border-strong: #46594f;
+  --border-control: #7b8e84;
+  --text-primary: #ecf3ef;
+  --text-secondary: #b9c7bf;
+  --text-tertiary: #9fafa6;
+  --text-disabled: #5f7067;
+  --primary: #6fd0a8;
+  --primary-hover: #86dbb8;
+  --on-primary: #0b2219;
+  --accent: #6fd0a8;
+  --accent-hover: #86dbb8;
+  --on-accent: #0b2219;
+  --accent-text: #7ed6b1;
+  --accent-soft: #1d3d30;
+  --focus-ring: #7ed6b1;
+  --neutral-soft: #2a3a32;
+  --success: #7ed6a8;
+  --success-soft: #1d3e2d;
+  --warning: #eebd6a;
+  --warning-soft: #40311a;
+  --danger: #f59b92;
+  --danger-soft: #452522;
+  --danger-hover: #f8b0a9;
+  --on-danger: #2f0b08;
+  --bar: #0d2a21;
+  --bar-hover: #14382c;
+  --bar-active: #1b4738;
+  --bar-text: #f3f8f5;
+  --bar-text-muted: #a9c7ba;
+  --tip: #e6eeea;
+  --tip-text: #17231d;
+  --tip-action: #17664c;
+  --avatar-1: #1f4234;
+  --avatar-1-text: #a5e2c8;
+  --avatar-2: #453519;
+  --avatar-2-text: #f1d199;
+  --avatar-3: #23394f;
+  --avatar-3-text: #b3d2f5;
+  --avatar-4: #4a2a27;
+  --avatar-4-text: #f6beb7;
+  --avatar-5: #33413a;
+  --avatar-5-text: #cbd7d0;
+  --elevation-raised: 0 1px 2px rgb(0 0 0 / 0.25);
+  --elevation-sheet: 0 1px 3px rgb(0 0 0 / 0.3);
+  --elevation-popover: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --elevation-dialog: 0 0 0 1px rgb(255 255 255 / 0.08), 0 28px 72px -16px rgb(0 0 0 / 0.7);
+  --backdrop: rgb(6 12 9 / 0.62);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}

@@ -2,17 +2,13 @@ import { z } from 'zod';
 
 import { APPLICATION_STAGES } from '../stages';
 
-export const SCREENING_PAGE_SIZE = 50;
-export const BULK_IDS_CAP = 200;
-export const BULK_FILTER_CAP = 5000;
-export const NOTES_MAX = 5000;
+import { BULK_IDS_CAP, MAX_ID, NOTES_MAX } from './limits';
+
+export * from './limits';
 
 const stage = z.enum(APPLICATION_STAGES);
 const stageOrAll = z.union([stage, z.literal('all')]);
 const applied = z.enum(['today', '7d', '30d', 'any']);
-/** Postgres `integer`: a larger id cannot exist, and would be an error rather than a miss. */
-export const MAX_ID = 2_147_483_647;
-
 const id = z.number().int().positive().max(MAX_ID);
 
 const searchText = z
@@ -67,7 +63,11 @@ export type ScreeningUpdate = z.infer<typeof ScreeningUpdateSchema>;
 /** The CSV export is a GET, so its filter is ids and enum values only: no search text in a URL. */
 export const CsvQuerySchema = z
   .object({
-    job: z.string().regex(/^[1-9]\d{0,9}$/).optional(),
+    job: z
+      .string()
+      .regex(/^[1-9]\d{0,9}$/)
+      .refine((value) => Number(value) <= MAX_ID)
+      .optional(),
     stage: stageOrAll.default('all'),
     applied: applied.default('any'),
   })

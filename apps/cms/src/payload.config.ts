@@ -136,6 +136,7 @@ import { Legal } from './payload/globals/legal';
 import { Spotlights } from './payload/globals/spotlights';
 import { SeoDefaults } from './payload/globals/seoDefaults';
 import { SiteSettings } from './payload/globals/siteSettings';
+import { hrOrigin } from './hr/lib/host';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -173,13 +174,16 @@ const DEFAULT_ADMIN_ALLOWED_ORIGINS = [
 
 const adminAllowedOrigins = (): string[] => {
   const raw = process.env.PAYLOAD_CORS_ORIGINS;
-  if (raw && raw.trim().length > 0) {
-    return raw
-      .split(',')
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
-  }
-  return Array.from(new Set([serverURL, ...DEFAULT_ADMIN_ALLOWED_ORIGINS]));
+  const listed =
+    raw && raw.trim().length > 0
+      ? raw
+          .split(',')
+          .map((s) => s.trim())
+          .filter((s) => s.length > 0)
+      : [serverURL, ...DEFAULT_ADMIN_ALLOWED_ORIGINS];
+  // The hiring portal signs in from its own host, so its origin is always allowed.
+  const portal = hrOrigin();
+  return Array.from(new Set(portal ? [...listed, portal] : listed));
 };
 
 // Top-level folder prefix for all R2 uploads.
