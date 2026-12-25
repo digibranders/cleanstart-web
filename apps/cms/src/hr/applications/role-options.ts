@@ -17,7 +17,7 @@ const plain = (text: string): string =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
 
-const newLabel = (count: number): string => (count > 0 ? `${count.toLocaleString('en-US')} new` : 'No new applications');
+const newLabel = (count: number): string => `${count.toLocaleString('en-US')} new`;
 
 export const roleOptions = (roles: readonly RoleCount[], activeNew: number, query: string): ComboboxOption<number>[] => {
   const words = plain(query).split(/\s+/).filter(Boolean);

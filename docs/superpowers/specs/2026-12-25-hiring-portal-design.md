@@ -1,6 +1,6 @@
 # Hiring portal: design
 
-Date: 2026-12-25 · Owner: Gaurav Jadhav · Status: awaiting approval
+Date: 2026-12-25 · Owner: Gaurav Jadhav · Status: approved 2026-12-25, look changed the same day
 
 This document frames the whole hiring portal and specifies step 0 (a repair)
 and step 1 (the portal and Applications screening) in enough detail to plan
@@ -67,10 +67,9 @@ must not build them early.
   by" will read "HR Team" until step 3.
 - Interviews, feedback forms, ratings, reports, talent pool, resume text search.
 - Merging repeat applicants. Step 1 flags them and links the other applications.
-- A phone or tablet layout. This is a desk tool and follows the design
-  system's breakpoints: full layout from 1280px, sidebar collapsed from 1024
-  to 1279px, and below 1024px a plain "The hiring portal needs a wider window"
-  notice.
+- A phone or tablet layout. This is a desk tool: every column from 1280px, two
+  fewer from 1024 to 1279px, and below 1024px a plain "The hiring portal needs
+  a wider window" notice.
 - A Home page (step 2). Until then the portal opens on Applications.
 - Writing and publishing job postings. The posting editor (rich text, preview,
   publishing checklist, SEO) stays in the CMS. The portal links to it.
@@ -93,35 +92,30 @@ must not build them early.
 
 ## Constraints
 
-- **Look:** `docs/studio/01-DESIGN-SYSTEM.md` (direction B, approved by the
-  owner on 2026-10-19) is the design system: its tokens, type scale, control
-  heights, radii, elevation, app frame, icon rule and copy rules. Dark and
-  light themes, following the system setting, with a switch in the user menu.
-  The Studio behaviour docs do not govern the portal; only the design system
-  is borrowed.
+- **Look (changed by the owner on 2026-12-25, after the first screens):** the
+  portal has its own design. It shares no colours, type or layout with the CMS
+  admin or with Studio.
+  - A person reading applications at a desk for hours: light by default, white
+    work area on a soft grey-green page, dark theme in the account menu.
+  - Evergreen marks the main action, the current place and focus. The stage
+    words carry colour only where someone is still in the running (green) or
+    waiting on a decision (amber).
+  - A green bar across the top holds the menu, so lists get the full width.
+  - Figtree, 14px body text, 32 to 36px controls, 56px rows.
+  - Values: `apps/cms/src/hr/styles/tokens.css` (colour, both themes) and
+    `hr.css` (type and radius). `tokens.test.ts` holds every text and fill pair
+    to WCAG AA. Icons are Phosphor, Regular weight.
 - **Portal code:** everything lives in the portal's own folders
   (`apps/cms/src/hr` and a route group in `apps/cms/src/app`), with its own
-  token file and component set that follow the design system.
-- **Studio's unfinished code:** `feat/studio-build` (last commit 2026-10-26,
-  207 commits behind `main`) already has those tokens, 33 base components
-  that import almost nothing outside their folder, a shell, and a second root
-  layout for this same app (`app/(studio)/layout.tsx`: Geist through
-  `next/font`, a theme bootstrap script, `noindex`). Use it as the reference.
-  Where a component stands alone, the portal may start from a copy of it in
-  its own folder.
-  - No file under `apps/cms/src/studio/**`, `apps/cms/src/app/(studio)/**` or
-    `docs/studio/**` is created or changed. Studio lands through its own
-    process (`docs/studio/HANDOFF.md`: phase by phase, owner sign-off, merge
-    to `development`), and this work must not pre-empt it.
-  - When Studio does land, the portal's copies are replaced by imports. That
-    is a known later clean-up, not a reason to wait.
-  - **Check first:** which styling set-up those components rely on (they use
-    utility classes such as `bg-canvas`), and whether the portal adopts it or
-    writes plain CSS against the same tokens.
-  - New packages, both already decided for Studio: `geist` and
-    `@phosphor-icons/react`.
+  token file and component set.
+- **Studio:** no file under `apps/cms/src/studio/**`,
+  `apps/cms/src/app/(studio)/**` or `docs/studio/**` is created or changed. A
+  few of the portal's base components began as copies of Studio's and were
+  restyled; the two do not share code.
+- New packages: `@fontsource-variable/figtree` (self-hosted font),
+  `@phosphor-icons/react`, `tailwindcss` and `@tailwindcss/postcss`.
 - No `@payloadcms/ui` render components. `@cleanstart/ui` primitives are
-  allowed where the design system does not replace them.
+  allowed, restyled by the portal's own stylesheet.
 - Migrations are hand-written, `IF NOT EXISTS` guarded, in the style of
   `apps/cms/src/migrations/`. Do not trust `payload migrate:create`.
 - The installed Payload is 3.84.1 (`CLAUDE.md` still says 3.81.0). Check
@@ -411,27 +405,24 @@ All six refuse anyone who is not admin, editor or hr.
 
 ### The frame
 
-The design system's app frame, section 4.6: a sidebar on the window and one
-floating sheet that holds the page.
+A green bar across the top and the page below it at full width.
 
 ```
-window
-+--------------------+---------------------------------------------------------+
-| CleanStart Hiring  |  sheet                                                  |
-|                    |  Applications                              8,003 new    |
-| Applications 8,003 |  role, stage, applied, search, export                   |
-|                    |  the list (the only thing that scrolls)                 |
-|                    |                                                         |
-| Job postings (CMS) |                                                         |
-|                    |                                                         |
-| HR Team            |                                                         |
-+--------------------+---------------------------------------------------------+
++---------------------------------------------------------------------------------+
+| CleanStart Hiring   Applications   Job postings (CMS)               HR Team  v  |
++---------------------------------------------------------------------------------+
+| Applications  [All active roles v]            [Name, email or phone] [Export CSV]|
+| +-----------------------------------------------------------------------------+ |
+| | New 8,003   Shortlisted 8   ...   All      Applied: Any time v  Newest first | |
+| | the list (the only thing that scrolls)                                      | |
+| +-----------------------------------------------------------------------------+ |
++---------------------------------------------------------------------------------+
 ```
 
 - **Menu in step 1:** Applications, and "Job postings", which opens the Jobs
   list in the CMS in a new tab. Home, Roles, Interviews, Talent pool and
   Reports appear when they are built. No menu item leads to an empty page.
-- **User menu:** name and role, theme (System, Light, Dark), Sign out.
+- **User menu:** email and role, theme (Light, Dark, Match my computer), Sign out.
 - **Status screens:** not found, something went wrong (with Try again), no
   access, and the wider-window notice.
 
@@ -484,8 +475,9 @@ Applications
 
 ### The candidate drawer
 
-Opening a row slides a drawer in from the right, inside the sheet (the design
-system's `Drawer`). The list stays, keeps its scroll and marks the open row.
+Opening a row opens a panel beside the list. The list narrows to name, role and
+date, keeps its scroll and marks the open row. The page is not blocked behind
+it, so the next person is one click or key away.
 
 Sample data, made up for the sketch.
 
@@ -560,9 +552,7 @@ Resume: Asha_Verma_DevOps.pdf (278 KB)                           Open in new tab
 
 - All 9,059 existing applications start as New.
 - One shared notes box per application, no history, until step 3.
-- The portal reuses the design system approved for Studio. Its components
-  live in the portal's own folder; Studio's unfinished code is a reference and
-  a source of copies, and is not merged.
+- The portal has its own look (see Constraints), not the CMS's or Studio's.
 - On the HR address, only the portal's own API routes are served.
 - The CMS admin's own Applications list and export stay as they are, for
   admins. HR works in the portal.
@@ -611,12 +601,11 @@ nothing ships broken.
 
 **The UI**
 
-- Every screen passes the design system's own review checklist (section 10)
-  before it is called done: tokens only, one button family, one input height,
-  the type scale as written, both themes.
+- Every screen uses the portal's tokens only: one button family, one input
+  height, the type scale as written, both themes.
 - The first thing on each screen is the work, not a welcome banner, a row of
   big number cards or a decorative illustration. No gradients, glows, emoji
-  or filler copy. Sentence case, plain labels (design system section 8).
+  or filler copy. Sentence case, plain labels.
 - Real content in every state: loading, refreshing, empty, nothing matching,
   error, removed data, no access. No lorem ipsum and no invented numbers.
 - Text is never cut off without the full value on hover and focus. Long names,
@@ -651,7 +640,7 @@ linked from anywhere until slice 5.
 ## Docs to update when it ships
 
 - `CLAUDE.md` and `AGENTS.md`: a "Hiring portal" section (address, where the
-  code lives, the design system it follows, `HR_PORTAL_HOST`), and the
+  code lives, its own look, `HR_PORTAL_HOST`), and the
   Applications rule (append-only for applicant data, stage and notes through
   one endpoint).
 - `docs/features/careers-applications.md`.

@@ -7,7 +7,7 @@ import type { MouseEvent, ReactElement } from 'react';
 import type { ScreeningRow } from '../../payload/lib/careers/screening/shape';
 import type { ApplicationStage } from '../../payload/lib/careers/stages';
 import { cn } from '../lib/cn';
-import { Avatar, Badge, Checkbox, IconButton, Skeleton } from '../ui';
+import { Avatar, Checkbox, IconButton, Skeleton } from '../ui';
 
 import { StageBadge } from './StageBadge';
 import { fileHref } from './api';
@@ -23,6 +23,8 @@ export type TableLayout = {
 };
 
 const TH = 'sticky top-0 z-(--z-sticky) h-9 border-b border-line-subtle bg-raised px-3 text-left text-small font-semibold text-fg-muted';
+/** Columns that give way below 1280px; both are in the candidate panel. */
+const WIDE = 'hidden xl:table-cell';
 const TD = 'h-14 border-b border-line-subtle px-3';
 const LINK = 'flex w-fit items-center gap-1 rounded-xs text-body text-accent-fg hover:underline';
 
@@ -40,12 +42,12 @@ function Head({ layout, selection }: { readonly layout: TableLayout; readonly se
           Candidate
         </th>
         {showRole && !compact ? (
-          <th scope="col" className={cn(TH, 'w-[21%]')}>
+          <th scope="col" className={cn(TH, 'w-[19%]')}>
             Role
           </th>
         ) : null}
         {compact ? null : (
-          <th scope="col" className={cn(TH, 'w-[13%]')}>
+          <th scope="col" className={cn(TH, WIDE, 'w-[11%]')}>
             Based in
           </th>
         )}
@@ -57,7 +59,7 @@ function Head({ layout, selection }: { readonly layout: TableLayout; readonly se
             <th scope="col" className={cn(TH, 'w-[88px]')}>
               Resume
             </th>
-            <th scope="col" className={cn(TH, 'w-[96px]')}>
+            <th scope="col" className={cn(TH, WIDE, 'w-[96px]')}>
               LinkedIn
             </th>
             {showStage ? (
@@ -151,7 +153,7 @@ export function ApplicationsTable({
               key={row.id}
               aria-current={isOpen || undefined}
               onClick={(event) => openFromRow(event, row.id)}
-              className={cn('cursor-pointer', isOpen || isSelected ? 'bg-accent-soft' : 'hover:bg-hover')}
+              className={cn('cursor-pointer', isOpen || isSelected ? 'bg-accent-soft [&>td]:border-surface' : 'hover:bg-hover')}
             >
               <td className={cn(TD, 'pl-5')}>
                 <Checkbox label={`Select ${name}`} hideLabel checked={isSelected} onChange={() => onToggle(row.id)} />
@@ -178,13 +180,9 @@ export function ApplicationsTable({
                           </span>
                         </Tooltip>
                       ) : null}
-                      {row.otherApplications > 0 && !compact ? (
-                        <span className="shrink-0">
-                          <Badge>Applied {row.otherApplications + 1} times</Badge>
-                        </span>
-                      ) : null}
                     </div>
                     <p className="truncate text-small text-fg-muted" title={second}>
+                      {row.otherApplications > 0 && !compact ? <span className="font-semibold text-fg">Applied {row.otherApplications + 1} times, </span> : null}
                       {second}
                     </p>
                   </div>
@@ -198,7 +196,7 @@ export function ApplicationsTable({
                 </td>
               ) : null}
               {compact ? null : (
-                <td className={TD}>
+                <td className={cn(TD, WIDE)}>
                   {row.location ? (
                     <p className="truncate" title={row.location}>
                       {row.location}
@@ -218,7 +216,7 @@ export function ApplicationsTable({
                   <td className={TD}>
                     <ResumeLink row={row} name={name} />
                   </td>
-                  <td className={TD}>
+                  <td className={cn(TD, WIDE)}>
                     {row.linkedinUrl ? (
                       <a href={row.linkedinUrl} target="_blank" rel="noreferrer" aria-label={`Open the LinkedIn profile of ${name} in a new tab`} className={LINK}>
                         Profile
@@ -264,7 +262,9 @@ const PLACEHOLDER_ROWS = ['w-40', 'w-32', 'w-44', 'w-36', 'w-48', 'w-32', 'w-40'
 
 /** The real header over grey bars in the shape of the rows, so nothing jumps when they arrive. */
 export function TablePlaceholder({ layout }: { readonly layout: TableLayout }): ReactElement {
-  const cells = layout.compact ? 1 : 5 + (layout.showRole ? 1 : 0) + (layout.showStage ? 1 : 0);
+  const { compact, showRole, showStage } = layout;
+  // One entry per column after the candidate, in the order of Head.
+  const cells = compact ? [''] : [...(showRole ? [''] : []), WIDE, '', '', WIDE, ...(showStage ? [''] : []), ''];
   return (
     <table className="w-full table-fixed border-separate border-spacing-0" aria-busy="true">
       <caption className="sr-only">Loading applications</caption>
@@ -285,9 +285,9 @@ export function TablePlaceholder({ layout }: { readonly layout: TableLayout }): 
                 </div>
               </div>
             </td>
-            {Array.from({ length: cells }, (_, cell) => (
+            {cells.map((extra, cell) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never changes
-              <td key={cell} className={TD}>
+              <td key={cell} className={cn(TD, extra)}>
                 <Skeleton className="h-3 w-3/5" />
               </td>
             ))}

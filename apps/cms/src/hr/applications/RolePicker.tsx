@@ -47,7 +47,7 @@ export function RolePicker({
         <span className="truncate">{label}</span>
         <CaretDown size={14} aria-hidden="true" className="shrink-0 text-fg-subtle" />
       </button>
-      <Popover open={open} onClose={close} anchorRef={trigger} placement="bottom-start" ariaLabel="Choose a role" className="w-[380px]">
+      <Popover open={open} onClose={close} anchorRef={trigger} placement="bottom-start" ariaLabel="Choose a role" className="w-[420px]">
         <div
           ref={list}
           // The shared picker moves its highlight without scrolling to it.

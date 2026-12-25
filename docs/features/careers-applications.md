@@ -81,10 +81,24 @@ Resumes are uploaded to the `resumes` collection under a **private** R2 prefix (
 
 ---
 
+### Screening happens in the hiring portal
+HR works in the portal (`/hr`, or the host in `HR_PORTAL_HOST`), not in the CMS list. Each application has a `stage` (New, Shortlisted, Interview, Offer, Hired, On hold, Rejected), `hrNotes`, and who last changed the stage and when. Everything the applicant sent stays append-only. The routes, all limited to admin, editor and hr:
+
+| Route | Does |
+|---|---|
+| `POST /api/career-applications/screening/query` | One page of applications and the count per stage. POST, so search text stays out of access logs. |
+| `POST /api/career-applications/screening/update` | Moves up to 200 ids, or everything in one stage of a filtered view (5,000 per request), or saves notes on one application. |
+| `GET /api/career-applications/screening/roles` | Roles with their New and total counts. |
+| `GET /api/career-applications/screening/detail/:id` | One application with its notes and the person's other applications. |
+| `GET /api/career-applications/screening/file/:id` | A resume or cover letter by file id. PDFs open in the browser, other types download. |
+| `GET /api/career-applications/export-csv` | CSV of a view. Writes an audit-log row first and gives no data if that fails. |
+
+---
+
 ## 4. Retention & DSAR
 
 ### Retention
-The `purge-career-applications.ts` cron (daily **03:45 UTC**, gated by `PAYLOAD_AUTO_RUN=true`) hard-deletes the resume file from private R2 and nulls applicant PII on `career-applications` rows older than `CAREERS_RETENTION_DAYS` (default 365). Idempotent — already-purged rows are skipped. Logic lives in `lib/retention/purge-career-applications.ts`.
+The `purge-career-applications.ts` cron (daily **03:45 UTC**, gated by `PAYLOAD_AUTO_RUN=true`) hard-deletes the resume file from private R2 and nulls applicant PII and HR's notes on `career-applications` rows older than `CAREERS_RETENTION_DAYS` (default 365). Idempotent — already-purged rows are skipped. Logic lives in `lib/retention/purge-career-applications.ts`.
 
 ### DSAR erasure
 `POST /api/leads/dsar/delete` (delete-by-email) now **also** erases career applications: `lib/careers/dsar.ts` → `deleteCareerApplicationsByEmail()` deletes every matching `career-applications` row and hard-deletes each linked `resumes` file. Resume-delete failures are logged but never block the application delete. See `docs/operations/GDPR-COMPLIANCE.md` §2 (Art. 17) and §4.

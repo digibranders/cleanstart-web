@@ -35,7 +35,7 @@ describe('roleOptions', () => {
     const options = roleOptions(roles, 1231, '');
     expect(options[0]).toMatchObject({ value: ALL_ROLES, description: '1,231 new' });
     expect(options.find((option) => option.value === 2)?.description).toBe('1,200 new');
-    expect(options.find((option) => option.value === 3)?.description).toBe('No new applications');
+    expect(options.find((option) => option.value === 3)?.description).toBe('0 new');
   });
 
   it('finds roles by words in any order, ignoring case and accents, and drops empty headings', () => {

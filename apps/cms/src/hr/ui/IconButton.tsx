@@ -11,12 +11,11 @@ export type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'chi
   readonly tooltip?: string;
   readonly icon: ReactNode;
   readonly size?: 'sm' | 'md';
-  readonly variant?: 'ghost' | 'secondary';
   readonly shortcut?: string;
 };
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { label, tooltip = label, icon, size = 'md', variant = 'ghost', shortcut, className, type = 'button', ...rest },
+  { label, tooltip = label, icon, size = 'md', shortcut, className, type = 'button', ...rest },
   ref,
 ) {
   return (
@@ -30,9 +29,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
           'transition-[background-color,border-color,color] duration-(--duration-fast) ease-(--ease-out)',
           'disabled:pointer-events-none disabled:opacity-50',
           size === 'sm' ? 'size-7' : 'size-9',
-          variant === 'secondary'
-            ? 'border border-line-strong bg-surface text-fg shadow-raised hover:bg-hover'
-            : 'text-fg-muted hover:bg-active hover:text-fg',
+          'text-fg-muted hover:bg-active hover:text-fg',
           className,
         )}
         {...rest}

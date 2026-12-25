@@ -6,7 +6,7 @@
 
 **Architecture:** Payload stays the backend. Applications gain four HR-owned fields that move only through one custom write route. The portal is a second route tree in `apps/cms` with its own root layout, tokens and components; it reads through trimmed custom routes and never through Payload's filename file route.
 
-**Tech stack:** Next.js 16, Payload 3.84.1, Postgres 16, Zod, Vitest, Biome. New in `apps/cms`: `tailwindcss` 4.3.0, `@tailwindcss/postcss` 4.3.0, `geist` ^1.8.1, `@phosphor-icons/react` ^2.1.10 (the same versions the Studio branch pins).
+**Tech stack:** Next.js 16, Payload 3.84.1, Postgres 16, Zod, Vitest, Biome. New in `apps/cms`: `tailwindcss` 4.3.0, `@tailwindcss/postcss` 4.3.0, `@fontsource-variable/figtree` ^5.3.1, `@phosphor-icons/react` ^2.1.10. The portal's look changed on 2026-12-25 to its own design; where this plan names Studio's design system, the spec's Constraints section wins.
 
 **Spec:** `docs/superpowers/specs/2026-12-25-hiring-portal-design.md`. Read it first; this plan does not repeat it.
 

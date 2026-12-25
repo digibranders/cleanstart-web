@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import type { ApplicationStage } from '../../payload/lib/careers/stages';
 import { Button } from '../ui';
 
+import { StageMenu } from './StageMenu';
 import { DECISIONS } from './decisions';
 
 const count = (n: number): string => n.toLocaleString('en-US');
@@ -10,6 +11,7 @@ const count = (n: number): string => n.toLocaleString('en-US');
 /** Takes the place of the stage tabs while anything is selected, so the rows never jump. */
 export function SelectionBar({
   compact,
+  stage,
   selected,
   hidden,
   allInView,
@@ -21,6 +23,8 @@ export function SelectionBar({
 }: {
   /** The list is narrow, beside an open candidate: the buttons go under the count. */
   readonly compact: boolean;
+  /** The one stage the view shows, or null for All. */
+  readonly stage: ApplicationStage | null;
   readonly selected: number;
   readonly hidden: number;
   readonly allInView: boolean;
@@ -37,12 +41,13 @@ export function SelectionBar({
         {allInView ? `All ${count(total)} in this view selected` : `${count(selected)} selected`}
         {!allInView && hidden > 0 ? <span className="font-normal text-fg-muted">, {count(hidden)} on other pages</span> : null}
       </output>
-      <div className="flex items-center gap-2">
-        {DECISIONS.map((decision) => (
+      <div className="flex flex-wrap items-center gap-2">
+        {DECISIONS.filter((decision) => decision.stage !== stage).map((decision) => (
           <Button key={decision.stage} onClick={() => onMove(decision.stage)} icon={<decision.icon size={16} aria-hidden="true" />}>
             {decision.label}
           </Button>
         ))}
+        <StageMenu current={stage} size="md" onMove={onMove} />
       </div>
       {canSelectAll ? (
         <button type="button" onClick={onSelectAll} className="rounded-xs text-body-strong text-accent-fg hover:underline">

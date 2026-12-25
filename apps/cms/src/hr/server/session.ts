@@ -10,6 +10,7 @@ import type { User } from '@/payload-types';
 import { canScreen } from '@/payload/lib/careers/screening/access';
 
 import { type HrBase, hrBase, hrPath } from '../lib/host';
+import { pageAuthHeaders } from '../lib/page-auth';
 
 export type HrSession = {
   readonly user: User;
@@ -24,7 +25,7 @@ export const getHrBase = cache(async (): Promise<HrBase> => hrBase((await header
 // token issued earlier would keep working until it expires. The portal refuses it here.
 export const getHrSession = cache(async (): Promise<HrSession | null> => {
   const payload = await getPayload({ config });
-  const { user } = await payload.auth({ headers: new Headers(await headers()) });
+  const { user } = await payload.auth({ headers: pageAuthHeaders(await headers()) });
   if (!user || user.collection !== 'users' || user.enabled === false) return null;
   return { user, allowed: canScreen(user) };
 });

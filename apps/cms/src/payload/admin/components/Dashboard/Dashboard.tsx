@@ -435,11 +435,6 @@ const DOMAIN_QUICK_LINKS: Partial<Record<string, QuickLinkProps>> = {
     href: '/admin/collections/career-applications',
     description: 'See and triage submitted career applications.',
   },
-  resumes: {
-    label: 'Open resumes',
-    href: '/admin/collections/resumes',
-    description: 'Browse submitted applicant resumes.',
-  },
   emailSignatures: {
     label: 'New email signature',
     href: '/admin/collections/emailSignatures/create',

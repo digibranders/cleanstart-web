@@ -351,6 +351,18 @@ The droplet needs (a) the compose file that runs Postgres + Meilisearch + the (y
 | 7.4 | Cloudflare rate limit on `/admin/*` (e.g. 100 req/min/IP)       | rule active              |
 | 7.5 | `dig +short cms.cleanstart.com` returns Cloudflare anycast IPs  | resolves to `104.x` / `172.67.x` |
 
+#### Second hostname: the hiring portal
+
+The hiring portal is served by the same container. It works at `/hr` on the CMS host with no set-up. To give it its own host (`hr.cleanstart.com`), do these in order, so the host is never mapped before it can answer:
+
+1. Cloudflare DNS: `A hr` to the droplet IP, proxied. SSL mode is already Full (strict).
+2. Check that the WAF and rate rules written for `cms.cleanstart.com` also match `hr.cleanstart.com`. The sign-in path there is `/api/users/login`.
+3. `/etc/caddy/Caddyfile`: a second site block, `hr.cleanstart.com`, with the same `reverse_proxy localhost:3000` and log settings. Then `caddy validate --config /etc/caddy/Caddyfile` and `systemctl reload caddy`.
+4. GitHub Actions variable `HR_PORTAL_HOST=hr.cleanstart.com`, then run the deploy workflow. From then on `/hr` on the CMS host redirects to the new host.
+5. Check: `/` leads to sign-in, `/api/jobs` answers 404, `/admin` redirects to the CMS host, and a PDF resume opens inside the page (Cloudflare must not change its headers).
+
+To go back, clear the variable and deploy. The portal is then at `/hr` on the CMS host again.
+
 ### Phase 8 — GitHub Actions deploy workflow
 
 This is the heart of the new approach. One workflow file, one droplet SSH key, three repo secrets.

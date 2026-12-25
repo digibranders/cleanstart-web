@@ -1,21 +1,30 @@
 'use client';
 
-import { DropdownMenu, dispatchToast } from '@cleanstart/ui';
-import { ArrowSquareOut, CaretDown, CaretLeft, CaretRight, Copy, DownloadSimple, FileText, X } from '@phosphor-icons/react';
+import { dispatchToast } from '@cleanstart/ui';
+import { ArrowSquareOut, CaretLeft, CaretRight, Copy, DownloadSimple, FileText, X } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { ScreeningDetail, ScreeningFile, ScreeningRow } from '../../payload/lib/careers/screening/shape';
-import { APPLICATION_STAGES, type ApplicationStage, STAGE_LABELS } from '../../payload/lib/careers/stages';
+import type { ApplicationStage } from '../../payload/lib/careers/stages';
 import { Avatar, Banner, Button, IconButton, Kbd, Skeleton, buttonClass } from '../ui';
 
 import { NotesBox } from './NotesBox';
+import { SignInLink } from './SignInLink';
 import { StageBadge } from './StageBadge';
+import { StageMenu } from './StageMenu';
 import { type ApiFailure, FAILURE_TEXT, failureOf, fetchDetail, fileHref } from './api';
 import { DECISIONS } from './decisions';
 import { exactTime, fileKind, fileSize, fullName, relativeTime } from './format';
 
 const LINK = 'rounded-xs text-accent-fg hover:underline';
+
+/** "25 Dec 2026, 1:04 PM (12 min ago)"; past a week the short form is the date itself, so it is left out. */
+const appliedText = (iso: string, now: Date): string => {
+  const exact = exactTime(iso);
+  const short = relativeTime(iso, now);
+  return exact === '' || exact.startsWith(short) ? exact || 'on an unknown date' : `${exact} (${short.toLowerCase()})`;
+};
 
 function CopyButton({ what, value }: { readonly what: string; readonly value: string }): ReactElement {
   const copy = async (): Promise<void> => {
@@ -176,8 +185,6 @@ export function CandidatePanel({
   const [detail, setDetail] = useState<ScreeningDetail | null>(null);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const moreButton = useRef<HTMLButtonElement>(null);
   const body = useRef<HTMLDivElement>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey and attempt only ask for a reload
@@ -204,7 +211,7 @@ export function CandidatePanel({
   return (
     <aside aria-label={`Application from ${name}`} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface shadow-sheet">
       <div className="flex items-start gap-4 border-b border-line-subtle px-6 pb-4 pt-5">
-        {person ? <Avatar name={person.removed ? '' : name} id={id} size="lg" /> : <Skeleton className="size-12 rounded-full" />}
+        {person ? <Avatar name={person.removed ? '' : name} id={id} size="lg" /> : failure ? null : <Skeleton className="size-12 rounded-full" />}
         <div className="min-w-0 flex-1">
           {person ? (
             <>
@@ -219,7 +226,7 @@ export function CandidatePanel({
                 {person.roleLocation ? `, ${person.roleLocation}` : ''}
               </p>
               <p className="text-small text-fg-subtle">
-                Applied {exactTime(person.appliedAt)} ({relativeTime(person.appliedAt, now).toLowerCase()})
+                Applied {appliedText(person.appliedAt, now)}
               </p>
             </>
           ) : (
@@ -262,29 +269,7 @@ export function CandidatePanel({
               <Kbd>{decision.key}</Kbd>
             </Button>
           ))}
-          <Button ref={moreButton} size="lg" variant="ghost" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
-            Other stage
-            <CaretDown size={14} aria-hidden="true" />
-          </Button>
-          <DropdownMenu
-            open={menuOpen}
-            onClose={() => {
-              setMenuOpen(false);
-              moreButton.current?.focus();
-            }}
-            anchorRef={moreButton}
-            placement="bottom-start"
-            ariaLabel="Move to another stage"
-            items={APPLICATION_STAGES.filter((stage) => stage !== person.stage && !DECISIONS.some((decision) => decision.stage === stage)).map((stage) => ({
-              kind: 'item' as const,
-              id: stage,
-              label: STAGE_LABELS[stage],
-              onSelect: () => {
-                setMenuOpen(false);
-                onMove(person, stage);
-              },
-            }))}
-          />
+          <StageMenu current={person.stage} size="lg" onMove={(stage) => onMove(person, stage)} />
         </div>
       ) : null}
 
@@ -294,9 +279,7 @@ export function CandidatePanel({
             tone="danger"
             action={
               failure === 'access' ? (
-                <a href={signInHref} className={buttonClass('secondary', 'sm')}>
-                  Sign in
-                </a>
+                <SignInLink href={signInHref} size="sm" />
               ) : failure === 'missing' ? null : (
                 <Button size="sm" onClick={() => setAttempt((n) => n + 1)}>
                   Try again

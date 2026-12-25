@@ -33,6 +33,20 @@ If your task touches `apps/cms/src/studio/**`, `apps/cms/src/app/(studio)/**` or
 
 ---
 
+## Hiring portal
+
+HR screens job applications at `/hr` in `apps/cms`. When `HR_PORTAL_HOST` is set (planned: `hr.cleanstart.com`) that host serves the portal at its root and `/hr` on the CMS host redirects to it. Design: `docs/superpowers/specs/2026-12-25-hiring-portal-design.md`.
+
+- **Code:** `apps/cms/src/hr/**`, the route group `apps/cms/src/app/(hr)/**`, the routes `payload/endpoints/careers-screening*.ts` and `export-applications-csv.ts`, and their logic in `payload/lib/careers/screening/`.
+- **Its own look.** The portal shares no colours, type or layout with the CMS admin or Studio (the owner's decision). Tokens are in `src/hr/styles/`; use those utilities (`bg-surface`, `text-fg-muted`), never a raw colour. Tailwind runs only on `hr.css`.
+- **Applicant data is append-only.** The generic update on `career-applications` stays closed. Stage and HR notes change only through `POST /api/career-applications/screening/update`, which writes those columns with one SQL statement each. Do not use `payload.update` there: it writes the whole row back and can undo a move made at the same moment.
+- **Host rules live in `src/proxy.ts`**, not `next.config.ts` rewrites, because the droplet's env is not known at build time. A new portal API route must be added to `isAllowedHrApiPath` in `src/hr/lib/host.ts` or it answers 404 on the HR host.
+- **Every page calls `requireScreener()`** with its own path. Layouts are not an access check.
+- **Search text and names never go in a URL.** The search route is a POST.
+- **Local data:** `HR_DEMO_PASSWORD=... pnpm exec tsx --env-file=.env scripts/seed-hr-demo.ts --yes` makes applications and two sign-ins, on a local database only.
+
+---
+
 ## Local dev prerequisites
 
 - **Node 22+** (24.x verified) · **pnpm 10.30.3+**

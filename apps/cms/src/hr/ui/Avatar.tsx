@@ -20,10 +20,10 @@ const TINTS = [
 
 const SIZE = { sm: 'size-7 text-[11px]', md: 'size-8 text-[12px]', lg: 'size-12 text-heading' } as const;
 
-/** Initials beside a printed name, so it is hidden from screen readers. The id picks the tint: one person keeps one colour. */
+/** Initials beside a printed name, so it is hidden from screen readers. The id picks the tint: one person keeps one colour. An empty name gives a grey disc. */
 export function Avatar({ name, id, size = 'md' }: { readonly name: string; readonly id: number; readonly size?: keyof typeof SIZE }): ReactElement {
   return (
-    <span aria-hidden="true" className={cn('inline-grid shrink-0 place-items-center rounded-full font-semibold ring-2 ring-surface', TINTS[id % TINTS.length], SIZE[size])}>
+    <span aria-hidden="true" className={cn('inline-grid shrink-0 place-items-center rounded-full font-semibold ring-2 ring-surface', name ? TINTS[id % TINTS.length] : TINTS[4], SIZE[size])}>
       {initials(name)}
     </span>
   );

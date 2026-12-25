@@ -11,12 +11,13 @@ import type { ScreeningRow } from '../../payload/lib/careers/screening/shape';
 import type { RoleCount } from '../../payload/lib/careers/screening/store';
 import { type ApplicationStage, STAGE_LABELS } from '../../payload/lib/careers/stages';
 import { cn } from '../lib/cn';
-import { Banner, Button, EmptyState, IconButton, TextInput, buttonClass } from '../ui';
+import { Banner, Button, EmptyState, IconButton, TextInput } from '../ui';
 
 import { ApplicationsTable, TablePlaceholder } from './ApplicationsTable';
 import { CandidatePanel } from './CandidatePanel';
 import { RolePicker } from './RolePicker';
 import { SelectionBar } from './SelectionBar';
+import { SignInLink } from './SignInLink';
 import { StageTabs } from './StageTabs';
 import { type ApiFailure, FAILURE_TEXT, type Previous, downloadCsv, failureOf, fetchList, fetchRoles, moveTo, moveView } from './api';
 import { DECISIONS } from './decisions';
@@ -202,7 +203,7 @@ export function ApplicationsScreen({ signInHref }: { readonly signInHref: string
         });
       }
     } catch (error) {
-      toast.push({ id: 'stage-error', tone: 'error', duration: 0, message: `Not moved to ${STAGE_LABELS[to]}. ${FAILURE_TEXT[failureOf(error)]}` });
+      toast.push({ id: 'stage-error', tone: 'error', duration: 0, message: `${who ?? applications(ids.length)} not moved to ${STAGE_LABELS[to]}. ${FAILURE_TEXT[failureOf(error)]}` });
     }
     movesInFlight.current -= 1;
     if (movesInFlight.current === 0) refresh();
@@ -295,6 +296,7 @@ export function ApplicationsScreen({ signInHref }: { readonly signInHref: string
   const { shown, hidden } = selectedOnPage(pageIds, selection.ids);
   const selecting = selection.ids.size > 0;
   const elsewhere = list && stage !== 'all' ? Object.values(list.stageCounts).reduce((sum, count) => sum + count, 0) - total : 0;
+  const alreadyThere = (confirming && list?.stageCounts[confirming]) || 0;
   const roleTitle = role === null ? null : (roles?.roles.find((one) => one.id === role)?.title ?? null);
 
   const empty = (): ReactElement => {
@@ -355,9 +357,7 @@ export function ApplicationsScreen({ signInHref }: { readonly signInHref: string
       description={FAILURE_TEXT[failure ?? 'server']}
       action={
         failure === 'access' ? (
-          <a href={signInHref} className={buttonClass('secondary', 'lg')}>
-            Sign in
-          </a>
+          <SignInLink href={signInHref} size="lg" />
         ) : (
           <Button
             size="lg"
@@ -409,6 +409,7 @@ export function ApplicationsScreen({ signInHref }: { readonly signInHref: string
             {selecting ? (
               <SelectionBar
                 compact={compact}
+                stage={stage === 'all' ? null : stage}
                 selected={selection.ids.size}
                 hidden={hidden}
                 allInView={selection.allInView}
@@ -531,7 +532,7 @@ export function ApplicationsScreen({ signInHref }: { readonly signInHref: string
         title={confirming ? `Move ${applications(total)} to ${STAGE_LABELS[confirming]}?` : ''}
         description={
           confirming && stage !== 'all'
-            ? `This moves every ${STAGE_LABELS[stage].toLowerCase()} application${roleTitle ? ` for ${roleTitle}` : ' for all active roles'}${applied === 'any' ? '' : ` from ${applied === 'today' ? 'today' : `the ${APPLIED_LABELS[applied].toLowerCase()}`}`}${q ? ` that matches "${q}"` : ''}. There is no one-click undo at this size; to reverse it, move them back from ${STAGE_LABELS[confirming]}.`
+            ? `This moves every application in ${STAGE_LABELS[stage]}${roleTitle ? ` for ${roleTitle}` : ' for all active roles'}${applied === 'any' ? '' : ` from ${applied === 'today' ? 'today' : `the ${APPLIED_LABELS[applied].toLowerCase()}`}`}${q ? ` that matches "${q}"` : ''}. ${alreadyThere > 0 ? `They join the ${number(alreadyThere)} already in ${STAGE_LABELS[confirming]}, and there` : 'There'} is no one-click undo at this size.`
             : ''
         }
         confirmLabel={confirming ? `Move to ${STAGE_LABELS[confirming]}` : ''}
