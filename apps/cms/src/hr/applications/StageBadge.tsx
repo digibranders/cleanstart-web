@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { type ApplicationStage, STAGE_LABELS } from '../../payload/lib/careers/stages';
 import { Badge, type BadgeTone } from '../ui';
 
-// Green for anyone still in the running, amber for a decision still owed. New and Rejected stay quiet.
+// Blue for anyone still in the running, cyan for hired, amber for a decision still owed. New and Rejected stay quiet.
 const TONE: Record<ApplicationStage, BadgeTone> = {
   new: 'neutral',
   shortlisted: 'accent',

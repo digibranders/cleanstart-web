@@ -6,7 +6,7 @@ const CHEVRON =
 const OUTLINE =
   'M15.8294 15.219L5.13978 8.92732L14.136 3.991L24.4187 9.87577V10.3203L27.9464 8.28563L13.9356 0L0 8.32006V23.6079L3.24914 25.5518V11.7695L12.4895 17.1942L15.8294 15.2691V15.219Z';
 
-/** Mark plus "CleanStart Hiring", for the green top bar. */
+/** Mark plus "CleanStart Hiring", for the blue top bar. */
 export function BrandMark(): ReactElement {
   return (
     <span className="flex items-center gap-2.5 text-on-bar">

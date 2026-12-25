@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { BrandMark } from '../shell/BrandMark';
 
-/** The frame of the signed-out screens: the portal's green bar, then the form on one white panel. */
+/** The frame of the signed-out screens: the portal's blue bar, then the form on one white panel. */
 export function AuthFrame({
   title,
   description,

@@ -154,7 +154,7 @@ export function ApplicationsTable({
               key={row.id}
               aria-current={isOpen || undefined}
               onClick={(event) => openFromRow(event, row.id)}
-              className={cn('cursor-pointer', isOpen || isSelected ? 'bg-accent-soft [&>td]:border-surface' : 'hover:bg-hover')}
+              className={cn('cursor-pointer', isOpen || isSelected ? 'bg-accent-soft/50 [&>td]:border-surface' : 'hover:bg-hover')}
             >
               <td className={cn(TD, 'pl-5')}>
                 <Checkbox label={`Select ${name}`} hideLabel checked={isSelected} onChange={() => onToggle(row.id)} />

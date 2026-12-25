@@ -96,11 +96,12 @@ must not build them early.
   portal has its own design. It shares no colours, type or layout with the CMS
   admin or with Studio.
   - A person reading applications at a desk for hours: light by default, white
-    work area on a soft grey-green page, dark theme in the account menu.
-  - Evergreen marks the main action, the current place and focus. The stage
-    words carry colour only where someone is still in the running (green) or
-    waiting on a decision (amber).
-  - A green bar across the top holds the menu, so lists get the full width.
+    work area on a soft blue-grey page, dark theme in the account menu.
+  - CleanStart brand blues (owner, 2026-12-25; the first version was green).
+    Bright blue marks the main action, the current place and focus. The stage
+    words carry colour only where someone is still in the running (blue),
+    hired (cyan) or waiting on a decision (amber).
+  - A blue bar across the top holds the menu, so lists get the full width.
   - Figtree, 14px body text, 32 to 36px controls, 56px rows.
   - Values: `apps/cms/src/hr/styles/tokens.css` (colour, both themes) and
     `hr.css` (type and radius). `tokens.test.ts` holds every text and fill pair
@@ -405,7 +406,7 @@ All six refuse anyone who is not admin, editor or hr.
 
 ### The frame
 
-A green bar across the top and the page below it at full width.
+A blue bar across the top and the page below it at full width.
 
 ```
 +---------------------------------------------------------------------------------+

@@ -120,7 +120,7 @@
     outline-offset: 2px;
   }
 
-  /* The ring colour is too dark to see on the green bar. */
+  /* The ring colour is too dark to see on the blue bar. */
   .on-bar :focus-visible {
     outline-color: var(--bar-text);
   }

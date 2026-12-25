@@ -6,7 +6,7 @@ import { StatusScreen } from './StatusScreen';
 import { TopBar } from './TopBar';
 import type { ShellUser } from './UserMenu';
 
-/** The app frame: a green bar across the top and the page below it at full width. Below 1024px the portal asks for a wider window instead. */
+/** The app frame: a blue bar across the top and the page below it at full width. Below 1024px the portal asks for a wider window instead. */
 export function AppShell({
   applicationsHref,
   jobsHref,
