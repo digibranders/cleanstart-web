@@ -28,8 +28,13 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
 const TOKEN_FIELD = "cf-turnstile-response";
 
+// Cloudflare rejects a token 300 seconds after it issued it, and the CMS checks
+// it only after the whole upload has arrived. Stop at 240 so a slow one makes it.
+const TOKEN_MAX_AGE_MS = 240_000;
+
 const HOLD_MESSAGES = {
   unchecked: "Finish the human check above, then submit again.",
+  expired: "The human check expired. Finish it again above, then submit.",
   "not-loaded":
     "The security check did not load. Reload the page, or turn off any content blocker for this site, then try again.",
 } as const;
@@ -56,6 +61,8 @@ interface TurnstileWidgetProps {
  * While there is no token the widget holds the surrounding form's submit and
  * says why underneath itself, the same as apps/web's widget: the CMS refuses a
  * post without a token.
+ * A token older than TOKEN_MAX_AGE_MS is held the same way, and the check runs
+ * again, because Cloudflare would reject it.
  *
  * Requires NEXT_PUBLIC_TURNSTILE_SITE_KEY in the environment.
  */
@@ -70,17 +77,32 @@ export function TurnstileWidget({
   const [hold, setHold] = useState<keyof typeof HOLD_MESSAGES | null>(null);
   // Set by error-callback: the script is on the page but the widget is not working.
   const failedRef = useRef(false);
+  const issuedAtRef = useRef(0);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const runCheckAgain = useCallback((): void => {
+    if (widgetIdRef.current && window.turnstile) window.turnstile.reset(widgetIdRef.current);
+  }, []);
+
+  useEffect(() => () => clearTimeout(refreshTimerRef.current), []);
 
   useEffect(() => {
     const form = containerRef.current?.closest("form");
     if (!form || !SITE_KEY) return;
 
     const holdWithoutToken = (event: SubmitEvent): void => {
-      if (new FormData(form).get(TOKEN_FIELD)) return;
+      const hasToken = Boolean(new FormData(form).get(TOKEN_FIELD));
+      // Measured at the press, not by the refresh timer: a phone that slept or a
+      // background tab runs timers late and would post a token Cloudflare rejects.
+      const expired = hasToken && Date.now() - issuedAtRef.current >= TOKEN_MAX_AGE_MS;
+      if (hasToken && !expired) return;
       event.preventDefault();
       // The form's own onSubmit is React's, which listens above this element.
       event.stopPropagation();
-      if (window.turnstile && !failedRef.current) {
+      if (expired) {
+        runCheckAgain();
+        setHold("expired");
+      } else if (window.turnstile && !failedRef.current) {
         setHold("unchecked");
       } else {
         setHold("not-loaded");
@@ -96,7 +118,7 @@ export function TurnstileWidget({
 
     form.addEventListener("submit", holdWithoutToken);
     return () => form.removeEventListener("submit", holdWithoutToken);
-  }, []);
+  }, [runCheckAgain]);
 
   const handleReady = useCallback(() => {
     if (!containerRef.current || !window.turnstile) return;
@@ -109,6 +131,9 @@ export function TurnstileWidget({
       size: "normal",
       callback: (token: string) => {
         failedRef.current = false;
+        issuedAtRef.current = Date.now();
+        clearTimeout(refreshTimerRef.current);
+        refreshTimerRef.current = setTimeout(runCheckAgain, TOKEN_MAX_AGE_MS);
         setHold(null);
         onToken?.(token);
       },
@@ -119,13 +144,10 @@ export function TurnstileWidget({
       "expired-callback": () => {
         onExpired?.();
         // Reset so the user can re-verify.
-        if (widgetIdRef.current && window.turnstile) {
-          window.turnstile.reset(widgetIdRef.current);
-          widgetIdRef.current = null;
-        }
+        runCheckAgain();
       },
     });
-  }, [onToken, onError, onExpired]);
+  }, [onToken, onError, onExpired, runCheckAgain]);
 
   return (
     <>

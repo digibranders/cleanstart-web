@@ -28,7 +28,9 @@ Statusboard alerts when an issue is new, when a resolved one returns, or when it
 rate jumps (20 or more events in an hour and five times its usual hourly rate,
 for an issue older than a day). So a report must be new exactly when something
 of ours breaks. A post with no token or a made-up one is now a script or a bot: the forms hold
-the submit until the widget has produced a token. Those two issues stay open and
+the submit until the widget has produced a token, and hold a token that is 240
+seconds old or more. A `timeout-or-duplicate` refusal from one of our own sites
+should therefore be rare: read the visitor's earlier requests in the access log. Those two issues stay open and
 only their rate matters, but read a new event before dismissing it. The first
 one, on 2026-12-25, was a real applicant.
 
