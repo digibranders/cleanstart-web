@@ -160,6 +160,9 @@ function renderTextNode(node: Extract<LexicalNode, { type: "text" }>, key: strin
   return <React.Fragment key={key}>{el}</React.Fragment>;
 }
 
+// Nodes that render as block elements, which are not allowed inside a <p>.
+const BLOCK_NODES: ReadonlySet<string> = new Set(["horizontalrule", "upload", "block", "table"]);
+
 function renderNodes(nodes: LexicalNode[], prefix: string): React.ReactNode[] {
   return nodes.map((node, i) => renderNode(node, `${prefix}-${i}`));
 }
@@ -222,10 +225,12 @@ function renderNode(node: LexicalNode, key: string): React.ReactNode {
         // eslint-disable-next-line no-restricted-syntax -- structural editor spacer, not prose
         return <br key={key} />;
       }
+      // A browser closes a <p> when it meets block content, and React then fails to match the page.
+      const Tag = children.some((child) => BLOCK_NODES.has(child.type)) ? "div" : "p";
       return (
-        <p key={key} className="article-paragraph">
+        <Tag key={key} className="article-paragraph">
           {renderNodes(children, key)}
-        </p>
+        </Tag>
       );
     }
 

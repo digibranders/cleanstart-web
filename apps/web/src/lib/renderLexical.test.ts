@@ -360,3 +360,35 @@ describe("RenderLexical heading outline", () => {
     ]);
   });
 });
+
+describe("RenderLexical paragraphs", () => {
+  const paragraph = (children: unknown[]): string =>
+    renderToStaticMarkup(
+      createElement(RenderLexical, {
+        content: {
+          root: {
+            type: "root",
+            direction: null,
+            format: "",
+            indent: 0,
+            version: 1,
+            children: [{ type: "paragraph", version: 1, children }],
+          },
+        } as LexicalRoot,
+      }),
+    );
+
+  // A browser closes the <p> at the divider, so the page no longer matches what React rendered (error 418).
+  it("does not put a divider inside a <p>, which browsers take apart", () => {
+    const html = paragraph([{ type: "horizontalrule", version: 1 }]);
+
+    expect(html).toContain("<hr");
+    expect(html).not.toContain("<p");
+  });
+
+  it("keeps ordinary text in a <p>", () => {
+    expect(paragraph([{ type: "text", text: "Hello", format: 0, version: 1 }])).toContain(
+      '<p class="article-paragraph">Hello</p>',
+    );
+  });
+});
