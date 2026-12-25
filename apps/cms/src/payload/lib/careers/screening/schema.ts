@@ -10,7 +10,10 @@ export const NOTES_MAX = 5000;
 const stage = z.enum(APPLICATION_STAGES);
 const stageOrAll = z.union([stage, z.literal('all')]);
 const applied = z.enum(['today', '7d', '30d', 'any']);
-const id = z.number().int().positive();
+/** Postgres `integer`: a larger id cannot exist, and would be an error rather than a miss. */
+export const MAX_ID = 2_147_483_647;
+
+const id = z.number().int().positive().max(MAX_ID);
 
 const searchText = z
   .string()
@@ -53,6 +56,11 @@ export const ScreeningUpdateSchema = z
   .refine((value) => value.change.hrNotes === undefined || ('ids' in value.target && value.target.ids.length === 1), {
     message: 'Notes can be saved for one application at a time.',
     path: ['change', 'hrNotes'],
+  })
+  // Nothing would move, and a caller repeating the request while more rows match would never finish.
+  .refine((value) => !('filter' in value.target) || value.change.stage !== value.target.filter.stage, {
+    message: 'These applications are already in that stage.',
+    path: ['change', 'stage'],
   });
 export type ScreeningUpdate = z.infer<typeof ScreeningUpdateSchema>;
 

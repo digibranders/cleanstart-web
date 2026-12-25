@@ -5,7 +5,12 @@ vi.mock('../lib/careers/screening/store', () => ({
   loadActiveJobIds: (...a: unknown[]) => loadActiveJobIds(...a),
 }));
 
-import { APPLICATIONS_CSV_PAGE_SIZE, exportApplicationsCsvEndpoint } from './export-applications-csv';
+import {
+  APPLICATIONS_CSV_HARD_CAP_PAGES,
+  APPLICATIONS_CSV_HARD_CAP_ROWS,
+  APPLICATIONS_CSV_PAGE_SIZE,
+  exportApplicationsCsvEndpoint,
+} from './export-applications-csv';
 
 const hr = { id: 5, roles: ['hr'] };
 const doc = (id: number, over: Record<string, unknown> = {}) => ({
@@ -106,6 +111,16 @@ describe('applications CSV export', () => {
     expect(req.payload.find).toHaveBeenCalledWith(
       expect.objectContaining({ limit: APPLICATIONS_CSV_PAGE_SIZE, overrideAccess: false, req }),
     );
+  });
+
+  it('stops at the row cap and says so in a header and in the audit row', async () => {
+    const req = makeReq();
+    req.payload.find.mockImplementation(async () => ({ docs: [doc(1)], hasNextPage: true }));
+    const res = await run(req);
+
+    expect(req.payload.find).toHaveBeenCalledTimes(APPLICATIONS_CSV_HARD_CAP_PAGES);
+    expect(res.headers.get('x-applications-truncated-at')).toBe(String(APPLICATIONS_CSV_HARD_CAP_ROWS));
+    expect(req.payload.create.mock.calls[0]?.[0]).toMatchObject({ data: { metadata: { truncated: true } } });
   });
 
   it('records who exported, which filter and how many rows', async () => {

@@ -1,8 +1,9 @@
 /**
  * Content collections that get the generic "Export…" kebab-menu action.
- * `leads` and `partner-applications` are deliberately excluded — they
- * already have their own GDPR-audited export at `/export-csv`
- * (`export-leads-csv.ts` / `export-partners-csv.ts`) with hand-tailored
+ * `leads`, `partner-applications` and `career-applications` are
+ * deliberately excluded — they already have their own GDPR-audited export
+ * at `/export-csv` (`export-leads-csv.ts` / `export-partners-csv.ts` /
+ * `export-applications-csv.ts`) with hand-tailored
  * column flattening; folding them into this generic path is out of scope
  * (see docs/superpowers/specs/2026-07-07-list-export-design.md).
  *
@@ -35,7 +36,6 @@ export const EXPORTABLE_COLLECTION_SLUGS = [
   'authors',
   'forms',
   'deal-registrations',
-  'career-applications',
   'legalDocuments',
 ] as const;
 

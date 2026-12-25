@@ -2,6 +2,7 @@ import type { PayloadRequest } from 'payload';
 import type { ZodIssue } from 'zod';
 
 import { canScreen } from './access';
+import { MAX_ID } from './schema';
 
 export const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), {
@@ -27,5 +28,8 @@ export const readJson = async (req: PayloadRequest): Promise<unknown> => {
 };
 
 /** A positive integer route parameter, or null. */
-export const idParam = (value: unknown): number | null =>
-  typeof value === 'string' && /^[1-9]\d{0,9}$/.test(value) ? Number(value) : null;
+export const idParam = (value: unknown): number | null => {
+  if (typeof value !== 'string' || !/^[1-9]\d{0,9}$/.test(value)) return null;
+  const id = Number(value);
+  return id <= MAX_ID ? id : null;
+};

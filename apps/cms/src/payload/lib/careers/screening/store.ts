@@ -20,7 +20,7 @@ const loadJobs = async (payload: BasePayload): Promise<JobDoc[]> => {
     depth: 0,
     pagination: false,
     sort: 'title',
-    select: { title: true, hiringStatus: true },
+    select: { title: true, hiringStatus: true, _status: true },
     overrideAccess: true,
   });
   return found.docs as unknown as JobDoc[];
@@ -98,6 +98,7 @@ export const moveStage = async (
     sql`WITH "before" AS (
           SELECT "id", "stage" FROM "career_applications"
           WHERE "id" IN (${idList}) AND "stage" <> ${stage}::"public"."enum_career_applications_stage"${stillIn}
+          ORDER BY "id"
           FOR UPDATE
         )
         UPDATE "career_applications" AS "c"
@@ -110,4 +111,21 @@ export const moveStage = async (
         RETURNING "c"."id" AS "id", "before"."stage" AS "previous"`,
   );
   return moved.map((row) => ({ id: row.id, stage: row.previous }));
+};
+
+/**
+ * Saves HR's notes on one application: one column, one statement. Returns
+ * false when the row does not exist or its personal data was already removed
+ * by the retention purge (notes written after that would never be cleared).
+ *
+ * Not `payload.update`: that reads the document and writes every column back,
+ * so a notes save that overlaps a stage move would put the old stage back.
+ */
+export const saveNotes = async (payload: BasePayload, { id, notes }: { id: number; notes: string | null }): Promise<boolean> => {
+  const saved = await run<{ id: number }>(
+    payload,
+    sql`UPDATE "career_applications" SET "hr_notes" = ${notes}, "updated_at" = now()
+        WHERE "id" = ${id} AND "pii_redacted_at" IS NULL RETURNING "id"`,
+  );
+  return saved.length > 0;
 };

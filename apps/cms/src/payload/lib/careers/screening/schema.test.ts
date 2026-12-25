@@ -39,6 +39,17 @@ describe('ScreeningUpdateSchema', () => {
     expect(ScreeningUpdateSchema.safeParse(body).success).toBe(true);
   });
 
+  it('refuses a filter move to the stage it already names, which could never finish', () => {
+    const body = { target: { filter: { stage: 'new' } }, change: { stage: 'new' } };
+    expect(ScreeningUpdateSchema.safeParse(body).success).toBe(false);
+  });
+
+  it('refuses an id no database row can have', () => {
+    const body = { target: { ids: [2147483648] }, change: { stage: 'rejected' } };
+    expect(ScreeningUpdateSchema.safeParse(body).success).toBe(false);
+    expect(ScreeningUpdateSchema.safeParse({ ...body, target: { ids: [2147483647] } }).success).toBe(true);
+  });
+
   it('refuses a filter target across all stages or with no stage', () => {
     for (const filter of [{ stage: 'all' }, {}]) {
       expect(ScreeningUpdateSchema.safeParse({ target: { filter }, change: { stage: 'on_hold' } }).success).toBe(false);

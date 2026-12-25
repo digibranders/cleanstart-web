@@ -1,13 +1,14 @@
-import { NotFound } from 'payload';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const loadActiveJobIds = vi.fn();
 const loadRoleCounts = vi.fn();
 const moveStage = vi.fn();
+const saveNotes = vi.fn();
 vi.mock('../lib/careers/screening/store', () => ({
   loadActiveJobIds: (...a: unknown[]) => loadActiveJobIds(...a),
   loadRoleCounts: (...a: unknown[]) => loadRoleCounts(...a),
   moveStage: (...a: unknown[]) => moveStage(...a),
+  saveNotes: (...a: unknown[]) => saveNotes(...a),
 }));
 
 import {
@@ -68,6 +69,7 @@ beforeEach(() => {
   loadActiveJobIds.mockResolvedValue([7, 8]);
   loadRoleCounts.mockResolvedValue([]);
   moveStage.mockResolvedValue([]);
+  saveNotes.mockResolvedValue(true);
 });
 afterEach(() => {
   vi.clearAllMocks();
@@ -242,18 +244,13 @@ describe('screening update', () => {
     expect(await (await run(screeningUpdateEndpoint, req)).json()).toEqual({ ok: true, updated: 1, more: true });
   });
 
-  it('saves notes for one application and nothing else on it', async () => {
-    const req = makeReq({ body: { target: { ids: [3] }, change: { hrNotes: 'Call Monday' } } });
+  it('saves notes through the one-column writer, never through a whole-document update', async () => {
+    const req = makeReq({ body: { target: { ids: [3] }, change: { hrNotes: '  Call Monday  ' } } });
     const res = await run(screeningUpdateEndpoint, req);
 
     expect(await res.json()).toEqual({ ok: true, updated: 1 });
-    expect(req.payload.update).toHaveBeenCalledWith({
-      collection: 'career-applications',
-      id: 3,
-      data: { hrNotes: 'Call Monday' },
-      depth: 0,
-      overrideAccess: true,
-    });
+    expect(saveNotes).toHaveBeenCalledWith(req.payload, { id: 3, notes: 'Call Monday' });
+    expect(req.payload.update).not.toHaveBeenCalled();
     expect(moveStage).not.toHaveBeenCalled();
   });
 
@@ -261,12 +258,12 @@ describe('screening update', () => {
     const req = makeReq({ body: { target: { ids: [3] }, change: { hrNotes: '   ' } } });
     await run(screeningUpdateEndpoint, req);
 
-    expect(req.payload.update.mock.calls[0]?.[0].data).toEqual({ hrNotes: null });
+    expect(saveNotes).toHaveBeenCalledWith(req.payload, { id: 3, notes: null });
   });
 
-  it('answers 404 when the application to annotate does not exist', async () => {
+  it('answers 404 when the application to annotate is missing or already purged', async () => {
     const req = makeReq({ body: { target: { ids: [999] }, change: { hrNotes: 'x' } } });
-    req.payload.update.mockRejectedValue(new NotFound());
+    saveNotes.mockResolvedValue(false);
 
     expect((await run(screeningUpdateEndpoint, req)).status).toBe(404);
   });

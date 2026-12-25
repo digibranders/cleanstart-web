@@ -1,4 +1,4 @@
-import { type Endpoint, NotFound, type PayloadRequest, type Where } from 'payload';
+import type { Endpoint, PayloadRequest, Where } from 'payload';
 
 import { userId } from '../access/typed-user';
 import { idParam, invalid, json, notFound, readJson, refuseUnlessScreener } from '../lib/careers/screening/http';
@@ -17,7 +17,7 @@ import {
   toOtherApplication,
   toScreeningRow,
 } from '../lib/careers/screening/shape';
-import { loadActiveJobIds, loadRoleCounts, moveStage } from '../lib/careers/screening/store';
+import { loadActiveJobIds, loadRoleCounts, moveStage, saveNotes } from '../lib/careers/screening/store';
 import { type ScreeningWhereOptions, buildScreeningWhere } from '../lib/careers/screening/where';
 import { APPLICATION_STAGES, type ApplicationStage } from '../lib/careers/stages';
 
@@ -73,13 +73,13 @@ const countStages = async (
   options: ScreeningWhereOptions,
 ): Promise<Record<ApplicationStage, number>> => {
   const base = buildScreeningWhere({ ...filter, stage: 'all' }, options);
-  const counts = await Promise.all(
-    APPLICATION_STAGES.map(async (stage) => {
-      const where: Where = { and: [base, { stage: { equals: stage } }] };
-      const { totalDocs } = await req.payload.count({ collection: COLLECTION, where, ...asUser(req) });
-      return [stage, totalDocs] as const;
-    }),
-  );
+  // One at a time: seven at once, next to the list query, would take most of the connection pool for one request.
+  const counts: [ApplicationStage, number][] = [];
+  for (const stage of APPLICATION_STAGES) {
+    const where: Where = { and: [base, { stage: { equals: stage } }] };
+    const { totalDocs } = await req.payload.count({ collection: COLLECTION, where, ...asUser(req) });
+    counts.push([stage, totalDocs]);
+  }
   return Object.fromEntries(counts) as Record<ApplicationStage, number>;
 };
 
@@ -101,7 +101,8 @@ export const screeningQueryEndpoint: Endpoint = {
         where: buildScreeningWhere(filter, options),
         limit: SCREENING_PAGE_SIZE,
         page,
-        // The id breaks ties, so a row never repeats or goes missing between pages.
+        // The id breaks ties between rows created in the same instant. Pages are offsets, so after a move
+        // takes rows out of the view the client reloads the page it is on before going to the next one.
         sort: sort === 'newest' ? ['-createdAt', '-id'] : ['createdAt', 'id'],
         depth: 0,
         ...asUser(req),
@@ -163,18 +164,7 @@ export const screeningUpdateEndpoint: Endpoint = {
     if (change.hrNotes !== undefined) {
       const [id] = ids;
       if (id === undefined) return notFound();
-      try {
-        await req.payload.update({
-          collection: COLLECTION,
-          id,
-          data: { hrNotes: change.hrNotes.trim() || null },
-          depth: 0,
-          overrideAccess: true,
-        });
-      } catch (err) {
-        if (err instanceof NotFound) return notFound();
-        throw err;
-      }
+      if (!(await saveNotes(req.payload, { id, notes: change.hrNotes.trim() || null }))) return notFound();
       if (change.stage === undefined) return json({ ok: true, updated: 1 });
     }
     if (change.stage === undefined) return json({ ok: true, updated: 0 });

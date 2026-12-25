@@ -2,7 +2,7 @@ import { PgDialect } from '@payloadcms/db-postgres/drizzle/pg-core';
 import type { SQL } from '@payloadcms/db-postgres/drizzle';
 import { describe, expect, it, vi } from 'vitest';
 
-import { loadActiveJobIds, loadRoleCounts, moveStage } from './store';
+import { loadActiveJobIds, loadRoleCounts, moveStage, saveNotes } from './store';
 
 const render = (query: SQL): { sql: string; params: unknown[] } => new PgDialect().sqlToQuery(query);
 
@@ -10,7 +10,12 @@ const makePayload = (rows: unknown[] = [], jobs: unknown[] = []) => {
   const execute = vi.fn(async (_query: SQL) => ({ rows }));
   return {
     execute,
-    find: vi.fn(async () => ({ docs: jobs })),
+    // Like the real adapter: a column that was not selected is not returned.
+    find: vi.fn(async ({ select }: { select: Record<string, true> }) => ({
+      docs: (jobs as Record<string, unknown>[]).map((job) =>
+        Object.fromEntries(Object.entries(job).filter(([key]) => key === 'id' || select[key])),
+      ),
+    })),
     db: { drizzle: { execute } },
   };
 };
@@ -69,6 +74,41 @@ describe('moveStage', () => {
     const payload = makePayload();
     expect(await moveStage(payload as never, { ids: [], stage: 'rejected', actorId: 9 })).toEqual([]);
     expect(payload.execute).not.toHaveBeenCalled();
+  });
+});
+
+describe('moveStage locking', () => {
+  it('locks rows in id order, so two overlapping bulk moves cannot deadlock', async () => {
+    const payload = makePayload([]);
+    await moveStage(payload as never, { ids: [9, 3], stage: 'rejected', actorId: 9 });
+
+    expect(render(payload.execute.mock.calls[0]?.[0] as SQL).sql).toMatch(/ORDER BY "id"\s+FOR UPDATE/);
+  });
+});
+
+describe('saveNotes', () => {
+  it('writes the notes column of one row and nothing else, so it cannot undo a stage move made meanwhile', async () => {
+    const payload = makePayload([{ id: 3 }]);
+
+    expect(await saveNotes(payload as never, { id: 3, notes: 'Call Monday' })).toBe(true);
+    const { sql, params } = render(payload.execute.mock.calls[0]?.[0] as SQL);
+    const assigned = [...(sql.split(' WHERE ')[0] ?? '').matchAll(/"([a-z_]+)" = /g)].map((m) => m[1]);
+    expect(assigned).toEqual(['hr_notes', 'updated_at']);
+    expect(params).toEqual(['Call Monday', 3]);
+  });
+
+  it('refuses a row whose personal data the retention purge already removed', async () => {
+    const payload = makePayload([]);
+
+    expect(await saveNotes(payload as never, { id: 3, notes: 'x' })).toBe(false);
+    expect(render(payload.execute.mock.calls[0]?.[0] as SQL).sql).toContain('"pii_redacted_at" IS NULL');
+  });
+
+  it('stores cleared notes as null', async () => {
+    const payload = makePayload([{ id: 3 }]);
+    await saveNotes(payload as never, { id: 3, notes: null });
+
+    expect(render(payload.execute.mock.calls[0]?.[0] as SQL).params).toEqual([null, 3]);
   });
 });
 
