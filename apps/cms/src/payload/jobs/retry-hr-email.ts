@@ -12,8 +12,9 @@ export const retryHrEmailTask: TaskConfig<'retryHrEmail'> = {
   schedule: [{ cron: '*/10 * * * *', queue: 'hrEmailRetry' }],
   handler: async ({ req }) => {
     const hrEmail = process.env.CAREERS_HR_EMAIL;
+    // Careers emails are off unless CAREERS_EMAILS_ENABLED=true (see careers-apply.ts).
     // No recipient means nobody to send to; no R2 means the resume cannot be re-attached.
-    if (!hrEmail || !getR2Client()) {
+    if (process.env.CAREERS_EMAILS_ENABLED !== 'true' || !hrEmail || !getR2Client()) {
       return { output: { scanned: 0, retried: 0, synced: 0, failed: 0 } };
     }
     const result = await retryHrEmails(req.payload, {

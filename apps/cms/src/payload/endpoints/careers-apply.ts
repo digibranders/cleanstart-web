@@ -355,8 +355,16 @@ export const careersApplyEndpoint: Endpoint = {
     // through as Brevo `params`. Brevo interpolates merge tags raw, so a cover
     // letter containing markup reached HR's inbox unescaped. The builder
     // escapes every value.
+    //
+    // Both careers emails are off unless CAREERS_EMAILS_ENABLED=true (owner
+    // decision, 2026-12-25): one email per application is too many for an
+    // inbox and for the Brevo quota. HR reads applications in the CMS and
+    // writes to shortlisted candidates itself.
+    const emailsOn = process.env.CAREERS_EMAILS_ENABLED === 'true';
     let delivery: BrevoSendResult;
-    if (!hrEmail) {
+    if (!emailsOn) {
+      delivery = { status: 'skipped', reason: 'careers-emails-off' };
+    } else if (!hrEmail) {
       delivery = { status: 'skipped', reason: 'no-hr-recipient' };
     } else {
       const { subject, htmlContent } = buildHrApplicationEmail({
@@ -385,22 +393,24 @@ export const careersApplyEndpoint: Endpoint = {
     // Applicant acknowledgement. Non-fatal and deliberately after the HR
     // notification: the internal copy is the one the business cannot lose, so
     // it must not be delayed or risked by a second send.
-    const confirmation = buildApplicantConfirmationEmail({
-      firstName: data.firstName,
-      jobTitle: job.title ?? data.jobSlug,
-    });
-    const applicantDelivery = await sendBrevoEmail({
-      ...careersSender,
-      to: [{ email: data.email, name: fullName }],
-      ...(hrEmail ? { replyTo: { email: hrEmail } } : {}),
-      subject: confirmation.subject,
-      htmlContent: confirmation.htmlContent,
-    });
-    if (applicantDelivery.status === 'failed') {
-      req.payload.logger.warn(
-        { email: data.email, error: applicantDelivery.error },
-        'Applicant confirmation email failed',
-      );
+    if (emailsOn) {
+      const confirmation = buildApplicantConfirmationEmail({
+        firstName: data.firstName,
+        jobTitle: job.title ?? data.jobSlug,
+      });
+      const applicantDelivery = await sendBrevoEmail({
+        ...careersSender,
+        to: [{ email: data.email, name: fullName }],
+        ...(hrEmail ? { replyTo: { email: hrEmail } } : {}),
+        subject: confirmation.subject,
+        htmlContent: confirmation.htmlContent,
+      });
+      if (applicantDelivery.status === 'failed') {
+        req.payload.logger.warn(
+          { email: data.email, error: applicantDelivery.error },
+          'Applicant confirmation email failed',
+        );
+      }
     }
 
     // Roll back orphaned R2 uploads when the submission ultimately fails: the

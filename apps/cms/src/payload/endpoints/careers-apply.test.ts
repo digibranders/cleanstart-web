@@ -194,7 +194,26 @@ describe('careersApplyEndpoint', () => {
     expect(missing.status).toBe(400);
   });
 
+  it('emails off by default: saves the application and sends nothing', async () => {
+    process.env.CAREERS_HR_EMAIL = 'hr@cleanstart.com';
+    const req = makeReq({});
+    const res = await runPost(req);
+    expect(res.status).toBe(200);
+    expect(sendBrevoEmail).not.toHaveBeenCalled();
+    expect(req.payload.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'career-applications',
+        data: expect.objectContaining({
+          resume: 99,
+          emailDelivery: { status: 'skipped', messageId: null, error: null },
+        }),
+      }),
+    );
+    process.env.CAREERS_HR_EMAIL = '';
+  });
+
   it('happy path: uploads resume, emails HR, creates the application row', async () => {
+    process.env.CAREERS_EMAILS_ENABLED = 'true';
     process.env.CAREERS_HR_EMAIL = 'hr@cleanstart.com';
     const req = makeReq({});
     const res = await runPost(req);
@@ -212,6 +231,7 @@ describe('careersApplyEndpoint', () => {
       }),
     );
     process.env.CAREERS_HR_EMAIL = '';
+    process.env.CAREERS_EMAILS_ENABLED = '';
   });
 
   it('returns 502 when the resume upload fails', async () => {

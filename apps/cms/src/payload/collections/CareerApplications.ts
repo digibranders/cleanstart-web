@@ -87,7 +87,7 @@ export const CareerApplications: CollectionConfig = {
           options: [
             { label: 'Sent', value: 'synced' },
             { label: 'Failed', value: 'failed' },
-            { label: 'Skipped (not configured)', value: 'skipped' },
+            { label: 'Not sent', value: 'skipped' },
           ],
         },
         { name: 'messageId', type: 'text' },

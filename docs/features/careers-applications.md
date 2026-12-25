@@ -56,11 +56,12 @@ The endpoint sends the HR email **before** the `career-applications.create`, so 
 | `BREVO_API_KEY` | to send HR email | Brevo transactional API key. Unset → relay is a no-op (`status: skipped`, reason `env-not-configured`); the application still saves and the resume still uploads. |
 | `BREVO_SENDER_EMAIL` | with `BREVO_API_KEY` | From-address on the HR notification. |
 | `BREVO_SENDER_NAME` | optional (default `CleanStart`) | From-name. |
+| `CAREERS_EMAILS_ENABLED` | to send any careers email | Master switch for the HR notification and the applicant confirmation. Anything but `true` means neither is sent (`status: skipped`, reason `careers-emails-off`) and the retry job does nothing. Off in production since 2026-12-25: HR reads applications in the CMS and contacts shortlisted candidates itself. |
 | `CAREERS_HR_EMAIL` | to send HR email | Recipient of the notification. Unset → `status: skipped`, reason `no-hr-recipient`. |
 | `CAREERS_RETENTION_DAYS` | optional (default `365`) | Retention window for `purge-career-applications`. |
 | `R2_RESUME_PREFIX` | optional | Private R2 key prefix for resumes (`web/resumes` prod, `dev/resumes` dev/staging when unset). Kept out of the public media prefix so resumes are never publicly addressable. |
 
-Both `BREVO_API_KEY` and `CAREERS_HR_EMAIL` must be set for the relay to actually fire. Either one unset → the email is skipped (application is still persisted).
+`CAREERS_EMAILS_ENABLED=true`, `BREVO_API_KEY` and `CAREERS_HR_EMAIL` must all be set for the relay to actually fire. Any one missing → the email is skipped (application is still persisted).
 
 ---
 

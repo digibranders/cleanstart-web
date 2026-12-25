@@ -348,7 +348,7 @@ Thirteen cron tasks in `apps/cms/src/payload/jobs/`. All gated by `PAYLOAD_AUTO_
 | Lead queue drain | every 5 min | `drain-lead-queue.ts` |
 | Webhook retry | every 5 min | `retry-webhook.ts` |
 | Deal-registration sync retry | every 10 min | `retry-deal-sync.ts` |
-| Careers HR email retry | every 10 min | `retry-hr-email.ts` (re-sends HR notifications that failed in the last 24 hours; no-op without `CAREERS_HR_EMAIL` or R2) |
+| Careers HR email retry | every 10 min | `retry-hr-email.ts` (re-sends HR notifications that failed in the last 24 hours; no-op unless `CAREERS_EMAILS_ENABLED=true`, and without `CAREERS_HR_EMAIL` or R2) |
 | Search-log purge (90-day) | daily 03:00 | `purge-search-log.ts` |
 | Leads PII redaction (365-day) | daily 03:15 | `purge-leads-pii.ts` |
 | Deal-registrations purge (365-day) | daily 03:30 | `purge-deal-registrations.ts` |
@@ -380,7 +380,7 @@ Update this table when adding/changing jobs. Every job needs a test file and the
 | Statusboard (error tracking) | Every app reports errors to the owner's Statusboard (`statusboard.fynix.digital`) through the Sentry SDK: browser, server, CMS API faults, refused form submissions and one check-in per scheduled job run. Errors only, no tracing. Details and the monitor list: `docs/operations/ERROR-TRACKING.md`. | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` |
 | IndexNow | Bing/Yandex ping on publish (7 collections) | `INDEXNOW_KEY` |
 | Careers site | `apps/careers` revalidation and host switch for job URLs. Details in the "Careers site" section. | `CAREERS_SITE_URL`, `CAREERS_REVALIDATE_URL`, `CAREERS_REVALIDATE_SECRET` |
-| Brevo | Careers/partner transactional email (HR notification + resume on job apps; partner-form pair). Distinct from HubSpot — never receives careers/partner data. | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `CAREERS_HR_EMAIL`, `PARTNER_USER_TEMPLATE_ID`, `PARTNER_ADMIN_TEMPLATE_ID`, `PARTNERS_NOTIFY_EMAIL` |
+| Brevo | Careers/partner transactional email (partner-form pair; the job-application emails to HR and the applicant are off unless `CAREERS_EMAILS_ENABLED=true`, because HR reads applications in the CMS). Distinct from HubSpot — never receives careers/partner data. | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `CAREERS_EMAILS_ENABLED`, `CAREERS_HR_EMAIL`, `PARTNER_USER_TEMPLATE_ID`, `PARTNER_ADMIN_TEMPLATE_ID`, `PARTNERS_NOTIFY_EMAIL` |
 
 See `apps/cms/.env.example` for full annotated list. Phase J2 planned: Zoho CRM, GA4, GSC. See `docs/integrations/INTEGRATIONS-RESEARCH-V2.md` for J1/J2/J3 milestones.
 
