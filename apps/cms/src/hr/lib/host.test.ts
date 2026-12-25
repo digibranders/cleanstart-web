@@ -76,6 +76,31 @@ describe('safeNextPath', () => {
   });
 });
 
+describe('safeNextPath on the portal host', () => {
+  it.each(['/.//evil.example/x', '/..//evil.example', '/%2e//evil.example', '/a/..//evil.example', '/\t/evil.example', '/api/users/logout', '/admin'])(
+    'refuses %j, which a browser could read as another site or a path outside the portal',
+    (value) => {
+      expect(safeNextPath(value, '')).toBe('/applications');
+    },
+  );
+});
+
+describe('host edge cases', () => {
+  it('recognises the host with its default port or a trailing dot, so the API allow-list cannot be skipped', () => {
+    withHost();
+    for (const host of ['hr.cleanstart.com:443', 'hr.cleanstart.com:80', 'hr.cleanstart.com.', 'HR.cleanstart.com.:443']) {
+      expect(isHrHost(host)).toBe(true);
+    }
+    expect(isHrHost('hr.cleanstart.com:8443')).toBe(false);
+  });
+
+  it('ignores a portal host that is the CMS host, which would redirect to itself for ever', () => {
+    withHost();
+    vi.stubEnv('HR_PORTAL_HOST', 'cms.cleanstart.com');
+    expect(hrHost()).toBeNull();
+  });
+});
+
 describe('isAllowedHrApiPath', () => {
   it.each([
     '/api/users/login',

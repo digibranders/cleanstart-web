@@ -133,6 +133,7 @@ export function ApplicationsTable({
         layout={layout}
         selection={
           <Checkbox
+            id="hr-select-page"
             label="Select every application on this page"
             hideLabel
             checked={header === 'all'}

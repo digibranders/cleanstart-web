@@ -21,7 +21,7 @@ export class HrApiError extends Error {
 export const failureOf = (error: unknown): ApiFailure => (error instanceof HrApiError ? error.failure : 'server');
 
 export const FAILURE_TEXT: Record<ApiFailure, string> = {
-  access: 'You have been signed out. Sign in again to carry on.',
+  access: 'You have been signed out. Sign in, then try again.',
   missing: 'This application no longer exists.',
   network: 'The portal could not be reached. Check your internet connection.',
   server: 'The server had a problem.',
@@ -45,7 +45,7 @@ const post = async <T>(path: string, body: unknown, init: RequestInit = {}): Pro
   return (await res.json()) as T;
 };
 
-type View = Pick<UrlState, 'role' | 'stage' | 'applied'> & { q: string };
+export type View = Pick<UrlState, 'role' | 'stage' | 'applied'> & { q: string };
 
 const filterOf = (view: View): Record<string, unknown> => ({
   ...(view.role === null ? {} : { jobId: view.role }),
@@ -65,21 +65,30 @@ export const fetchDetail = async (id: number, signal: AbortSignal): Promise<Scre
 
 export type Previous = { id: number; stage: ApplicationStage };
 
-export const moveTo = async (ids: readonly number[], stage: ApplicationStage): Promise<Previous[]> => {
+/** Moves ids in parts the server accepts. If a part fails, `previous` still holds what did move, so it can be undone. */
+export const moveTo = async (ids: readonly number[], stage: ApplicationStage): Promise<{ previous: Previous[]; failure: ApiFailure | null }> => {
   const previous: Previous[] = [];
-  for (const part of chunk(ids, BULK_IDS_CAP)) {
-    previous.push(...(await post<{ previous: Previous[] }>('/screening/update', { target: { ids: part }, change: { stage } })).previous);
+  try {
+    for (const part of chunk(ids, BULK_IDS_CAP)) {
+      previous.push(...(await post<{ previous: Previous[] }>('/screening/update', { target: { ids: part }, change: { stage } })).previous);
+    }
+    return { previous, failure: null };
+  } catch (error) {
+    return { previous, failure: failureOf(error) };
   }
-  return previous;
 };
 
 /** Moves everything the view matches. The server takes a few thousand at a time and says when more are left. */
-export const moveView = async (view: View, stage: ApplicationStage): Promise<number> => {
+export const moveView = async (view: View, stage: ApplicationStage): Promise<{ moved: number; failure: ApiFailure | null }> => {
   let moved = 0;
-  for (;;) {
-    const part = await post<{ updated: number; more: boolean }>('/screening/update', { target: { filter: filterOf(view) }, change: { stage } });
-    moved += part.updated;
-    if (!part.more || part.updated === 0) return moved;
+  try {
+    for (;;) {
+      const part = await post<{ updated: number; more: boolean }>('/screening/update', { target: { filter: filterOf(view) }, change: { stage } });
+      moved += part.updated;
+      if (!part.more || part.updated === 0) return { moved, failure: null };
+    }
+  } catch (error) {
+    return { moved, failure: failureOf(error) };
   }
 };
 

@@ -46,7 +46,8 @@ export function SignInForm({ next, forgotHref }: { readonly next: string; readon
   };
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+    // method="post": if someone submits before the page is ready, the password must not end up in the address.
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       {error ? <Banner tone="danger">{error}</Banner> : null}
       <Field id="email" label="Email">
         <TextInput id="email" name="email" type="email" autoComplete="username" required autoFocus readOnly={busy} invalid={error !== null} size="lg" />

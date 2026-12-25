@@ -9,13 +9,22 @@
 const BARE_HOST = /^[a-z0-9.-]+(:\d+)?$/;
 const FALLBACK_ORIGIN = 'https://portal.invalid';
 
-/** The portal's own host, lower-cased, or null while it has none. */
-export const hrHost = (): string | null => {
-  const raw = process.env.HR_PORTAL_HOST?.trim().toLowerCase();
-  return raw && BARE_HOST.test(raw) ? raw : null;
-};
-
 export const cmsOrigin = (): string => new URL(process.env.PAYLOAD_PUBLIC_SERVER_URL ?? 'http://localhost:3000').origin;
+
+/** Lower-cased, without a default port or a trailing dot: all of them name the same host. */
+const plainHost = (host: string): string =>
+  host
+    .trim()
+    .toLowerCase()
+    .replace(/:(80|443)$/, '')
+    .replace(/\.(?=:|$)/, '');
+
+/** The portal's own host, or null while it has none. The CMS host does not count: it cannot redirect to itself. */
+export const hrHost = (): string | null => {
+  const raw = process.env.HR_PORTAL_HOST;
+  if (!raw || !BARE_HOST.test(plainHost(raw))) return null;
+  return plainHost(raw) === new URL(cmsOrigin()).host ? null : plainHost(raw);
+};
 
 /** The portal's origin, with the scheme the CMS itself is served on. Null while it has no host. */
 export const hrOrigin = (): string | null => {
@@ -25,7 +34,7 @@ export const hrOrigin = (): string | null => {
 
 export const isHrHost = (host: string | null | undefined): boolean => {
   const own = hrHost();
-  return own !== null && host?.trim().toLowerCase() === own;
+  return own !== null && !!host && plainHost(host) === own;
 };
 
 export type HrBase = '' | '/hr';
@@ -49,7 +58,8 @@ export const safeNextPath = (value: string | null | undefined, base: HrBase): st
   const fallback = hrPath(base, '/applications');
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return fallback;
   const url = new URL(value, FALLBACK_ORIGIN);
-  if (url.origin !== FALLBACK_ORIGIN || !isInsidePortal(url.pathname, base)) return fallback;
+  // Dot segments are gone by now, which can leave `//other.site` at the front: another site to a browser.
+  if (url.origin !== FALLBACK_ORIGIN || url.pathname.startsWith('//') || !isInsidePortal(url.pathname, base)) return fallback;
   if (url.pathname === hrPath(base, '/sign-in')) return fallback;
   return `${url.pathname}${url.search}`;
 };

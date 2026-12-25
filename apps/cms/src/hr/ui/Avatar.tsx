@@ -18,7 +18,7 @@ const TINTS = [
   'bg-(--avatar-5) text-(--avatar-5-text)',
 ] as const;
 
-const SIZE = { sm: 'size-7 text-[11px]', md: 'size-8 text-[12px]', lg: 'size-12 text-heading' } as const;
+const SIZE = { md: 'size-8 text-[12px]', lg: 'size-12 text-heading' } as const;
 
 /** Initials beside a printed name, so it is hidden from screen readers. The id picks the tint: one person keeps one colour. An empty name gives a grey disc. */
 export function Avatar({ name, id, size = 'md' }: { readonly name: string; readonly id: number; readonly size?: keyof typeof SIZE }): ReactElement {

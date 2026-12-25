@@ -23,7 +23,7 @@ export default function HrError({ error, reset }: { readonly error: Error & { di
           </Button>
         }
       >
-        This page could not be loaded. Nothing you changed was lost. If it keeps happening, tell the web team
+        This page could not be loaded. If it keeps happening, tell the web team
         {error.digest ? ` and quote ${error.digest}` : ''}.
       </StatusScreen>
     </div>

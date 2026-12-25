@@ -1,6 +1,7 @@
 import { ArrowsOutLineHorizontal } from '@phosphor-icons/react/dist/ssr';
 import type { ReactElement, ReactNode } from 'react';
 
+import { KeepSignedIn } from './KeepSignedIn';
 import { StatusScreen } from './StatusScreen';
 import { TopBar } from './TopBar';
 import type { ShellUser } from './UserMenu';
@@ -21,6 +22,7 @@ export function AppShell({
 }): ReactElement {
   return (
     <>
+      <KeepSignedIn />
       <div className="hidden h-dvh flex-col bg-canvas lg:flex">
         <a
           href="#hr-main"

@@ -27,8 +27,6 @@
   .cs-btn--primary:hover { background: var(--primary-hover); }
   .cs-btn--subtle { background: transparent; border-color: transparent; color: var(--text-secondary); }
   .cs-btn--subtle:hover { background: var(--bg-hover); color: var(--text-primary); }
-  .cs-btn--danger { background: var(--danger); border-color: transparent; color: var(--on-danger); }
-  .cs-btn--danger:hover { background: var(--danger-hover); }
 
   /* Dialog: native <dialog>, top layer. */
   .cs-dialog {
@@ -68,7 +66,6 @@
     letter-spacing: var(--text-title--letter-spacing);
     margin: 0;
   }
-  .cs-dialog__description,
   .cs-confirm__description { margin: 4px 0 0; color: var(--text-secondary); font-size: var(--text-body); line-height: var(--text-body--line-height); }
   .cs-dialog__close {
     display: inline-grid;
@@ -114,8 +111,6 @@
   .cs-menu__item:hover,
   .cs-menu__item:focus-visible { background: var(--bg-hover); }
   .cs-menu__item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-  .cs-menu__item.is-disabled { color: var(--text-disabled); pointer-events: none; }
-  .cs-menu__item--danger { color: var(--danger); }
   .cs-menu__icon { display: inline-flex; width: 16px; color: var(--text-secondary); }
   .cs-menu__label-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cs-menu__label { padding: 8px 10px 4px; font-size: var(--text-small); font-weight: 550; color: var(--text-tertiary); }
@@ -165,9 +160,6 @@
   .cs-combobox__option.is-active { background: var(--bg-hover); }
   .cs-combobox__option.is-selected { color: var(--accent-text); }
   .cs-combobox__check { display: inline-flex; margin-left: auto; flex-shrink: 0; }
-  .cs-combobox__option-text { display: flex; flex-direction: column; min-width: 0; }
-  .cs-combobox__option-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cs-combobox__option-description { color: var(--text-tertiary); font-size: var(--text-small); line-height: var(--text-small--line-height); }
 
   /* Spinner */
   .cs-spinner { display: inline-flex; color: currentColor; }

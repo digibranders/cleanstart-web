@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function HrRootLayout({ children }: { readonly children: ReactNode }): ReactElement {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang="en" data-app="hiring" data-theme="light" suppressHydrationWarning>
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static theme bootstrap with no user input */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />

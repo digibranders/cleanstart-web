@@ -41,6 +41,8 @@ if (dsn) {
       return event;
     },
     beforeBreadcrumb: (breadcrumb) => {
+      // A click records the button's label, and in the hiring portal those carry applicants' names and emails.
+      if (breadcrumb.category?.startsWith('ui.') && document.documentElement.dataset.app === 'hiring') return null;
       if (breadcrumb.data) {
         breadcrumb.data = redact(breadcrumb.data);
       }

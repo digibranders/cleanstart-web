@@ -1,18 +1,12 @@
 import type { ReactElement } from 'react';
 
-import { type ButtonSize, buttonClass } from '../ui';
+import { buttonClass } from '../ui';
 
-/** For a session that ended mid-work: signing in leads back to the view that was open. */
-export function SignInLink({ href, size }: { readonly href: string; readonly size: ButtonSize }): ReactElement {
+/** For a session that ended mid-work. It opens a new tab, so nothing typed on this page is lost. */
+export function SignInLink({ href }: { readonly href: string }): ReactElement {
   return (
-    <a
-      href={href}
-      onClick={(event) => {
-        event.currentTarget.href = `${href}?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
-      }}
-      className={buttonClass('secondary', size)}
-    >
-      Sign in
+    <a href={href} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'sm')}>
+      Sign in <span className="sr-only">(opens a new tab)</span>
     </a>
   );
 }

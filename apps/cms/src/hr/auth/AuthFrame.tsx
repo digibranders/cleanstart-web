@@ -15,7 +15,7 @@ export function AuthFrame({
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
       <header className="flex h-14 shrink-0 items-center bg-bar px-6">
-        <BrandMark onBar />
+        <BrandMark />
       </header>
       <main className="flex flex-1 flex-col items-center px-4 pb-16 pt-[12vh]">
         <div className="w-full max-w-[420px] rounded-lg border border-line-subtle bg-surface p-8 shadow-sheet">

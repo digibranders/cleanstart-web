@@ -31,7 +31,7 @@ export function TopBar({
   return (
     <header className="on-bar flex h-14 shrink-0 items-center gap-6 bg-bar px-6">
       <Link href={applicationsHref} aria-label="CleanStart Hiring, applications" className="rounded-sm">
-        <BrandMark onBar />
+        <BrandMark />
       </Link>
       <nav aria-label="Main">
         <ul className="flex items-center gap-1">

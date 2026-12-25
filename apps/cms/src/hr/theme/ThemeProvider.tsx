@@ -5,7 +5,6 @@ import type { ReactElement, ReactNode } from 'react';
 
 import {
   THEME_STORAGE_KEY,
-  type ResolvedTheme,
   type ThemePreference,
   parsePreference,
   resolveTheme,
@@ -13,7 +12,6 @@ import {
 
 type ThemeContextValue = {
   readonly preference: ThemePreference;
-  readonly resolved: ResolvedTheme;
   readonly setPreference: (next: ThemePreference) => void;
 };
 
@@ -59,7 +57,7 @@ export function ThemeProvider({ children }: { readonly children: ReactNode }): R
     }
   }, []);
 
-  const value = useMemo(() => ({ preference, resolved, setPreference }), [preference, resolved, setPreference]);
+  const value = useMemo(() => ({ preference, setPreference }), [preference, setPreference]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

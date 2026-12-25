@@ -6,9 +6,11 @@ import type { ReactElement } from 'react';
 import { NOTES_MAX } from '../../payload/lib/careers/screening/limits';
 import { Textarea } from '../ui';
 
-import { FAILURE_TEXT, failureOf, saveNotes } from './api';
+import { SignInLink } from './SignInLink';
+import { type ApiFailure, FAILURE_TEXT, failureOf, saveNotes } from './api';
+import { saveInOrder } from './note-saves';
 
-type State = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'failed'; message: string };
+type State = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'failed'; why: ApiFailure | null };
 
 /**
  * Saves when the box loses focus, when the panel moves to someone else and when
@@ -19,6 +21,8 @@ export function NotesBox({
   id,
   saved,
   draft,
+  name,
+  signInHref,
   onSaved,
   onUnsaved,
 }: {
@@ -26,14 +30,25 @@ export function NotesBox({
   readonly saved: string;
   /** Text from an earlier save that failed. It opens in the box, unsaved. */
   readonly draft: string | undefined;
+  readonly name: string;
+  readonly signInHref: string;
   readonly onSaved: (id: number, text: string) => void;
-  readonly onUnsaved: (id: number, text: string) => void;
+  readonly onUnsaved: (id: number, text: string, name: string) => void;
 }): ReactElement {
   const [text, setText] = useState(draft ?? saved);
-  const [state, setState] = useState<State>(draft === undefined ? { kind: 'idle' } : { kind: 'failed', message: 'This text is from your last visit to this candidate.' });
+  const [state, setState] = useState<State>(draft === undefined ? { kind: 'idle' } : { kind: 'failed', why: null });
   const latest = useRef(draft ?? saved);
   const onServer = useRef(saved);
   const mounted = useRef(false);
+
+  // A reload can bring a colleague's newer notes. They replace what is shown only while nothing is typed here.
+  useEffect(() => {
+    if (latest.current.trim() !== onServer.current.trim()) return;
+    onServer.current = saved;
+    if (latest.current.trim() === saved.trim()) return;
+    latest.current = saved;
+    setText(saved);
+  }, [saved]);
 
   const save = useCallback(async (): Promise<void> => {
     const sending = latest.current;
@@ -42,15 +57,16 @@ export function NotesBox({
     onServer.current = sending;
     setState({ kind: 'saving' });
     try {
-      await saveNotes(id, sending);
+      await saveInOrder(id, () => saveNotes(id, sending));
       onSaved(id, sending.trim());
       setState({ kind: 'saved' });
     } catch (error) {
-      onServer.current = before;
-      if (mounted.current) setState({ kind: 'failed', message: FAILURE_TEXT[failureOf(error)] });
-      else onUnsaved(id, sending);
+      // Only step back if no later save has taken over.
+      if (onServer.current === sending) onServer.current = before;
+      if (mounted.current) setState({ kind: 'failed', why: failureOf(error) });
+      else onUnsaved(id, sending, name);
     }
-  }, [id, onSaved, onUnsaved]);
+  }, [id, name, onSaved, onUnsaved]);
 
   useEffect(() => {
     mounted.current = true;
@@ -91,12 +107,15 @@ export function NotesBox({
         className="mt-1.5"
       />
       {state.kind === 'failed' ? (
-        <p id="hr-notes-error" role="alert" className="mt-1.5 text-small text-danger">
-          Not saved. {state.message}{' '}
-          <button type="button" onClick={() => void save()} className="font-semibold underline">
+        <div id="hr-notes-error" role="alert" className="mt-1.5 flex flex-wrap items-center gap-2 text-small text-danger">
+          <span>
+            Not saved. {state.why === null ? 'You typed this earlier.' : FAILURE_TEXT[state.why]}
+          </span>
+          {state.why === 'access' ? <SignInLink href={signInHref} /> : null}
+          <button type="button" onClick={() => void save()} className="rounded-xs font-semibold underline">
             Try again
           </button>
-        </p>
+        </div>
       ) : null}
     </div>
   );

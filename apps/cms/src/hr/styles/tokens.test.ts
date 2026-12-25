@@ -37,9 +37,6 @@ const TEXT_AA = ['text-primary', 'text-secondary', 'text-tertiary', 'accent-text
 const NON_TEXT_3 = ['border-control', 'focus-ring'] as const;
 const FILLS = [
   ['on-primary', 'primary'],
-  ['on-accent', 'accent'],
-  ['on-danger', 'danger'],
-  ['on-danger', 'danger-hover'],
   ['bar-text', 'bar'],
   ['bar-text-muted', 'bar'],
   ['bar-text', 'bar-active'],

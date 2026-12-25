@@ -48,7 +48,6 @@
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
   --color-raised: var(--bg-raised);
-  --color-overlay: var(--bg-overlay);
   --color-hover: var(--bg-hover);
   --color-active: var(--bg-active);
   --color-line-subtle: var(--border-subtle);
@@ -58,13 +57,10 @@
   --color-fg: var(--text-primary);
   --color-fg-muted: var(--text-secondary);
   --color-fg-subtle: var(--text-tertiary);
-  --color-fg-disabled: var(--text-disabled);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
   --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-on-accent: var(--on-accent);
   --color-accent-fg: var(--accent-text);
   --color-accent-soft: var(--accent-soft);
   --color-focus: var(--focus-ring);
@@ -74,9 +70,6 @@
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --color-danger-hover: var(--danger-hover);
-  --color-on-danger: var(--on-danger);
-  --color-backdrop: var(--backdrop);
   --color-neutral-soft: var(--neutral-soft);
   --color-bar: var(--bar);
   --color-bar-hover: var(--bar-hover);
@@ -87,7 +80,6 @@
   --shadow-raised: var(--elevation-raised);
   --shadow-sheet: var(--elevation-sheet);
   --shadow-popover: var(--elevation-popover);
-  --shadow-dialog: var(--elevation-dialog);
 }
 
 @layer base {

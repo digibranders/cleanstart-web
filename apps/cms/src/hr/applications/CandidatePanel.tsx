@@ -7,6 +7,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import type { ScreeningDetail, ScreeningFile, ScreeningRow } from '../../payload/lib/careers/screening/shape';
 import type { ApplicationStage } from '../../payload/lib/careers/stages';
+import { isTyping } from '../lib/keys';
 import { Avatar, Banner, Button, IconButton, Kbd, Skeleton, buttonClass } from '../ui';
 
 import { NotesBox } from './NotesBox';
@@ -16,6 +17,7 @@ import { StageMenu } from './StageMenu';
 import { type ApiFailure, FAILURE_TEXT, failureOf, fetchDetail, fileHref } from './api';
 import { DECISIONS } from './decisions';
 import { exactTime, fileKind, fileSize, fullName, relativeTime } from './format';
+import { readAfterSaves } from './note-saves';
 
 const LINK = 'rounded-xs text-accent-fg hover:underline';
 
@@ -156,6 +158,7 @@ export function CandidatePanel({
   now,
   refreshKey,
   draft,
+  paused,
   previousId,
   nextId,
   signInHref,
@@ -173,6 +176,8 @@ export function CandidatePanel({
   readonly refreshKey: number;
   /** Notes that could not be saved earlier. */
   readonly draft: string | undefined;
+  /** A dialog is asking something: the shortcuts wait. */
+  readonly paused: boolean;
   readonly previousId: number | null;
   readonly nextId: number | null;
   readonly signInHref: string;
@@ -180,7 +185,7 @@ export function CandidatePanel({
   readonly onClose: () => void;
   readonly onMove: (person: ScreeningRow, stage: ApplicationStage) => void;
   readonly onNotesSaved: (id: number, text: string) => void;
-  readonly onNotesUnsaved: (id: number, text: string) => void;
+  readonly onNotesUnsaved: (id: number, text: string, name: string) => void;
 }): ReactElement {
   const [detail, setDetail] = useState<ScreeningDetail | null>(null);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
@@ -191,8 +196,10 @@ export function CandidatePanel({
   useEffect(() => {
     const controller = new AbortController();
     setFailure(null);
-    fetchDetail(id, controller.signal)
-      .then(setDetail)
+    readAfterSaves(id, () => fetchDetail(id, controller.signal))
+      .then((found) => {
+        if (!controller.signal.aborted) setDetail(found);
+      })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setFailure(failureOf(error));
       });
@@ -202,38 +209,75 @@ export function CandidatePanel({
   // biome-ignore lint/correctness/useExhaustiveDependencies: each candidate starts at the top
   useEffect(() => {
     body.current?.scrollTo({ top: 0 });
+    // Coming back to someone must not start from the copy read before their notes changed.
+    setDetail(null);
   }, [id]);
 
   const full = detail?.id === id ? detail : null;
   const person = row ?? full;
   const name = person ? fullName(person) : 'Candidate';
 
+  const decide = (stage: ApplicationStage): void => {
+    if (!person) return;
+    setDetail((current) => current && { ...current, stage });
+    onMove(person, stage);
+  };
+
+  const onKey = (event: KeyboardEvent): void => {
+    if (paused || event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented || !(event.target instanceof HTMLElement)) return;
+    // Keys pressed in a menu, a dialog, a message or the top bar belong to those.
+    const onPage = event.target === document.body || event.target.closest('#hr-main') !== null;
+    if (!onPage || event.target.closest('dialog, [role="dialog"], [role="menu"]')) return;
+    const typing = isTyping(event.target);
+    if (event.key === 'Escape') {
+      if (!typing || event.target.closest('aside')) onClose();
+      return;
+    }
+    if (typing) return;
+    const key = event.key.toLowerCase();
+    if (key === 'arrowdown' || key === 'j' || key === 'arrowup' || key === 'k') {
+      event.preventDefault();
+      const next = key === 'arrowdown' || key === 'j' ? nextId : previousId;
+      if (next !== null) onOpen(next);
+      return;
+    }
+    const decision = DECISIONS.find((one) => one.key.toLowerCase() === key);
+    if (!decision || !person || person.stage === decision.stage || event.repeat) return;
+    event.preventDefault();
+    decide(decision.stage);
+  };
+  const latestOnKey = useRef(onKey);
+  latestOnKey.current = onKey;
+  useEffect(() => {
+    const listener = (event: KeyboardEvent): void => latestOnKey.current(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
+
   return (
     <aside aria-label={`Application from ${name}`} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface shadow-sheet">
       <div className="flex items-start gap-4 border-b border-line-subtle px-6 pb-4 pt-5">
         {person ? <Avatar name={person.removed ? '' : name} id={id} size="lg" /> : failure ? null : <Skeleton className="size-12 rounded-full" />}
         <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2.5">
+            {/* One element throughout, so it keeps the focus when the details arrive. */}
+            <h2 id="candidate-name" tabIndex={-1} title={person ? name : undefined} className="truncate rounded-xs text-title text-fg outline-none">
+              {person ? name : failure ? 'Application' : 'Loading application'}
+            </h2>
+            {person ? <StageBadge stage={person.stage} /> : null}
+          </div>
           {person ? (
             <>
-              <div className="flex items-center gap-2.5">
-                <h2 id="candidate-name" tabIndex={-1} title={name} className="truncate rounded-xs text-title text-fg outline-none">
-                  {name}
-                </h2>
-                <StageBadge stage={person.stage} />
-              </div>
               <p className="truncate text-body text-fg-muted" title={person.roleTitle}>
                 {person.roleTitle}
                 {person.roleLocation ? `, ${person.roleLocation}` : ''}
               </p>
-              <p className="text-small text-fg-subtle">
+              <p className="truncate text-small text-fg-subtle">
                 Applied {appliedText(person.appliedAt, now)}
+                {full?.stageChangedAt && full.stageChangedBy ? `. Stage set by ${full.stageChangedBy}, ${relativeTime(full.stageChangedAt, now).toLowerCase()}` : ''}
               </p>
             </>
-          ) : (
-            <h2 id="candidate-name" tabIndex={-1} className="text-title text-fg outline-none">
-              {failure ? 'Application' : 'Loading application'}
-            </h2>
-          )}
+          ) : null}
         </div>
         <div className="flex shrink-0 items-center">
           <IconButton
@@ -263,13 +307,13 @@ export function CandidatePanel({
               variant={decision.stage === 'shortlisted' ? 'primary' : 'secondary'}
               icon={<decision.icon size={16} aria-hidden="true" />}
               aria-keyshortcuts={decision.key}
-              onClick={() => onMove(person, decision.stage)}
+              onClick={() => decide(decision.stage)}
             >
               {decision.label}
               <Kbd>{decision.key}</Kbd>
             </Button>
           ))}
-          <StageMenu current={person.stage} size="lg" onMove={(stage) => onMove(person, stage)} />
+          <StageMenu current={person.stage} size="lg" onMove={decide} />
         </div>
       ) : null}
 
@@ -278,12 +322,13 @@ export function CandidatePanel({
           <Banner
             tone="danger"
             action={
-              failure === 'access' ? (
-                <SignInLink href={signInHref} size="sm" />
-              ) : failure === 'missing' ? null : (
-                <Button size="sm" onClick={() => setAttempt((n) => n + 1)}>
-                  Try again
-                </Button>
+              failure === 'missing' ? null : (
+                <div className="flex items-center gap-2">
+                  {failure === 'access' ? <SignInLink href={signInHref} /> : null}
+                  <Button size="sm" onClick={() => setAttempt((n) => n + 1)}>
+                    Try again
+                  </Button>
+                </div>
               )
             }
           >
@@ -298,7 +343,7 @@ export function CandidatePanel({
         {full ? (
           <>
             {full.removed ? null : (
-              <NotesBox key={id} id={id} saved={full.notes} draft={draft} onSaved={onNotesSaved} onUnsaved={onNotesUnsaved} />
+              <NotesBox key={id} id={id} saved={full.notes} draft={draft} name={name} signInHref={signInHref} onSaved={onNotesSaved} onUnsaved={onNotesUnsaved} />
             )}
             {full.others.length > 0 ? (
               <section>

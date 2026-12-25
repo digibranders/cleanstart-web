@@ -56,7 +56,7 @@ export function ForgotForm({ signInHref }: { readonly signInHref: string }): Rea
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       {error ? <Banner tone="danger">{error}</Banner> : null}
       <Field id="email" label="Email">
         <TextInput id="email" name="email" type="email" autoComplete="username" required autoFocus readOnly={state === 'busy'} invalid={error !== null} size="lg" />
