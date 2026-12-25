@@ -11,7 +11,7 @@ import { formatJobLocation } from '../lib/careers/job-location';
 import { clientIpFromHeaders } from '../lib/client-ip';
 import { type BrevoSendResult, sendBrevoEmail } from '../lib/email/brevo';
 import { DEFAULT_RATE_LIMITS, checkAndRecord } from '../lib/rate-limit';
-import { reportOriginRefused, reportTurnstileRefused } from '../lib/report-refusal';
+import { reportOriginRefused, reportTurnstileRefused, reportingRejections } from '../lib/report-refusal';
 import { verifyTurnstileToken } from '../lib/turnstile';
 import { RESUME_LIMIT, checkUploadSize } from '../lib/upload-limits';
 
@@ -83,7 +83,7 @@ type JobLookup = {
 export const careersApplyEndpoint: Endpoint = {
   path: '/apply',
   method: 'post',
-  handler: async (req) => {
+  handler: reportingRejections('careers', async (req) => {
     const origin = req.headers.get('origin');
     if (origin != null && !isAllowedOrigin(origin)) {
       reportOriginRefused('careers', origin);
@@ -476,5 +476,5 @@ export const careersApplyEndpoint: Endpoint = {
     }
 
     return json({ ok: true }, { headers: cors });
-  },
+  }),
 };

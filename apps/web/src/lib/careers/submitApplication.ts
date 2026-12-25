@@ -1,3 +1,4 @@
+import { reportUnanswered } from "@/lib/forms/report-unanswered";
 import type { AttributionSubmission } from "@/lib/attribution/types";
 /**
  * Client helper for relaying a job application to the CMS
@@ -41,9 +42,14 @@ export interface SubmitApplicationInput {
   website?: string;
 }
 
+export interface ApplicationIssue {
+  fieldName: string;
+  message: string;
+}
+
 export type SubmitApplicationResult =
   | { ok: true }
-  | { ok: false; error: string };
+  | { ok: false; error: string; issues?: ApplicationIssue[] };
 
 export async function submitApplication(
   input: SubmitApplicationInput,
@@ -58,7 +64,8 @@ export async function submitApplication(
   if (input.howDidYouHear) fd.set("howDidYouHear", input.howDidYouHear);
   if (input.coverLetter) fd.set("coverLetter", input.coverLetter);
   if (input.linkedinUrl) fd.set("linkedinUrl", input.linkedinUrl);
-  if (input.source) fd.set("source", input.source);
+  // The CMS takes 2,048 characters and refuses the whole application past that.
+  if (input.source) fd.set("source", input.source.slice(0, 2048));
   // Structured fields go over multipart as JSON, matching `consent`.
   if (input.attribution?.utm) fd.set("utm", JSON.stringify(input.attribution.utm));
   if (input.attribution?.attribution) {
@@ -77,14 +84,26 @@ export async function submitApplication(
       body: fd,
     });
   } catch {
+    reportUnanswered("careers", "network_error");
     return { ok: false, error: "network_error" };
   }
 
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as {
       error?: string;
+      issues?: { path?: unknown[]; message?: string }[];
     } | null;
-    return { ok: false, error: body?.error ?? `http_${res.status}` };
+    if (!body?.error) {
+      reportUnanswered("careers", `http_${res.status}`);
+      return { ok: false, error: `http_${res.status}` };
+    }
+    const issues = (body.issues ?? []).flatMap((issue) => {
+      const fieldName = issue.path?.[0];
+      return typeof fieldName === "string" && issue.message
+        ? [{ fieldName, message: issue.message }]
+        : [];
+    });
+    return { ok: false, error: body.error, ...(issues.length > 0 ? { issues } : {}) };
   }
   return { ok: true };
 }

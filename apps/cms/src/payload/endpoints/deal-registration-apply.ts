@@ -11,7 +11,7 @@ import {
 import { dealRegistrationSchema } from '../lib/deal-registrations/schema';
 import { sendBrevoEmail } from '../lib/email/brevo';
 import { DEFAULT_RATE_LIMITS, checkAndRecord } from '../lib/rate-limit';
-import { reportOriginRefused, reportTurnstileRefused } from '../lib/report-refusal';
+import { reportOriginRefused, reportTurnstileRefused, reportingRejections } from '../lib/report-refusal';
 import { verifyTurnstileToken } from '../lib/turnstile';
 
 const json = (data: unknown, init?: ResponseInit): Response =>
@@ -71,7 +71,7 @@ export const dealRegistrationApplyOptionsEndpoint: Endpoint = {
 export const dealRegistrationApplyEndpoint: Endpoint = {
   path: '/apply',
   method: 'post',
-  handler: async (req) => {
+  handler: reportingRejections('deal-registration', async (req) => {
     const origin = req.headers.get('origin');
     if (origin != null && !isAllowedOrigin(origin)) {
       reportOriginRefused('deal-registration', origin);
@@ -309,5 +309,5 @@ export const dealRegistrationApplyEndpoint: Endpoint = {
     }
 
     return json({ ok: true }, { headers: cors });
-  },
+  }),
 };

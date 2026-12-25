@@ -1,3 +1,4 @@
+import { reportUnanswered } from "@/lib/forms/report-unanswered";
 import type { AttributionSubmission } from "@/lib/attribution/types";
 /**
  * Client helper for relaying a "Become a Partner" inquiry to the dedicated CMS
@@ -50,10 +51,12 @@ export async function submitPartner(input: SubmitPartnerInput): Promise<SubmitPa
       body: JSON.stringify(input),
     });
   } catch {
+    reportUnanswered("partner", "network_error");
     return { ok: false, error: "network_error" };
   }
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    if (!body?.error) reportUnanswered("partner", `http_${res.status}`);
     return { ok: false, error: body?.error ?? `http_${res.status}` };
   }
   return { ok: true };

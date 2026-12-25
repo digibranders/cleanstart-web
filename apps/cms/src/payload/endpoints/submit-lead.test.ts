@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@sentry/nextjs', () => ({ captureMessage: vi.fn(), captureException: vi.fn() }));
+
 vi.mock('../lib/turnstile', () => ({
   verifyTurnstileToken: vi.fn().mockResolvedValue({ ok: true }),
 }));
@@ -17,6 +19,8 @@ import {
   submitLeadEndpoint,
   submitLeadOptionsEndpoint,
 } from './submit-lead';
+import * as Sentry from '@sentry/nextjs';
+
 import { __resetRateLimitStore } from '../lib/rate-limit';
 import { verifyTurnstileToken } from '../lib/turnstile';
 
@@ -177,6 +181,19 @@ describe('POST /submit body-size guard (W-D-12)', () => {
       body: '{}',
     });
     expect(res.status).toBe(400);
+  });
+
+  it('reports a submission it rejects, so a form that turns visitors away is not silent', async () => {
+    vi.mocked(Sentry.captureMessage).mockClear();
+    const res = await callPost({
+      headers: { origin: 'https://cleanstart.com', 'content-length': '9' },
+      body: 'not json!',
+    });
+
+    expect(res.status).toBe(400);
+    expect(vi.mocked(Sentry.captureMessage).mock.calls[0]?.[0]).toBe(
+      'lead form rejected a submission from cleanstart.com: invalid_json',
+    );
   });
 });
 

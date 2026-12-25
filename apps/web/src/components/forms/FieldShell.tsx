@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 
-import { FIELD_ERROR_TEXT, fieldLabelStyle, type FieldVariant } from "./field-surface";
+import {
+  FIELD_ERROR_TEXT,
+  fieldLabelStyle,
+  fieldRequiredMark,
+  type FieldVariant,
+} from "./field-surface";
 
 interface FieldShellProps {
   /** Must match the control's id so clicking the label focuses it. */
@@ -38,7 +43,7 @@ export function FieldShell({
       <label htmlFor={htmlFor} className="block" style={fieldLabelStyle(variant)}>
         {label}
         {required ? (
-          <span className="ml-0.5" style={{ color: FIELD_ERROR_TEXT }} aria-hidden>
+          <span className="ml-0.5" style={{ color: fieldRequiredMark(variant) }} aria-hidden>
             *
           </span>
         ) : null}

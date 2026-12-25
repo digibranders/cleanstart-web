@@ -1,3 +1,5 @@
+import * as Sentry from "@sentry/nextjs";
+
 /**
  * Relays a registration to the CMS `/api/leads/submit` endpoint. The CMS Zod
  * schema in `lead-handlers/payload-schema.ts` is the contract; the endpoint
@@ -6,6 +8,18 @@
  */
 
 const CMS_URL = process.env.NEXT_PUBLIC_CMS_URL ?? "http://localhost:3000";
+
+// No form handler runs for a post that did not reach it (dropped connection,
+// stalled upload, the proxy answering for a restarting CMS), so the browser says
+// so. Nearly always `network_error`: such an answer has no CORS headers, so the
+// browser hides its status. Carries the form and the code, nothing typed.
+const reportUnanswered = (form: string, code: string): void => {
+  Sentry.captureMessage(`${form} form got no answer from the CMS (${code}): a submission was not saved`, {
+    level: "warning",
+    tags: { form, unanswered: code },
+    fingerprint: ["form-unanswered", form, code],
+  });
+};
 
 export interface LeadConsent {
   snapshot: string;
@@ -44,13 +58,14 @@ export async function submitLead(input: SubmitLeadInput): Promise<SubmitLeadResu
       body: JSON.stringify({
         formSlug: input.formSlug,
         fields: input.fields,
-        source: input.source,
+        source: input.source?.slice(0, 2048),
         consent: input.consent,
         turnstileToken: input.turnstileToken,
         website: input.website ?? "",
       }),
     });
     const json = (await res.json().catch(() => null)) as SubmitLeadResult | null;
+    if (!json) reportUnanswered(input.formSlug, `http_${res.status}`);
     if (!res.ok || !json?.ok) {
       return {
         ok: false,
@@ -60,6 +75,7 @@ export async function submitLead(input: SubmitLeadInput): Promise<SubmitLeadResu
     }
     return { ok: true, ...(json.duplicate != null ? { duplicate: json.duplicate } : {}) };
   } catch {
+    reportUnanswered(input.formSlug, "network_error");
     return { ok: false, error: "network_error" };
   }
 }

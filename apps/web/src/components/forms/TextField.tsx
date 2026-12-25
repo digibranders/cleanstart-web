@@ -20,6 +20,7 @@ interface TextFieldProps {
   error?: string | undefined;
   hint?: string | undefined;
   autoComplete?: string | undefined;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"] | undefined;
   maxLength?: number | undefined;
   multiline?: boolean | undefined;
   rows?: number | undefined;
@@ -45,6 +46,7 @@ export function TextField({
   error,
   hint,
   autoComplete,
+  inputMode,
   maxLength,
   multiline = false,
   rows = 4,
@@ -93,6 +95,7 @@ export function TextField({
           onBlur={onBlur}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          inputMode={inputMode}
           maxLength={maxLength}
           className={FIELD_SURFACE_CLASS}
           style={style}

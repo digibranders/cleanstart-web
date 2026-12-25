@@ -18,6 +18,8 @@ so `tracesSampleRate` is 0 everywhere.
 | Turnstile refusals | warning, one issue per form, reason and Cloudflare error code, so a wrong secret key opens its own issue | same file |
 | A site built without a real Turnstile site key, or whose host the widget rejects | fatal, from the browser, one issue per site | `apps/web/src/lib/forms/turnstile-site-key.ts` |
 | A visitor pressed Submit and the Turnstile script was not on the page, or the widget had failed | warning, from the browser, one issue per site. The form holds the submit, so the CMS never sees this case | `reportWidgetMissing` in the same file, and inline in `apps/events/src/components/TurnstileWidget.tsx` |
+| A form endpoint turned down a submission from one of our own sites (400, 413 or 429) | warning, one issue per form, error code and set of failing fields. Carries the code and the field names only, never a value or a message. At most one event a minute per issue. The careers, partner and deal forms are named after their endpoint; a lead form is named by its slug once the CMS has found the form (`invalid_fields`), and `lead` before that | `reportingRejections` in `apps/cms/src/payload/lib/report-refusal.ts`, wrapped around the careers, lead, partner and deal-registration handlers |
+| A form post that got no answer from a handler: the connection dropped, the upload stalled until the server gave up (408), or the proxy answered for a restarting CMS (502) | warning, from the browser, one issue per form and failure code. Nearly always `network_error`: an answer made outside the handler has no CORS headers, so the browser hides its status | `apps/web/src/lib/forms/report-unanswered.ts`, called by every submit helper, and inline in `apps/events/src/lib/leads/submitLead.ts` |
 | Every run of a scheduled CMS job, and the error of a failed run | check-in named after the task slug | `apps/cms/src/payload/jobs/check-in.ts` |
 
 Refusals are reported because a refusal is an ordinary 403, not an exception. On
@@ -33,6 +35,32 @@ seconds old or more. A `timeout-or-duplicate` refusal from one of our own sites
 should therefore be rare: read the visitor's earlier requests in the access log. Those two issues stay open and
 only their rate matters, but read a new event before dismissing it. The first
 one, on 2026-12-25, was a real applicant.
+
+### Reading a rejection or an unanswered post
+
+A rejection issue is named like `careers form rejected a submission from
+careers.cleanstart.com: invalid_body (email)`. The fields in brackets are the
+ones the server refused. A new issue means the form let through something the
+server will not take: fix the form's own check, because the visitor has already
+lost an upload by the time the server says no. `rate_limited` from one of our
+own sites is worth reading too: a campus or an office behind one address can hit
+the limit on a busy hiring day.
+
+An unanswered post shows as `network_error` whatever the cause, because the
+browser cannot read an answer that has no CORS headers. It also cannot report at
+all once the visitor's own connection is gone. So the event says that a visitor
+on that form got no answer, and the access log on the droplet says why. Times in
+it are UTC, and only about a day is kept:
+
+```bash
+ssh cleanstart-cms 'grep "career-applications/apply\|leads/submit" /var/log/caddy/access.log | grep -v "\"status\":200"'
+```
+
+A 408 after about five minutes with a small body is a stalled upload on the
+visitor's side: the 327 seconds seen on 2026-12-25 fit the Node server's
+300-second limit for receiving a request. A 502 with no body and a duration of
+zero is the proxy answering while the CMS container restarts, which every CMS
+deploy does for a few seconds.
 
 ## Statusboard projects
 

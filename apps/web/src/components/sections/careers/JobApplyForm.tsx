@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { StatusBanner, useFormStatus } from "@/components/forms/StatusBanner";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { PhoneField } from "@/components/forms/PhoneField";
+import { TextField } from "@/components/forms/TextField";
 import {
   emptyPhoneValue,
   toE164,
@@ -15,6 +16,12 @@ import {
 import { useAttribution } from "@/components/attribution/AttributionProvider";
 import { useConversionRedirect } from "@/lib/thank-you/useConversionRedirect";
 import { useDetectedCountry } from "@/lib/forms/useDetectedCountry";
+import {
+  emailError,
+  issuesToErrors,
+  linkedinError,
+  requiredText,
+} from "@/lib/forms/validate";
 import { submitApplication } from "@/lib/careers/submitApplication";
 import { trackEvent } from "@/lib/analytics/track";
 
@@ -42,7 +49,9 @@ const GENERIC_FAILURE =
 // here, a dropped connection included, falls back to GENERIC_FAILURE.
 const FAILURE_MESSAGES: Readonly<Record<string, string>> = {
   invalid_body:
-    "Some details didn't pass our checks. Please check your email, phone number and LinkedIn link, then try again.",
+    "Some details didn't pass our checks. Please check each field, then try again.",
+  capture_failed:
+    "We couldn't save your application just now. Nothing is wrong with your details. Please try again in a minute.",
   turnstile_failed:
     "We couldn't confirm the security check. Finish the human check above the submit button, then try again.",
   rate_limited:
@@ -66,6 +75,21 @@ const HEAR_OPTIONS = [
   "Event / conference",
   "Other",
 ] as const;
+
+// Each field's element id, in the order the fields appear, so focus lands on
+// the first one that needs fixing. The keys are also the names the CMS uses.
+const FIELD_IDS = {
+  firstName: "firstName",
+  lastName: "lastName",
+  email: "email",
+  phone: "apply-phone",
+  location: "location",
+  linkedinUrl: "linkedinUrl",
+} as const;
+type FieldKey = keyof typeof FIELD_IDS;
+type FieldErrors = Partial<Record<FieldKey, string | undefined>>;
+const FIELD_KEYS = Object.keys(FIELD_IDS) as FieldKey[];
+const API_FIELDS = Object.fromEntries(FIELD_KEYS.map((key) => [key, key]));
 
 interface JobApplyFormProps {
   jobSlug: string;
@@ -94,7 +118,14 @@ export function JobApplyForm({
   const redirectToThankYou = useConversionRedirect();
   const { getAttribution } = useAttribution();
   const [phone, setPhone] = useState<PhoneValue>(() => emptyPhoneValue());
-  const [phoneError, setPhoneError] = useState<string | undefined>(undefined);
+  const [values, setValues] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    location: "",
+    linkedinUrl: "",
+  });
+  const [errors, setErrors] = useState<FieldErrors>({});
   const { country: detectedCountry, detected } = useDetectedCountry();
   const touchedCountryRef = useRef(false);
 
@@ -103,6 +134,21 @@ export function JobApplyForm({
     if (!detected || touchedCountryRef.current) return;
     setPhone((prev) => ({ ...prev, country: detectedCountry }));
   }, [detected, detectedCountry]);
+
+  const setValue =
+    (key: keyof typeof values) =>
+    (next: string): void => {
+      setValues((prev) => ({ ...prev, [key]: next }));
+      if (errors[key]) setErrors((prev) => ({ ...prev, [key]: undefined }));
+    };
+
+  /** Shows the messages under their fields and reports whether there were any. */
+  const showErrors = (found: FieldErrors): boolean => {
+    setErrors(found);
+    const first = FIELD_KEYS.find((key) => found[key]);
+    if (first) document.getElementById(FIELD_IDS[first])?.focus();
+    return first !== undefined;
+  };
 
   // Auto-grow the cover-letter textarea: starts at one line, expands to fit
   // typed/pasted content, then scrolls only once it reaches the cap. The
@@ -125,6 +171,17 @@ export function JobApplyForm({
     const form = e.currentTarget;
     const fd = new FormData(form);
 
+    // The form is noValidate, so `required` on an input stops nothing: these
+    // are the rules the CMS applies, checked before the resume is uploaded.
+    const invalid = showErrors({
+      firstName: requiredText(values.firstName, "First name", { max: 120 }) ?? undefined,
+      lastName: requiredText(values.lastName, "Last name", { max: 120 }) ?? undefined,
+      email: emailError(values.email) ?? undefined,
+      phone: validatePhone(phone, { required: false }) ?? undefined,
+      linkedinUrl: linkedinError(values.linkedinUrl) ?? undefined,
+    });
+    if (invalid) return;
+
     if (fd.get("consent_recruitment") == null) {
       setStatus({
         tone: "error",
@@ -145,27 +202,20 @@ export function JobApplyForm({
     }
     const resume = resumeFile;
 
-    const phoneInvalid = validatePhone(phone, { required: false });
-    setPhoneError(phoneInvalid ?? undefined);
-    if (phoneInvalid) {
-      document.getElementById("apply-phone")?.focus();
-      return;
-    }
-
     const turnstileToken = fd.get("cf-turnstile-response");
     const phoneE164 = toE164(phone);
-    const location = String(fd.get("location") ?? "").trim();
+    const location = values.location.trim();
     const howDidYouHear = String(fd.get("howDidYouHear") ?? "").trim();
     const coverLetter = String(fd.get("coverLetter") ?? "").trim();
-    const linkedinUrl = String(fd.get("linkedinUrl") ?? "").trim();
+    const linkedinUrl = values.linkedinUrl.trim();
 
     inFlightRef.current = true;
     setBusy(true);
     const result = await submitApplication({
       jobSlug,
-      firstName: String(fd.get("firstName") ?? "").trim(),
-      lastName: String(fd.get("lastName") ?? "").trim(),
-      email: String(fd.get("email") ?? "").trim(),
+      firstName: values.firstName.trim(),
+      lastName: values.lastName.trim(),
+      email: values.email.trim(),
       resume,
       consent: {
         snapshot: CONSENT_TEXT,
@@ -190,10 +240,14 @@ export function JobApplyForm({
       redirectToThankYou("job-application");
     } else {
       setBusy(false);
+      // A rule only the server knows still lands under the field it is about.
+      const onField = showErrors(issuesToErrors(result.issues, API_FIELDS));
       setStatus({
         tone: "error",
         title: "Submission failed",
-        message: FAILURE_MESSAGES[result.error] ?? GENERIC_FAILURE,
+        message: onField
+          ? "Check the highlighted fields, then submit again."
+          : (FAILURE_MESSAGES[result.error] ?? GENERIC_FAILURE),
       });
       inFlightRef.current = false;
     }
@@ -286,27 +340,42 @@ export function JobApplyForm({
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field
+              <TextField
+                id="firstName"
                 label="First Name"
-                name="firstName"
+                variant="careers"
                 required
+                value={values.firstName}
+                onChange={setValue("firstName")}
+                error={errors.firstName}
                 autoComplete="given-name"
+                maxLength={120}
               />
-              <Field
+              <TextField
+                id="lastName"
                 label="Last Name"
-                name="lastName"
+                variant="careers"
                 required
+                value={values.lastName}
+                onChange={setValue("lastName")}
+                error={errors.lastName}
                 autoComplete="family-name"
+                maxLength={120}
               />
             </div>
 
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field
+              <TextField
+                id="email"
                 label="Email"
-                name="email"
                 type="email"
+                variant="careers"
                 required
+                value={values.email}
+                onChange={setValue("email")}
+                error={errors.email}
                 autoComplete="email"
+                maxLength={254}
               />
               <PhoneField
                 id="apply-phone"
@@ -318,25 +387,31 @@ export function JobApplyForm({
                     touchedCountryRef.current = true;
                   }
                   setPhone(next);
-                  if (phoneError) setPhoneError(undefined);
+                  if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
                 }}
                 onBlur={() =>
-                  setPhoneError(
-                    phone.national
+                  setErrors((prev) => ({
+                    ...prev,
+                    phone: phone.national
                       ? (validatePhone(phone, { required: false }) ?? undefined)
                       : undefined,
-                  )
+                  }))
                 }
-                error={phoneError}
+                error={errors.phone}
               />
             </div>
 
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field
+              <TextField
+                id="location"
                 label="Location"
-                name="location"
+                variant="careers"
+                value={values.location}
+                onChange={setValue("location")}
+                error={errors.location}
                 placeholder="City, Country"
                 autoComplete="address-level2"
+                maxLength={160}
               />
               <SelectField
                 label="How did you hear about us?"
@@ -346,12 +421,17 @@ export function JobApplyForm({
             </div>
 
             <div className="mt-3">
-              <Field
+              <TextField
+                id="linkedinUrl"
                 label="LinkedIn URL"
-                name="linkedinUrl"
+                variant="careers"
+                value={values.linkedinUrl}
+                onChange={setValue("linkedinUrl")}
+                error={errors.linkedinUrl}
                 inputMode="url"
                 autoComplete="url"
                 placeholder="linkedin.com/in/yourname"
+                maxLength={500}
               />
             </div>
 
@@ -387,6 +467,7 @@ export function JobApplyForm({
                 id="coverLetter"
                 name="coverLetter"
                 rows={1}
+                maxLength={5000}
                 onInput={(e) => resizeCover(e.currentTarget)}
                 placeholder="A short note on why you're a great fit…"
                 className="cs-field font-sans w-full outline-none"
@@ -668,69 +749,6 @@ function FileDrop({
           {fieldError}
         </p>
       ) : null}
-    </div>
-  );
-}
-
-interface FieldProps {
-  label: string;
-  name: string;
-  type?: string;
-  required?: boolean;
-  placeholder?: string;
-  autoComplete?: string;
-  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
-}
-
-function Field({
-  label,
-  name,
-  type = "text",
-  required,
-  placeholder,
-  autoComplete,
-  inputMode,
-}: FieldProps): React.ReactElement {
-  return (
-    <div>
-      <label
-        htmlFor={name}
-        className="font-sans block"
-        style={{
-          fontSize: "var(--fs-caption)",
-          fontWeight: 500,
-          color: "rgba(17,17,17,0.7)",
-          marginBottom: "6px",
-          letterSpacing: "-0.005em",
-        }}
-      >
-        {label}
-        {required && (
-          <span aria-hidden style={{ color: ACCENT }}>
-            {" "}
-            *
-          </span>
-        )}
-      </label>
-      <input
-        id={name}
-        name={name}
-        type={type}
-        required={required}
-        placeholder={placeholder}
-        autoComplete={autoComplete}
-        inputMode={inputMode}
-        className="cs-field font-sans w-full outline-none"
-        style={{
-          height: "44px",
-          padding: "0 14px",
-          borderRadius: "10px",
-          border: "1px solid rgba(17,17,17,0.12)",
-          background: "white",
-          fontSize: "var(--fs-body)",
-          color: "#111",
-        }}
-      />
     </div>
   );
 }

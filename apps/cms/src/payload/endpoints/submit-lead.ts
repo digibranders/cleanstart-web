@@ -14,7 +14,7 @@ import { buildResourceDownloadEmail } from '../lib/email/lead-emails';
 import { extractEmail, extractName } from '../lib/lead-handlers/extract-fields';
 import { signDownloadToken } from '../lib/resources/download-token';
 import { buildUnlockCookieHeader } from '../lib/resources/unlock-cookie';
-import { reportOriginRefused, reportTurnstileRefused } from '../lib/report-refusal';
+import { reportOriginRefused, reportTurnstileRefused, reportingRejections } from '../lib/report-refusal';
 import { verifyTurnstileToken } from '../lib/turnstile';
 import { dispatchEvent } from '../lib/webhooks/dispatch';
 
@@ -114,7 +114,7 @@ export const submitLeadOptionsEndpoint: Endpoint = {
 export const submitLeadEndpoint: Endpoint = {
   path: '/submit',
   method: 'post',
-  handler: async (req) => {
+  handler: reportingRejections('lead', async (req) => {
     const origin = req.headers.get('origin');
     // Same-origin (admin UI, server-to-server) requests don't send an Origin
     // header — those proceed. Browser cross-origin requests must match the
@@ -343,7 +343,13 @@ export const submitLeadEndpoint: Endpoint = {
       const validation = validateFields(fieldDefs, data.fields);
       if (!validation.ok) {
         return json(
-          { ok: false, error: 'invalid_fields', issues: validation.issues },
+          {
+            ok: false,
+            error: 'invalid_fields',
+            issues: validation.issues,
+            // Read by the rejection report, so each form gets its own issue.
+            ...(resolvedForm.slug ? { form: resolvedForm.slug } : {}),
+          },
           { status: 400, headers: responseCors },
         );
       }
@@ -561,5 +567,5 @@ export const submitLeadEndpoint: Endpoint = {
         { status: 500, headers: responseCors },
       );
     }
-  },
+  }),
 };

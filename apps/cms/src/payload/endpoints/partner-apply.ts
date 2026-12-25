@@ -7,7 +7,7 @@ import { type BrevoSendResult, sendBrevoEmail } from '../lib/email/brevo';
 import { buildPartnerAdminEmail, buildPartnerApplicantEmail } from '../lib/partners/partner-emails';
 import { partnerSubmissionSchema } from '../lib/partners/partner-schema';
 import { DEFAULT_RATE_LIMITS, checkAndRecord } from '../lib/rate-limit';
-import { reportOriginRefused, reportTurnstileRefused } from '../lib/report-refusal';
+import { reportOriginRefused, reportTurnstileRefused, reportingRejections } from '../lib/report-refusal';
 import { verifyTurnstileToken } from '../lib/turnstile';
 
 const json = (data: unknown, init?: ResponseInit): Response =>
@@ -53,7 +53,7 @@ export const partnerApplyOptionsEndpoint: Endpoint = {
 export const partnerApplyEndpoint: Endpoint = {
   path: '/apply',
   method: 'post',
-  handler: async (req) => {
+  handler: reportingRejections('partner', async (req) => {
     const origin = req.headers.get('origin');
     if (origin != null && !isAllowedOrigin(origin)) {
       reportOriginRefused('partner', origin);
@@ -237,5 +237,5 @@ export const partnerApplyEndpoint: Endpoint = {
     }
 
     return json({ ok: true }, { headers: cors });
-  },
+  }),
 };

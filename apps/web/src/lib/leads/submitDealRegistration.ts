@@ -1,3 +1,4 @@
+import { reportUnanswered } from "@/lib/forms/report-unanswered";
 import type { AttributionSubmission } from "@/lib/attribution/types";
 const CMS_URL = process.env.NEXT_PUBLIC_CMS_URL ?? "http://localhost:3000";
 
@@ -48,11 +49,13 @@ export async function submitDealRegistration(
       }),
     });
     const json = (await res.json().catch(() => null)) as SubmitDealRegistrationResult | null;
+    if (!json) reportUnanswered("deal-registration", `http_${res.status}`);
     if (!res.ok || !json?.ok) {
       return { ok: false, error: json?.error ?? "submit_failed" };
     }
     return { ok: true };
   } catch {
+    reportUnanswered("deal-registration", "network_error");
     return { ok: false, error: "network_error" };
   }
 }

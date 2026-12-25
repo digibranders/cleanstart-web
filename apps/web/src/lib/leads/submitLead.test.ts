@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as Sentry from "@sentry/nextjs";
+
 import { submitLead } from "./submitLead";
+
+vi.mock("@sentry/nextjs", () => ({ captureMessage: vi.fn() }));
 
 const fetchMock = vi.fn();
 
@@ -140,6 +144,22 @@ describe("submitLead HubSpot context", () => {
       hutk: UTK,
       pageName: "Book a Demo | CleanStart",
     });
+  });
+
+  it("reports a post the CMS never answered, and stays quiet about an ordinary rejection", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: "invalid_fields" }, false, 400));
+    await submitLead(input);
+    expect(Sentry.captureMessage).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValue({ ok: false, status: 502, json: async () => Promise.reject(new Error("no body")) });
+    expect(await submitLead(input)).toEqual({ ok: false, error: "submit_failed" });
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    expect(await submitLead(input)).toEqual({ ok: false, error: "network_error" });
+
+    expect(vi.mocked(Sentry.captureMessage).mock.calls.map(([message]) => message)).toEqual([
+      "book-a-demo form got no answer from the CMS (http_502): a submission was not saved",
+      "book-a-demo form got no answer from the CMS (network_error): a submission was not saved",
+    ]);
   });
 
   it("sends no hutk when the cookie is absent", async () => {

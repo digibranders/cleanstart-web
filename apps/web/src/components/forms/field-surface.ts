@@ -30,6 +30,8 @@ interface VariantSpec {
   /** Overrides the `size` prop, which the careers surface does not vary. */
   fixedHeight?: string;
   label: CSSProperties;
+  /** Colour of the asterisk on a required field's label. */
+  requiredMark: string;
 }
 
 const VARIANTS: Record<FieldVariant, VariantSpec> = {
@@ -49,6 +51,7 @@ const VARIANTS: Record<FieldVariant, VariantSpec> = {
       color: "#111111",
       marginBottom: "8px",
     },
+    requiredMark: FIELD_ERROR_TEXT,
   },
   careers: {
     background: "#FFFFFF",
@@ -68,6 +71,8 @@ const VARIANTS: Record<FieldVariant, VariantSpec> = {
       letterSpacing: "-0.005em",
       marginBottom: "6px",
     },
+    // The indigo the application form already uses on its resume and consent marks.
+    requiredMark: "#4a3bf1",
   },
 };
 
@@ -75,6 +80,9 @@ export const fieldBorderColor = (variant: FieldVariant): string => VARIANTS[vari
 
 export const fieldLabelStyle = (variant: FieldVariant): CSSProperties =>
   VARIANTS[variant].label;
+
+export const fieldRequiredMark = (variant: FieldVariant): string =>
+  VARIANTS[variant].requiredMark;
 
 export interface FieldSurfaceOptions {
   variant?: FieldVariant;

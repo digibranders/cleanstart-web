@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/nextjs';
+import type { PayloadHandler } from 'payload';
 
 /**
  * A refused submission is an ordinary 403, not an exception, so nothing else
@@ -52,3 +53,66 @@ export const reportTurnstileRefused = (
     fingerprint: ['form-refusal', form, 'turnstile_failed', failure.reason, ...codes],
   });
 };
+
+// 400 covers every validation refusal; 413 and 429 turn a real visitor away
+// just the same. 403 is reported above, with its cause, by the two functions.
+const REJECTED = new Set([400, 413, 429]);
+const SAFE_NAME = /^[A-Za-z][\w.-]{0,39}$/;
+const REPORT_EVERY_MS = 60_000;
+const lastReportAt = new Map<string, number>();
+
+/**
+ * Only the name of the field: the first step of a Zod path, or the lead
+ * endpoint's `fieldName`. Never the message and never a deeper key, because
+ * both can carry what the visitor typed.
+ */
+const fieldNames = (issues: unknown): string[] => {
+  if (!Array.isArray(issues)) return [];
+  const names = issues.map((issue: { path?: unknown; fieldName?: unknown } | null) =>
+    Array.isArray(issue?.path) ? issue.path[0] : issue?.fieldName,
+  );
+  return [...new Set(names.filter((name): name is string => typeof name === 'string' && SAFE_NAME.test(name)))].sort();
+};
+
+const reportRejected = async (form: string, origin: string | null, response: Response): Promise<void> => {
+  const host = ownSiteHost(origin);
+  if (!host) return;
+  const body = (await response
+    .clone()
+    .json()
+    .catch(() => null)) as { error?: unknown; form?: unknown; issues?: unknown } | null;
+  // The lead endpoint serves every marketing form: it names the one it rejected.
+  const name = typeof body?.form === 'string' && SAFE_NAME.test(body.form) ? body.form : form;
+  const error =
+    typeof body?.error === 'string' && SAFE_NAME.test(body.error) ? body.error : `http_${response.status}`;
+  const fields = fieldNames(body?.issues);
+  const fingerprint = ['form-rejection', name, error, ...fields];
+
+  // A script that fakes our Origin can post thousands of these a minute.
+  const key = fingerprint.join('|');
+  const now = Date.now();
+  if (now - (lastReportAt.get(key) ?? 0) < REPORT_EVERY_MS) return;
+  if (lastReportAt.size > 500) lastReportAt.clear();
+  lastReportAt.set(key, now);
+
+  Sentry.captureMessage(
+    `${name} form rejected a submission from ${host}: ${error}${fields.length > 0 ? ` (${fields.join(', ')})` : ''}`,
+    { level: 'warning', tags: { form: name, rejection: error }, fingerprint },
+  );
+};
+
+/**
+ * Wraps a form endpoint so every rejection it answers is reported, whichever
+ * `return` produced it. A rejected submission is a 400 with a tidy JSON body,
+ * so without this a visitor can be turned away all day and nothing shows it.
+ * The response goes back untouched.
+ */
+export const reportingRejections =
+  (form: string, handler: PayloadHandler): PayloadHandler =>
+  async (req) => {
+    const response = await handler(req);
+    if (REJECTED.has(response.status)) {
+      await reportRejected(form, req.headers.get('origin'), response).catch(() => undefined);
+    }
+    return response;
+  };

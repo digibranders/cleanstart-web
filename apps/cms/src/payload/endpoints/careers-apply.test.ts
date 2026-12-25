@@ -3,6 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const verifyTurnstileToken = vi.fn();
 const sendBrevoEmail = vi.fn();
 
+const captureMessage = vi.fn();
+
+vi.mock('@sentry/nextjs', () => ({
+  captureMessage: (...a: unknown[]) => captureMessage(...a),
+  captureException: vi.fn(),
+}));
 vi.mock('../lib/turnstile', () => ({
   verifyTurnstileToken: (...a: unknown[]) => verifyTurnstileToken(...a),
 }));
@@ -148,6 +154,18 @@ describe('careersApplyEndpoint', () => {
   it('rejects a schema-invalid body with 400', async () => {
     const res = await runPost(makeReq({ form: buildForm({ jobSlug: 'x' }) }));
     expect(res.status).toBe(400);
+  });
+
+  it('reports an application it rejects, naming the field and nothing the applicant typed', async () => {
+    captureMessage.mockClear();
+    const res = await runPost(makeReq({ form: buildForm({ ...baseFields, email: '' }) }));
+
+    expect(res.status).toBe(400);
+    expect(captureMessage).toHaveBeenCalledTimes(1);
+    expect(captureMessage.mock.calls[0]?.[0]).toBe(
+      'careers form rejected a submission from cleanstart.com: invalid_body (email)',
+    );
+    expect(JSON.stringify(captureMessage.mock.calls[0])).not.toContain('Dana');
   });
 
   it('honeypot: returns 200 without touching uploads or email', async () => {
