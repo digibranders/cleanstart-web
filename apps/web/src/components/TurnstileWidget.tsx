@@ -51,6 +51,7 @@ const HOLD_MESSAGES = {
     "The security check failed, so it is running again. Wait for it to pass, then submit. If it keeps failing, open this page in another browser.",
   "not-loaded":
     "The security check did not load. Reload the page, or turn off any content blocker for this site, then try again.",
+  "not-needed": "The security check is not working in this browser. You can still submit.",
 } as const;
 
 interface TurnstileWidgetProps {
@@ -60,6 +61,11 @@ interface TurnstileWidgetProps {
   onError?: () => void;
   /** Called when a previously-issued token expires. */
   onExpired?: () => void;
+  /**
+   * Let the form submit without a token when the check failed or never loaded.
+   * Only for a form whose endpoint stores such a submission as unverified.
+   */
+  allowUnverified?: boolean;
   className?: string;
 }
 
@@ -79,12 +85,16 @@ interface TurnstileWidgetProps {
  * A token older than TOKEN_MAX_AGE_MS is held the same way, and the check runs
  * again, because Cloudflare would reject it.
  *
+ * `allowUnverified` skips the hold when the check itself is what failed. A check
+ * that is only unfinished, or a token that expired, still holds the form.
+ *
  * Requires NEXT_PUBLIC_TURNSTILE_SITE_KEY in the environment.
  */
 export function TurnstileWidget({
   onToken,
   onError,
   onExpired,
+  allowUnverified = false,
   className,
 }: TurnstileWidgetProps): React.ReactElement {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -116,6 +126,7 @@ export function TurnstileWidget({
       // background tab runs timers late and would post a token Cloudflare rejects.
       const expired = hasToken && Date.now() - issuedAtRef.current >= TOKEN_MAX_AGE_MS;
       if (hasToken && !expired) return;
+      if (allowUnverified && !hasToken && (!window.turnstile || failureRef.current)) return;
       event.preventDefault();
       // The form's own onSubmit is React's, which listens above this element.
       event.stopPropagation();
@@ -138,7 +149,7 @@ export function TurnstileWidget({
 
     form.addEventListener("submit", holdWithoutToken);
     return () => form.removeEventListener("submit", holdWithoutToken);
-  }, [runCheckAgain]);
+  }, [runCheckAgain, allowUnverified]);
 
   const handleReady = useCallback(() => {
     if (!containerRef.current || !window.turnstile) return;
@@ -160,6 +171,7 @@ export function TurnstileWidget({
       "error-callback": (code) => {
         failureRef.current = code ?? "unknown";
         reportWidgetError(code, window.location.hostname);
+        if (allowUnverified) setHold("not-needed");
         onError?.();
       },
       "expired-callback": () => {
@@ -168,7 +180,7 @@ export function TurnstileWidget({
         runCheckAgain();
       },
     });
-  }, [onToken, onError, onExpired, runCheckAgain]);
+  }, [onToken, onError, onExpired, runCheckAgain, allowUnverified]);
 
   return (
     <>
@@ -190,7 +202,7 @@ export function TurnstileWidget({
             aria-live="polite"
             className="mt-1.5"
             style={{
-              color: FIELD_ERROR_TEXT,
+              color: hold === "not-needed" ? "rgba(17,17,17,0.7)" : FIELD_ERROR_TEXT,
               fontFamily: "var(--font-display), 'Manrope', sans-serif",
               fontSize: "var(--fs-caption)",
               lineHeight: 1.35,

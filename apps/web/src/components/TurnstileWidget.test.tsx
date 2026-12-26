@@ -38,6 +38,7 @@ const loadTurnstile = (): void => {
 
 const mountForm = async (
   siteKey: string,
+  props: { allowUnverified?: boolean } = {},
 ): Promise<{ form: HTMLFormElement; onSubmit: ReturnType<typeof vi.fn> }> => {
   vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', siteKey);
   vi.resetModules();
@@ -49,7 +50,7 @@ const mountForm = async (
   });
   render(
     <form aria-label="apply" onSubmit={onSubmit} noValidate>
-      <TurnstileWidget />
+      <TurnstileWidget {...props} />
       <button type="submit">Submit application</button>
     </form>,
   );
@@ -244,5 +245,46 @@ describe('TurnstileWidget submit guard', () => {
     act(() => widgetOptions?.['expired-callback']?.());
 
     expect(window.turnstile?.reset).toHaveBeenCalledTimes(2);
+  });
+
+  describe('on a form that takes unverified submissions', () => {
+    const NOT_NEEDED = 'The security check is not working in this browser. You can still submit.';
+
+    it('says so when the check fails, and lets the form through', async () => {
+      const { form, onSubmit } = await mountForm(TEST_KEY, { allowUnverified: true });
+      act(() => widgetOptions?.['error-callback']?.('300010'));
+      expect(screen.getByRole('alert').textContent).toBe(NOT_NEEDED);
+
+      fireEvent.submit(form);
+
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets the form through when the Cloudflare script never arrived', async () => {
+      Reflect.deleteProperty(window, 'turnstile');
+      const { form, onSubmit } = await mountForm(TEST_KEY, { allowUnverified: true });
+
+      fireEvent.submit(form);
+
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+
+    it('still asks for a check that is only unfinished', async () => {
+      const { form, onSubmit } = await mountForm(TEST_KEY, { allowUnverified: true });
+
+      fireEvent.submit(form);
+
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert').textContent).toBe(UNCHECKED);
+    });
+
+    it('drops the message when the check then passes', async () => {
+      const { form } = await mountForm(TEST_KEY, { allowUnverified: true });
+      act(() => widgetOptions?.['error-callback']?.('300010'));
+
+      passCheck(form);
+
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
   });
 });

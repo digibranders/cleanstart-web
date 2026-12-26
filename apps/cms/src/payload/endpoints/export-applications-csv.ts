@@ -26,6 +26,7 @@ const COLUMNS = [
   ['howDidYouHear', 'Heard from'],
   ['stage', 'Stage'],
   ['notes', 'Notes'],
+  ['humanCheck', 'Human check'],
 ] as const;
 
 const IST_OFFSET_MS = 330 * 60_000;
@@ -48,6 +49,7 @@ const flatten = (doc: ApplicationDoc): Record<string, unknown> => ({
   howDidYouHear: doc.howDidYouHear ?? '',
   stage: isApplicationStage(doc.stage) ? STAGE_LABELS[doc.stage] : '',
   notes: doc.hrNotes ?? '',
+  humanCheck: doc.turnstilePassed === false ? 'Not verified' : 'Passed',
 });
 
 /**

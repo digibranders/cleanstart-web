@@ -14,6 +14,7 @@ import { NotesBox } from './NotesBox';
 import { SignInLink } from './SignInLink';
 import { StageBadge } from './StageBadge';
 import { StageMenu } from './StageMenu';
+import { UnverifiedBadge } from './UnverifiedBadge';
 import { type ApiFailure, FAILURE_TEXT, failureOf, fetchDetail, fileHref } from './api';
 import { DECISIONS } from './decisions';
 import { exactTime, fileKind, fileSize, fullName, relativeTime } from './format';
@@ -265,6 +266,7 @@ export function CandidatePanel({
               {person ? name : failure ? 'Application' : 'Loading application'}
             </h2>
             {person ? <StageBadge stage={person.stage} /> : null}
+            {person?.unverified && !person.removed ? <UnverifiedBadge /> : null}
           </div>
           {person ? (
             <>

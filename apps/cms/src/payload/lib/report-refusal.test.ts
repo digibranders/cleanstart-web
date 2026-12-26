@@ -61,6 +61,15 @@ describe('reportTurnstileRefused', () => {
     expect(new Set(prints).size).toBe(3);
     expect(secret?.[1].level).toBe('warning');
   });
+
+  it('says so, in an issue of its own, when the submission was accepted anyway', () => {
+    reportTurnstileRefused('careers', { reason: 'missing-token' });
+    reportTurnstileRefused('careers', { reason: 'missing-token' }, { accepted: true });
+
+    const [refused, accepted] = calls();
+    expect(accepted?.[0]).toBe('careers form accepted a submission without the human check (missing-token)');
+    expect(accepted?.[1].fingerprint).not.toEqual(refused?.[1].fingerprint);
+  });
 });
 
 describe('reportingRejections', () => {

@@ -221,9 +221,40 @@ describe('careersApplyEndpoint', () => {
     expect(await res.json()).toMatchObject({ error: 'resume_too_large' });
   });
 
-  it('rejects a failed Turnstile challenge with 403', async () => {
-    verifyTurnstileToken.mockResolvedValue({ ok: false, reason: 'bad' });
-    expect((await runPost(makeReq({}))).status).toBe(403);
+  it.each([
+    ['no token', { ok: false, reason: 'missing-token' }],
+    ['a rejected token', { ok: false, reason: 'invalid', codes: ['timeout-or-duplicate'] }],
+    ['Cloudflare unreachable', { ok: false, reason: 'network' }],
+  ])('saves an application whose human check failed (%s), marked as not passed', async (_name, failure) => {
+    verifyTurnstileToken.mockResolvedValue(failure);
+    const req = makeReq({});
+    expect((await runPost(req)).status).toBe(200);
+    expect(req.payload.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'career-applications',
+        data: expect.objectContaining({ resume: 99, turnstilePassed: false }),
+      }),
+    );
+    expect(captureMessage.mock.calls[0]?.[0]).toContain('careers form accepted a submission without the human check');
+  });
+
+  it('refuses a failed human check from a script that names no site', async () => {
+    verifyTurnstileToken.mockResolvedValue({ ok: false, reason: 'missing-token' });
+    const req = makeReq({ origin: null });
+    const res = await runPost(req);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: 'turnstile_failed' });
+    expect(req.payload.create).not.toHaveBeenCalled();
+  });
+
+  it('sends no email for an unverified application, so the form cannot be used to mail strangers', async () => {
+    process.env.CAREERS_EMAILS_ENABLED = 'true';
+    process.env.CAREERS_HR_EMAIL = 'hr@cleanstart.com';
+    verifyTurnstileToken.mockResolvedValue({ ok: false, reason: 'missing-token' });
+    expect((await runPost(makeReq({}))).status).toBe(200);
+    expect(sendBrevoEmail).not.toHaveBeenCalled();
+    process.env.CAREERS_HR_EMAIL = '';
+    process.env.CAREERS_EMAILS_ENABLED = '';
   });
 
   it('rejects an unpublished/closed/non-cms job with invalid_job', async () => {

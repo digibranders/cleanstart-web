@@ -34,7 +34,7 @@ export const CareerApplications: CollectionConfig = {
   admin: {
     group: 'Recruiting',
     useAsTitle: 'email',
-    defaultColumns: ['job', 'firstName', 'lastName', 'email', 'stage', 'createdAt'],
+    defaultColumns: ['job', 'turnstilePassed', 'firstName', 'lastName', 'email', 'stage', 'createdAt'],
     description: 'Job applications (append-only). Resumes are stored privately. HR screens them in the hiring portal.',
   },
   access: {
@@ -155,9 +155,14 @@ export const CareerApplications: CollectionConfig = {
     { name: 'honeypot', type: 'text', admin: { readOnly: true, position: 'sidebar' } },
     {
       name: 'turnstilePassed',
+      label: 'Human check passed',
       type: 'checkbox',
       defaultValue: true,
-      admin: { readOnly: true, position: 'sidebar' },
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description: 'No means not verified: the check failed in this browser. Often a real person, sometimes spam.',
+      },
     },
     {
       name: 'piiRedactedAt',

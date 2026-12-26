@@ -233,11 +233,17 @@ export const careersApplyEndpoint: Endpoint = {
       }
     }
 
-    // Turnstile (no exemption for careers).
+    // A failed check does not cost the applicant their application: Cloudflare
+    // also fails real people, so the row is stored with turnstilePassed=false
+    // and HR sees "Not verified" (owner decision, 2026-12-27). A browser always
+    // names the site it posts from; a script that does not is still refused.
     const turnstile = await verifyTurnstileToken(data.turnstileToken, ip);
     if (!turnstile.ok) {
-      reportTurnstileRefused('careers', turnstile);
-      return json({ ok: false, error: 'turnstile_failed', reason: turnstile.reason }, { status: 403, headers: cors });
+      const accepted = isAllowedOrigin(origin);
+      reportTurnstileRefused('careers', turnstile, { accepted });
+      if (!accepted) {
+        return json({ ok: false, error: 'turnstile_failed', reason: turnstile.reason }, { status: 403, headers: cors });
+      }
     }
 
     // Resolve the job: must be a published, open, CMS-native posting.
@@ -354,7 +360,10 @@ export const careersApplyEndpoint: Endpoint = {
     // decision, 2026-12-25): one email per application is too many for an
     // inbox and for the Brevo quota. HR reads applications in the CMS and
     // writes to shortlisted candidates itself.
-    const emailsOn = process.env.CAREERS_EMAILS_ENABLED === 'true';
+    //
+    // Never for an unverified application: a script could use the applicant
+    // confirmation to mail strangers.
+    const emailsOn = process.env.CAREERS_EMAILS_ENABLED === 'true' && turnstile.ok;
     let delivery: BrevoSendResult;
     if (!emailsOn) {
       delivery = { status: 'skipped', reason: 'careers-emails-off' };
@@ -451,7 +460,7 @@ export const careersApplyEndpoint: Endpoint = {
             error: delivery.status === 'failed' ? delivery.error : null,
           },
           stage: 'new',
-          turnstilePassed: true,
+          turnstilePassed: turnstile.ok,
           ...attributionColumns({
             utm: data.utm,
             attribution: buildAttribution({ utm: data.utm, attribution: data.attribution }),

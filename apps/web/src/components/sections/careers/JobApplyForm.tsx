@@ -493,7 +493,7 @@ export function JobApplyForm({
             </div>
 
             <div className="mt-5 flex justify-center sm:justify-start">
-              <TurnstileWidget />
+              <TurnstileWidget allowUnverified />
             </div>
 
             <button

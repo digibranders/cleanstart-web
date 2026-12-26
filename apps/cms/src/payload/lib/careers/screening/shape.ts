@@ -23,6 +23,8 @@ export type ScreeningRow = {
   hasNotes: boolean;
   /** True once the retention purge has cleared the personal data and files. */
   removed: boolean;
+  /** The human check did not pass in the applicant's browser. */
+  unverified: boolean;
   resume: ScreeningFile | null;
   coverLetterFile: ScreeningFile | null;
   /** Other applications from the same email, any role. */
@@ -60,6 +62,7 @@ export type ApplicationDoc = {
   stageChangedAt?: string | null;
   stageChangedBy?: Ref;
   piiRedactedAt?: string | null;
+  turnstilePassed?: boolean | null;
   createdAt: string;
 };
 
@@ -112,6 +115,7 @@ export const toScreeningRow = (
   stage: stageOf(doc),
   hasNotes: Boolean(doc.hrNotes?.trim()),
   removed: Boolean(doc.piiRedactedAt),
+  unverified: doc.turnstilePassed === false,
   resume: fileFor(doc.resume, files),
   coverLetterFile: fileFor(doc.coverLetterFile, files),
   otherApplications: Math.max(0, (doc.email ? (applicationsByEmail.get(doc.email) ?? 1) : 1) - 1),

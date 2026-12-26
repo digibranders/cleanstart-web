@@ -39,19 +39,23 @@ export const reportOriginRefused = (form: string, origin: string | null): void =
  * Bots fail Turnstile all day (no token, or a made-up one), so those issues are
  * long-lived and only matter when their rate jumps. Cloudflare's error codes go
  * into the grouping so a fault of ours, such as a wrong secret key, opens its
- * own issue.
+ * own issue. `accepted` is for the careers form, which stores the submission as
+ * unverified instead of refusing it.
  */
 export const reportTurnstileRefused = (
   form: string,
   failure: { reason: string; codes?: string[] | undefined },
+  { accepted = false }: { accepted?: boolean } = {},
 ): void => {
   const codes = [...(failure.codes ?? [])].sort();
   const detail = codes.length > 0 ? `${failure.reason}: ${codes.join(', ')}` : failure.reason;
-  Sentry.captureMessage(`${form} form refused a submission: turnstile_failed (${detail})`, {
-    level: 'warning',
-    tags: { form, refusal: 'turnstile_failed' },
-    fingerprint: ['form-refusal', form, 'turnstile_failed', failure.reason, ...codes],
-  });
+  const kind = accepted ? 'turnstile_unverified' : 'turnstile_failed';
+  Sentry.captureMessage(
+    accepted
+      ? `${form} form accepted a submission without the human check (${detail})`
+      : `${form} form refused a submission: turnstile_failed (${detail})`,
+    { level: 'warning', tags: { form, refusal: kind }, fingerprint: ['form-refusal', form, kind, failure.reason, ...codes] },
+  );
 };
 
 // 400 covers every validation refusal; 413 and 429 turn a real visitor away

@@ -10,6 +10,7 @@ import { cn } from '../lib/cn';
 import { Avatar, Checkbox, IconButton, Skeleton } from '../ui';
 
 import { StageBadge } from './StageBadge';
+import { UnverifiedBadge } from './UnverifiedBadge';
 import { fileHref } from './api';
 import { DECISIONS } from './decisions';
 import { exactTime, fileKind, fullName, relativeTime } from './format';
@@ -173,6 +174,7 @@ export function ApplicationsTable({
                       >
                         {name}
                       </button>
+                      {row.unverified && !row.removed ? <UnverifiedBadge /> : null}
                       {row.hasNotes ? (
                         <Tooltip content="Has notes">
                           <span className="shrink-0 text-fg-subtle">

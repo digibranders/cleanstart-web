@@ -80,11 +80,17 @@ describe('applications CSV export', () => {
     expect(res.headers.get('content-disposition')).toMatch(/^attachment; filename="applications-\d{4}-\d{2}-\d{2}\.csv"$/);
     expect(res.headers.get('cache-control')).toBe('private, no-store');
     expect(header).toBe(
-      'Applied at (IST),Role,First name,Last name,Email,Phone,Based in,LinkedIn,Heard from,Stage,Notes',
+      'Applied at (IST),Role,First name,Last name,Email,Phone,Based in,LinkedIn,Heard from,Stage,Notes,Human check',
     );
     expect(row).toContain('2026-12-25 13:04,DevOps Engineer,Asha,Verma,asha@example.com');
-    expect(row).toContain('Shortlisted,"Call Monday, 10am"');
+    expect(row).toContain('Shortlisted,"Call Monday, 10am",Passed');
     expect(row).not.toContain('203.0.113.9');
+  });
+
+  it('says which applications did not pass the human check', async () => {
+    const req = makeReq({ pages: [[doc(1, { turnstilePassed: false })]] });
+
+    expect(await (await run(req)).text()).toContain('"Call Monday, 10am",Not verified');
   });
 
   it('applies the role, stage and applied range from the query string', async () => {

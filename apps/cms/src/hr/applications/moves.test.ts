@@ -20,6 +20,7 @@ const row = (id: number, stage: ScreeningRow['stage'] = 'new'): ScreeningRow => 
   stage,
   hasNotes: false,
   removed: false,
+  unverified: false,
   resume: null,
   coverLetterFile: null,
   otherApplications: 0,

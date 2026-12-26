@@ -48,10 +48,16 @@ describe('toScreeningRow', () => {
       stage: 'new',
       hasNotes: false,
       removed: false,
+      unverified: false,
       resume: { id: 40, filename: 'Asha_Verma.pdf', mimeType: 'application/pdf', filesize: 284_000 },
       coverLetterFile: null,
       otherApplications: 1,
     });
+  });
+
+  it('marks an application whose human check did not pass, and not one from before the check was stored', () => {
+    expect(toScreeningRow({ ...doc, turnstilePassed: false }, files, new Map()).unverified).toBe(true);
+    expect(toScreeningRow({ ...doc, turnstilePassed: null }, files, new Map()).unverified).toBe(false);
   });
 
   it('never carries the request fingerprint, the spam trap, consent text or attribution', () => {

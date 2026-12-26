@@ -7,7 +7,13 @@ import { submitApplication } from '@/lib/careers/submitApplication';
 import { JobApplyForm } from './JobApplyForm';
 
 vi.mock('@/lib/careers/submitApplication', () => ({ submitApplication: vi.fn() }));
-vi.mock('@/components/TurnstileWidget', () => ({ TurnstileWidget: () => null }));
+const turnstileProps = vi.fn();
+vi.mock('@/components/TurnstileWidget', () => ({
+  TurnstileWidget: (props: object) => {
+    turnstileProps(props);
+    return null;
+  },
+}));
 vi.mock('@/components/attribution/AttributionProvider', () => ({
   useAttribution: () => ({ getAttribution: () => ({}) }),
 }));
@@ -43,6 +49,12 @@ describe('JobApplyForm', () => {
     URL.revokeObjectURL = vi.fn();
   });
   afterEach(cleanup);
+
+  it('takes an application even when the human check fails', async () => {
+    await mountReadyToSend();
+
+    expect(turnstileProps).toHaveBeenCalledWith(expect.objectContaining({ allowUnverified: true }));
+  });
 
   it('does not send an application with a blank required field, and says which under the field', async () => {
     const form = await mountReadyToSend();

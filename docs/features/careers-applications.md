@@ -20,7 +20,8 @@ POST /api/career-applications/apply        (apps/cms — collection endpoint on 
    ├─ Zod validation (lib/careers/application-schema)
    ├─ honeypot (`website` field → silent 200)
    ├─ resume mime + size check (PDF / DOC / DOCX)
-   ├─ Cloudflare Turnstile verify (no exemption for careers)
+   ├─ Cloudflare Turnstile verify: a failed check is stored with `turnstilePassed=false` and shown
+   │     to HR as "Not verified", never refused. Only a post with no allowed `Origin` gets 403
    ├─ job lookup (depth 1): must be _status=published, hiringStatus=open, source=cms  → else `invalid_job`
    │     (also derives a location string from `remote` + the job's `locations` names —
    │      e.g. "Remote", "Remote · San Jose", or "Austin, Berlin" — via lib/careers/job-location)
