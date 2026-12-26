@@ -4,6 +4,8 @@ import * as Sentry from "@sentry/nextjs";
 import Script from "next/script";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { onHumanCheckUsed } from "@/lib/forms/human-check";
+
 declare global {
   interface Window {
     turnstile?: {
@@ -12,7 +14,7 @@ declare global {
         options: {
           sitekey: string;
           callback?: (token: string) => void;
-          "error-callback"?: () => void;
+          "error-callback"?: (code?: string) => void;
           "expired-callback"?: () => void;
           theme?: "light" | "dark" | "auto";
           size?: "normal" | "compact";
@@ -35,6 +37,8 @@ const TOKEN_MAX_AGE_MS = 240_000;
 const HOLD_MESSAGES = {
   unchecked: "Finish the human check above, then submit again.",
   expired: "The human check expired. Finish it again above, then submit.",
+  failed:
+    "The security check failed, so it is running again. Wait for it to pass, then submit. If it keeps failing, open this page in another browser.",
   "not-loaded":
     "The security check did not load. Reload the page, or turn off any content blocker for this site, then try again.",
 } as const;
@@ -62,7 +66,8 @@ interface TurnstileWidgetProps {
  * says why underneath itself, the same as apps/web's widget: the CMS refuses a
  * post without a token.
  * A token older than TOKEN_MAX_AGE_MS is held the same way, and the check runs
- * again, because Cloudflare would reject it.
+ * again, because Cloudflare would reject it. A spent one is replaced after every
+ * post: Cloudflare accepts a token once.
  *
  * Requires NEXT_PUBLIC_TURNSTILE_SITE_KEY in the environment.
  */
@@ -75,16 +80,21 @@ export function TurnstileWidget({
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const [hold, setHold] = useState<keyof typeof HOLD_MESSAGES | null>(null);
-  // Set by error-callback: the script is on the page but the widget is not working.
-  const failedRef = useRef(false);
+  // Cloudflare's code for the last failure, until the check passes or runs again.
+  const failureRef = useRef<string | null>(null);
   const issuedAtRef = useRef(0);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const runCheckAgain = useCallback((): void => {
+    failureRef.current = null;
+    // Any token still on the page is spent or expired.
+    issuedAtRef.current = 0;
     if (widgetIdRef.current && window.turnstile) window.turnstile.reset(widgetIdRef.current);
   }, []);
 
   useEffect(() => () => clearTimeout(refreshTimerRef.current), []);
+
+  useEffect(() => onHumanCheckUsed(runCheckAgain), [runCheckAgain]);
 
   useEffect(() => {
     const form = containerRef.current?.closest("form");
@@ -102,15 +112,24 @@ export function TurnstileWidget({
       if (expired) {
         runCheckAgain();
         setHold("expired");
-      } else if (window.turnstile && !failedRef.current) {
-        setHold("unchecked");
-      } else {
+      } else if (!window.turnstile) {
         setHold("not-loaded");
         const host = window.location.hostname;
-        Sentry.captureMessage(`Turnstile did not load or failed on ${host}: a visitor could not submit a form`, {
+        Sentry.captureMessage(`Turnstile did not load on ${host}: a visitor could not submit a form`, {
           level: "warning",
           fingerprint: ["turnstile-not-loaded", host],
         });
+      } else if (failureRef.current) {
+        const host = window.location.hostname;
+        Sentry.captureMessage(`Turnstile check failed on ${host}: a visitor had to run it again to submit a form`, {
+          level: "warning",
+          tags: { turnstile: failureRef.current },
+          fingerprint: ["turnstile-check-failed", host],
+        });
+        runCheckAgain();
+        setHold("failed");
+      } else {
+        setHold("unchecked");
       }
       // Enter in a field at the top of a long form submits it too.
       containerRef.current?.scrollIntoView({ block: "nearest" });
@@ -130,15 +149,15 @@ export function TurnstileWidget({
       theme: "light",
       size: "normal",
       callback: (token: string) => {
-        failedRef.current = false;
+        failureRef.current = null;
         issuedAtRef.current = Date.now();
         clearTimeout(refreshTimerRef.current);
         refreshTimerRef.current = setTimeout(runCheckAgain, TOKEN_MAX_AGE_MS);
         setHold(null);
         onToken?.(token);
       },
-      "error-callback": () => {
-        failedRef.current = true;
+      "error-callback": (code) => {
+        failureRef.current = code ?? "unknown";
         onError?.();
       },
       "expired-callback": () => {

@@ -1,5 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 
+import { humanCheckUsed } from "@/lib/forms/human-check";
+
 /**
  * Relays a registration to the CMS `/api/leads/submit` endpoint. The CMS Zod
  * schema in `lead-handlers/payload-schema.ts` is the contract; the endpoint
@@ -77,5 +79,7 @@ export async function submitLead(input: SubmitLeadInput): Promise<SubmitLeadResu
   } catch {
     reportUnanswered(input.formSlug, "network_error");
     return { ok: false, error: "network_error" };
+  } finally {
+    humanCheckUsed();
   }
 }
