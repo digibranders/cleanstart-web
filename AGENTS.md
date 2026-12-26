@@ -106,6 +106,7 @@ cleanstart-website/                  monorepo · pnpm workspaces + Turborepo
 ├── packages/
 │   ├── types/                       re-exports apps/cms/payload-types
 │   ├── ui/                          @cleanstart/ui primitives + tokens (shared by cms + web)
+│   ├── fonts/                       Manrope, Sora, JetBrains Mono files + fonts.css (www, careers, events; never use next/font/google)
 │   ├── forms/                       @cleanstart/forms — business-email + E.164 rules (shared by cms + web)
 │   └── config/                      tsconfig · biome · eslint
 ├── migrations/webflow-import/       Phase H: ETL scripts

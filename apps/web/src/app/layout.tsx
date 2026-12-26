@@ -1,8 +1,7 @@
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Manrope, Sora } from "next/font/google";
 import "./globals.css";
-import { cn } from "@/lib/utils";
+import { SiteFonts } from "@/components/SiteFonts";
 import { PreviewBanner } from "@/components/PreviewBanner";
 import { ClickSpark } from "@/components/ui/ClickSpark";
 import { SearchProvider } from "@/components/search/SearchProvider";
@@ -28,35 +27,6 @@ import {
   verificationFromDefaults,
   webSiteConfigFromDefaults,
 } from "@/lib/seo/seo-defaults";
-
-// Display family — headings, section titles, card titles. Preloaded for LCP.
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-manrope",
-  display: "swap",
-  preload: true,
-  adjustFontFallback: true,
-});
-
-// Body family — paragraphs, nav, buttons, UI. Preloaded; default font-sans.
-const sora = Sora({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sora",
-  display: "swap",
-  preload: true,
-  adjustFontFallback: true,
-});
-
-// Mono family — code blocks, inline code. Not preloaded (below the fold on most pages).
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-mono",
-  display: "swap",
-  preload: false,
-});
 
 // Statically prerendered, so this metadata is baked at BUILD time — to open a
 // non-prod deploy (e.g. staging) for an SEO audit, ALLOW_INDEXING=1 must be set
@@ -169,13 +139,14 @@ export default async function RootLayout({
       lang="en"
       // AnnouncementDismissScript may set data-announcement-dismissed before hydration.
       suppressHydrationWarning
-      className={cn("font-sans", manrope.variable, sora.variable, jetbrainsMono.variable)}
+      className="font-sans"
       style={{
         ["--font-sans" as string]: "var(--font-sora)",
         ["--font-display" as string]: "var(--font-manrope)",
       }}
     >
       <head>
+        <SiteFonts />
         {/* Warm the GA4 collect origin. The GTM container is injected during
             head parse, so googletagmanager.com connects on its own;
             google-analytics.com is only reached once the GA4 tag inside it runs

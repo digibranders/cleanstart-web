@@ -9,15 +9,6 @@ vi.mock("@/lib/seo/seo-defaults", () => ({
   webSiteConfigFromDefaults: () => ({}),
 }));
 
-// next/font/google calls out to build-time font optimization that doesn't
-// run under Vitest's node environment. The module is imported for its side
-// effect (populating `variable` class names) which this test doesn't assert.
-vi.mock("next/font/google", () => ({
-  Manrope: () => ({ variable: "--font-manrope", className: "" }),
-  Sora: () => ({ variable: "--font-sora", className: "" }),
-  JetBrains_Mono: () => ({ variable: "--font-mono", className: "" }),
-}));
-
 describe("root layout canonical", () => {
   it("uses the plain path form ('/'), matching every other page's canonical style", async () => {
     const { generateMetadata } = await import("./layout");

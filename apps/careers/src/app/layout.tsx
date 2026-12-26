@@ -1,6 +1,5 @@
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Manrope, Sora } from "next/font/google";
 import type { ReactNode } from "react";
 
 import "./globals.css";
@@ -25,35 +24,9 @@ import {
   orgConfigFromDefaults,
   webSiteConfigFromDefaults,
 } from "@/lib/seo/seo-defaults";
-import { cn } from "@/lib/utils";
+import { SiteFonts } from "@/components/SiteFonts";
 import { CareersFooter } from "~/components/CareersFooter";
 import { CareersHeader } from "~/components/CareersHeader";
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-manrope",
-  display: "swap",
-  preload: true,
-  adjustFontFallback: true,
-});
-
-const sora = Sora({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sora",
-  display: "swap",
-  preload: true,
-  adjustFontFallback: true,
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-mono",
-  display: "swap",
-  preload: false,
-});
 
 const allowIndexing = isIndexingAllowed();
 
@@ -113,13 +86,14 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("font-sans", manrope.variable, sora.variable, jetbrainsMono.variable)}
+      className="font-sans"
       style={{
         ["--font-sans" as string]: "var(--font-sora)",
         ["--font-display" as string]: "var(--font-manrope)",
       }}
     >
       <head>
+        <SiteFonts />
         <link rel="preconnect" href="https://www.google-analytics.com" crossOrigin="" />
         {/* Order is load-bearing: the Consent Mode default must be queued before the container boots. */}
         <ConsentModeScript />
