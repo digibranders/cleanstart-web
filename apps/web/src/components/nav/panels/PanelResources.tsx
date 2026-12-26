@@ -37,7 +37,11 @@ function humanAge(iso: string): string {
   if (ms < day) return "today";
   if (ms < 7 * day) return `${Math.round(ms / day)}d ago`;
   if (ms < 30 * day) return `${Math.round(ms / (7 * day))}w ago`;
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 function metaLine(s: FeedSource): string {
@@ -45,6 +49,7 @@ function metaLine(s: FeedSource): string {
     return new Date(s.startsAt).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
+      timeZone: "UTC",
     });
   }
   return s.readMinutes
@@ -94,7 +99,10 @@ function FeedMeta({ s }: { s: FeedSource }) {
     <div className="flex items-center gap-2">
       <span className={TYPE_LABEL}>{s.type}</span>
       <span className="text-white/20">·</span>
-      <span className="text-[10px] text-white/40">{metaLine(s)}</span>
+      {/* The page is cached, so "3d ago" can be "4d ago" by the time a browser hydrates it. */}
+      <span className="text-[10px] text-white/40" suppressHydrationWarning>
+        {metaLine(s)}
+      </span>
     </div>
   );
 }
