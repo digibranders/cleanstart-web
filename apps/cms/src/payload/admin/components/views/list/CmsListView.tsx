@@ -18,11 +18,14 @@ import {
   useListQuery,
   useStepNav,
 } from '@payloadcms/ui';
+import { useRouter } from 'next/navigation';
 import type { ListViewClientProps } from 'payload';
-import type { ReactElement } from 'react';
+import type { MouseEvent, ReactElement } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { isExportableCollection } from '../../../../lib/export/exportable-collections';
+import { listAddressKey, listOrderKey } from '../../Applications/neighbours';
+import { MenuSelect } from '../../MenuSelect';
 
 import { ColumnPicker } from './ColumnPicker';
 import { ColumnResizer } from './ColumnResizer';
@@ -33,6 +36,9 @@ import { useSavedViews } from './SavedViews';
 
 /** Dispatched to ColumnResizer to clear all per-editor column widths. */
 const COLUMN_RESET_EVENT = 'cs-col-resize:reset';
+
+/** Lists where a click anywhere on a row opens it. */
+const ROW_OPENS: ReadonlySet<string> = new Set(['career-applications', 'resumes']);
 
 /**
  * Wave 3 — single shared client list view for every collection.
@@ -221,6 +227,33 @@ export const CmsListView = (props: ListViewClientProps): ReactElement => {
     setStepNav([{ label: collectionLabel, url: `${adminRoute}/collections/${collectionSlug}` }]);
   }, [setStepNav, collectionLabel, adminRoute, collectionSlug]);
 
+  const router = useRouter();
+  const rowOpens = ROW_OPENS.has(collectionSlug);
+  const docs = data?.docs;
+
+  // An open document steps to the next one in the order of this list.
+  useEffect(() => {
+    if (!rowOpens || !docs) return;
+    try {
+      sessionStorage.setItem(listOrderKey(collectionSlug), JSON.stringify(docs.map((doc) => doc.id)));
+      sessionStorage.setItem(listAddressKey(collectionSlug), window.location.search);
+    } catch {
+      // Storage is blocked: the document opens without previous and next.
+    }
+  }, [rowOpens, docs, collectionSlug]);
+
+  // A shortcut for the mouse. The link in the row's first cell is the way in for the keyboard.
+  const openRow = (event: MouseEvent<HTMLElement>): void => {
+    const target = event.target as HTMLElement;
+    if (!rowOpens || event.defaultPrevented || target.closest('a, button, input, label, select, .cell-_select')) return;
+    if (window.getSelection()?.toString()) return;
+    const id = target.closest<HTMLElement>('tbody tr[data-id]')?.dataset.id;
+    if (!id) return;
+    const url = `${adminRoute}/collections/${collectionSlug}/${encodeURIComponent(id)}`;
+    if (event.metaKey || event.ctrlKey) window.open(url, '_blank', 'noopener');
+    else router.push(url);
+  };
+
   return (
     <SelectionProvider docs={data?.docs ?? []} totalDocs={data?.totalDocs ?? 0}>
       <TableColumnsProvider collectionSlug={collectionSlug} columnState={columnState}>
@@ -257,9 +290,11 @@ export const CmsListView = (props: ListViewClientProps): ReactElement => {
             ) : null}
 
             {BeforeListTable}
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: every row also holds a real link to the same page */}
             <section
-              className={`cs-list__table${isEmpty ? ' cs-list__table--empty' : ''}`}
+              className={`cs-list__table${isEmpty ? ' cs-list__table--empty' : ''}${rowOpens ? ' cs-list__table--row-opens' : ''}`}
               aria-label={`${collectionLabel} list`}
+              onClick={openRow}
             >
               {isEmpty ? (
                 isFiltered ? (
@@ -348,21 +383,18 @@ export const CmsListView = (props: ListViewClientProps): ReactElement => {
                     </div>
                   ) : null}
 
-                  <label className="cs-list__per-page">
-                    <span className="cs-list__per-page-label">Per page</span>
-                    <select
-                      className="cs-native-select cs-list__per-page-select"
-                      value={currentLimit}
-                      onChange={(e) => onPerPageChange(Number(e.target.value))}
-                      aria-label="Rows per page"
-                    >
-                      {perPageOptions.map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <div className="cs-list__per-page">
+                    <span className="cs-list__per-page-label" aria-hidden="true">
+                      Per page
+                    </span>
+                    <MenuSelect
+                      className="cs-list__per-page-select"
+                      value={String(currentLimit)}
+                      ariaLabel="Rows per page"
+                      options={perPageOptions.map((n) => ({ value: String(n), label: String(n) }))}
+                      onChange={(next) => onPerPageChange(Number(next))}
+                    />
+                  </div>
                 </div>
               </nav>
             ) : null}

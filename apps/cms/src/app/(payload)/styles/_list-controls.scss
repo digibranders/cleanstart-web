@@ -463,12 +463,10 @@
   white-space: nowrap;
 }
 
-// Compact override on the shared `.cs-native-select` primitive — auto
-// width + the 30px control rhythm the rest of the list chrome uses.
-.cs-list__per-page-select {
-  width: auto;
+// The 30px control rhythm of the pagination strip.
+.cs-menu-select.cs-list__per-page-select {
   height: 30px;
-  padding: 0 30px 0 10px;
+  padding-inline: 10px;
   font-size: 12px;
   font-feature-settings: 'tnum' 1;
 }

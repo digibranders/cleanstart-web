@@ -1,11 +1,12 @@
-import type { Endpoint } from 'payload';
+import type { Endpoint, PayloadRequest, Where } from 'payload';
+import { z } from 'zod';
 
 import { userId } from '../access/typed-user';
-import { invalid, json, refuseUnlessScreener } from '../lib/careers/screening/http';
+import { invalid, json, readJson, refuseUnlessScreener } from '../lib/careers/screening/http';
 import { CsvQuerySchema } from '../lib/careers/screening/schema';
 import type { ApplicationDoc } from '../lib/careers/screening/shape';
 import { loadActiveJobIds } from '../lib/careers/screening/store';
-import { buildScreeningWhere } from '../lib/careers/screening/where';
+import { buildScreeningWhere, matchEveryWord } from '../lib/careers/screening/where';
 import { STAGE_LABELS, isApplicationStage } from '../lib/careers/stages';
 import { toCsv } from '../lib/csv';
 import { extractRequestMeta } from '../lib/request-meta';
@@ -53,12 +54,79 @@ const flatten = (doc: ApplicationDoc): Record<string, unknown> => ({
 });
 
 /**
+ * Admin, editor and hr. Writes an audit-log row first and does not hand over
+ * the file if that fails: this puts applicant data on someone's computer, so
+ * it must leave a trace. `filter` is what the trace says was exported.
+ */
+const exportWhere = async (req: PayloadRequest, where: Where, filter: Record<string, unknown>): Promise<Response> => {
+  const rows: Record<string, unknown>[] = [];
+  let truncated = false;
+  for (let page = 1; ; page += 1) {
+    if (page > APPLICATIONS_CSV_HARD_CAP_PAGES) {
+      truncated = true;
+      break;
+    }
+    const found = await req.payload.find({
+      collection: 'career-applications',
+      where,
+      limit: APPLICATIONS_CSV_PAGE_SIZE,
+      page,
+      sort: ['-createdAt', '-id'],
+      depth: 0,
+      overrideAccess: false,
+      req,
+    });
+    for (const doc of found.docs as unknown as ApplicationDoc[]) rows.push(flatten(doc));
+    if (!found.hasNextPage) break;
+  }
+
+  try {
+    const meta = extractRequestMeta(req.headers);
+    await req.payload.create({
+      collection: 'audit-log',
+      data: {
+        timestamp: new Date().toISOString(),
+        action: 'career_applications_exported',
+        targetCollection: 'career-applications',
+        targetId: 'bulk',
+        actorUserId: userId(req.user),
+        requestIp: meta.ip,
+        userAgent: meta.userAgent ?? null,
+        acceptLanguage: meta.acceptLanguage ?? null,
+        proxyChainLength: meta.proxyChainLength,
+        metadata: { rowCount: rows.length, truncated, filter },
+      },
+      overrideAccess: true,
+    });
+  } catch (error) {
+    req.payload.logger.error(
+      { err: error instanceof Error ? error.message : String(error) },
+      'Applications CSV export refused: the audit-log row could not be written',
+    );
+    return json({ ok: false, error: 'audit_failed' }, 500);
+  }
+
+  const headers: Record<string, string> = {
+    'content-type': 'text/csv; charset=utf-8',
+    'content-disposition': `attachment; filename="applications-${new Date().toISOString().slice(0, 10)}.csv"`,
+    'cache-control': 'private, no-store',
+  };
+  if (truncated) headers['x-applications-truncated-at'] = String(APPLICATIONS_CSV_HARD_CAP_ROWS);
+  return new Response(
+    toCsv(
+      COLUMNS.map(([key]) => key),
+      rows,
+      COLUMNS.map(([, label]) => label),
+    ),
+    { status: 200, headers },
+  );
+};
+
+/**
  * GET /api/career-applications/export-csv?job=&stage=&applied=
  *
- * Admin, editor and hr. Exports the screening columns for the role, stage and
- * applied range in the query string, which holds ids and enum values only.
- * Writes an audit-log row first and does not hand over the file if that fails:
- * this puts applicant data on someone's computer, so it must leave a trace.
+ * Exports the screening columns for the role, stage and applied range in the
+ * query string, which holds ids and enum values only.
  */
 export const exportApplicationsCsvEndpoint: Endpoint = {
   path: '/export-csv',
@@ -70,71 +138,39 @@ export const exportApplicationsCsvEndpoint: Endpoint = {
     const parsed = CsvQuerySchema.safeParse(query);
     if (!parsed.success) return invalid(parsed.error.issues);
     const filter = parsed.data;
-
     const where = buildScreeningWhere(filter, {
       activeJobIds: 'jobId' in filter ? [] : await loadActiveJobIds(req.payload),
       now: new Date(),
     });
-    const rows: Record<string, unknown>[] = [];
-    let truncated = false;
-    for (let page = 1; ; page += 1) {
-      if (page > APPLICATIONS_CSV_HARD_CAP_PAGES) {
-        truncated = true;
-        break;
-      }
-      const found = await req.payload.find({
-        collection: 'career-applications',
-        where,
-        limit: APPLICATIONS_CSV_PAGE_SIZE,
-        page,
-        sort: ['-createdAt', '-id'],
-        depth: 0,
-        overrideAccess: false,
-        req,
-      });
-      for (const doc of found.docs as unknown as ApplicationDoc[]) rows.push(flatten(doc));
-      if (!found.hasNextPage) break;
-    }
+    return exportWhere(req, where, filter);
+  },
+};
 
-    try {
-      const meta = extractRequestMeta(req.headers);
-      await req.payload.create({
-        collection: 'audit-log',
-        data: {
-          timestamp: new Date().toISOString(),
-          action: 'career_applications_exported',
-          targetCollection: 'career-applications',
-          targetId: 'bulk',
-          actorUserId: userId(req.user),
-          requestIp: meta.ip,
-          userAgent: meta.userAgent ?? null,
-          acceptLanguage: meta.acceptLanguage ?? null,
-          proxyChainLength: meta.proxyChainLength,
-          metadata: { rowCount: rows.length, truncated, filter },
-        },
-        overrideAccess: true,
-      });
-    } catch (error) {
-      req.payload.logger.error(
-        { err: error instanceof Error ? error.message : String(error) },
-        'Applications CSV export refused: the audit-log row could not be written',
-      );
-      return json({ ok: false, error: 'audit_failed' }, 500);
-    }
+const ListedSchema = z
+  .object({ where: z.record(z.string(), z.unknown()).optional(), search: z.string().max(100).optional() })
+  .strict();
 
-    const headers: Record<string, string> = {
-      'content-type': 'text/csv; charset=utf-8',
-      'content-disposition': `attachment; filename="applications-${new Date().toISOString().slice(0, 10)}.csv"`,
-      'cache-control': 'private, no-store',
-    };
-    if (truncated) headers['x-applications-truncated-at'] = String(APPLICATIONS_CSV_HARD_CAP_ROWS);
-    return new Response(
-      toCsv(
-        COLUMNS.map(([key]) => key),
-        rows,
-        COLUMNS.map(([, label]) => label),
-      ),
-      { status: 200, headers },
+/**
+ * POST /api/career-applications/export-csv
+ *
+ * Exports what the CMS list shows. The filters and search text travel in the
+ * body, so a name never reaches a URL or an access log; the trace only says
+ * that a search was used. Payload checks the filter as the signed-in user.
+ */
+export const exportListedApplicationsCsvEndpoint: Endpoint = {
+  path: '/export-csv',
+  method: 'post',
+  handler: async (req) => {
+    const refused = refuseUnlessScreener(req);
+    if (refused) return refused;
+    const parsed = ListedSchema.safeParse(await readJson(req));
+    if (!parsed.success) return invalid(parsed.error.issues);
+    const where = (parsed.data.where ?? {}) as Where;
+    const words = matchEveryWord(parsed.data.search);
+    return exportWhere(
+      req,
+      { and: [...(Object.keys(where).length > 0 ? [where] : []), ...words] },
+      { where, searched: words.length > 0 },
     );
   },
 };

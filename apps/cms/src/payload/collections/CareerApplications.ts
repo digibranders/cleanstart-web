@@ -10,7 +10,9 @@ import {
   screeningUpdateEndpoint,
 } from '../endpoints/careers-screening';
 import { screeningFileEndpoint } from '../endpoints/careers-screening-file';
-import { exportApplicationsCsvEndpoint } from '../endpoints/export-applications-csv';
+import { exportApplicationsCsvEndpoint, exportListedApplicationsCsvEndpoint } from '../endpoints/export-applications-csv';
+import { splitListSearch } from '../lib/careers/list-search';
+import { SEARCH_FIELDS } from '../lib/careers/screening/where';
 import { APPLICATION_STAGES, STAGE_LABELS } from '../lib/careers/stages';
 import { normalizeOptionalUrlHook, validateOptionalUrl } from '../lib/url-shape';
 
@@ -23,7 +25,7 @@ import { normalizeOptionalUrlHook, validateOptionalUrl } from '../lib/url-shape'
  *
  * What the applicant sent never changes after it is stored. The screening
  * fields (stage, hrNotes and the two stamps) are HR's own and move only
- * through the hiring portal's screening endpoint, so the generic update path
+ * through the screening endpoint, so the generic update path
  * stays closed for the whole collection.
  */
 const portalOnly = { update: (): boolean => false };
@@ -31,11 +33,24 @@ const portalOnly = { update: (): boolean => false };
 export const CareerApplications: CollectionConfig = {
   slug: 'career-applications',
   labels: { singular: 'Application', plural: 'Applications' },
+  disableBulkEdit: true,
   admin: {
     group: 'Recruiting',
     useAsTitle: 'email',
-    defaultColumns: ['job', 'turnstilePassed', 'firstName', 'lastName', 'email', 'stage', 'createdAt'],
-    description: 'Job applications (append-only). Resumes are stored privately. HR screens them in the hiring portal.',
+    defaultColumns: ['applicant', 'job', 'stage', 'resume', 'received', 'location'],
+    // Search runs over these; splitListSearch below makes a full name match.
+    listSearchableFields: [...SEARCH_FIELDS],
+    components: {
+      views: {
+        edit: { root: { Component: '@/payload/admin/components/Applications/ApplicationView.tsx#ApplicationView' } },
+      },
+    },
+  },
+  hooks: {
+    beforeOperation: [
+      ({ args, operation }) =>
+        operation === 'read' && 'where' in args && args.where ? { ...args, where: splitListSearch(args.where) } : args,
+    ],
   },
   access: {
     read: isAdminEditorOrHr,
@@ -52,8 +67,21 @@ export const CareerApplications: CollectionConfig = {
     screeningDetailEndpoint,
     screeningFileEndpoint,
     exportApplicationsCsvEndpoint,
+    exportListedApplicationsCsvEndpoint,
   ],
   fields: [
+    {
+      name: 'applicant',
+      type: 'ui',
+      label: 'Applicant',
+      admin: { components: { Cell: '@/payload/admin/components/Applications/ApplicantCell.tsx#ApplicantCell' } },
+    },
+    {
+      name: 'received',
+      type: 'ui',
+      label: 'Applied (IST)',
+      admin: { components: { Cell: '@/payload/admin/components/Applications/PlainCells.tsx#ReceivedCell' } },
+    },
     { name: 'job', type: 'relationship', relationTo: 'jobs', required: true },
     {
       name: 'jobTitleSnapshot',
@@ -73,8 +101,16 @@ export const CareerApplications: CollectionConfig = {
     { name: 'firstName', type: 'text' },
     { name: 'lastName', type: 'text' },
     { name: 'email', type: 'email' },
-    { name: 'phone', type: 'text' },
-    { name: 'location', type: 'text', admin: { description: 'Where the applicant is based (free text).' } },
+    { name: 'phone', type: 'text', admin: { components: { Cell: '@/payload/admin/components/Applications/PlainCells.tsx#TextCell' } } },
+    {
+      name: 'location',
+      type: 'text',
+      label: 'Based in',
+      admin: {
+        description: 'Where the applicant is based (free text).',
+        components: { Cell: '@/payload/admin/components/Applications/PlainCells.tsx#TextCell' },
+      },
+    },
     {
       name: 'howDidYouHear',
       type: 'text',
@@ -96,7 +132,12 @@ export const CareerApplications: CollectionConfig = {
     // Not `required`: the careers-apply endpoint refuses a submission without a
     // resume, and the link has to clear when the purge or an erasure deletes
     // the file.
-    { name: 'resume', type: 'relationship', relationTo: 'resumes' },
+    {
+      name: 'resume',
+      type: 'relationship',
+      relationTo: 'resumes',
+      admin: { components: { Cell: '@/payload/admin/components/Applications/ResumeCell.tsx#ResumeCell' } },
+    },
     {
       name: 'stage',
       type: 'select',
@@ -105,14 +146,14 @@ export const CareerApplications: CollectionConfig = {
       index: true,
       options: APPLICATION_STAGES.map((value) => ({ label: STAGE_LABELS[value], value })),
       access: portalOnly,
-      admin: { readOnly: true, position: 'sidebar', description: 'Set in the hiring portal.' },
+      admin: { readOnly: true, position: 'sidebar', description: 'Set on the application page.' },
     },
     {
       name: 'hrNotes',
       type: 'textarea',
       maxLength: 5000,
       access: portalOnly,
-      admin: { readOnly: true, description: 'HR notes, written in the hiring portal.' },
+      admin: { readOnly: true, description: 'HR notes, written on the application page.' },
     },
     {
       name: 'stageChangedAt',

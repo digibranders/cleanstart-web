@@ -17,8 +17,8 @@ import { StageMenu } from './StageMenu';
 import { UnverifiedBadge } from './UnverifiedBadge';
 import { type ApiFailure, FAILURE_TEXT, failureOf, fetchDetail, fileHref } from './api';
 import { DECISIONS } from './decisions';
-import { exactTime, fileKind, fileSize, fullName, relativeTime } from './format';
-import { readAfterSaves } from './note-saves';
+import { exactTime, fileKind, fileSize, fullName, relativeTime } from '../../payload/lib/careers/format';
+import { readAfterSaves } from '../../payload/lib/careers/note-saves';
 
 const LINK = 'rounded-xs text-accent-fg hover:underline';
 

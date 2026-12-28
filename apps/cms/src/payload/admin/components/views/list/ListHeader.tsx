@@ -5,7 +5,10 @@ import Link from 'next/link';
 import type { ChangeEvent, ReactElement, ReactNode, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
+import { ExportApplicationsButton } from '../../Applications/ExportApplicationsButton';
+import { MenuSelect } from '../../MenuSelect';
 import { ListFilterBar } from './filters/ListFilterBar';
+import { LIST_SORTS } from './filters/list-filter-config';
 
 type Props = {
   readonly collectionLabel: string;
@@ -33,7 +36,10 @@ export const ListHeader = (props: Props): ReactElement => {
     menuAnchorRef,
     onMenuToggle,
   } = props;
-  const { query, handleSearchChange } = useListQuery();
+  const { query, handleSearchChange, refineListData } = useListQuery();
+  const sorts = LIST_SORTS[props.collectionSlug];
+  const isApplications = props.collectionSlug === 'career-applications';
+  const sort = typeof query.sort === 'string' && query.sort ? query.sort : '-createdAt';
   const [search, setSearch] = useState<string>(() =>
     typeof query.search === 'string' ? query.search : '',
   );
@@ -71,7 +77,7 @@ export const ListHeader = (props: Props): ReactElement => {
         </div>
         {description ? <div className="cs-list__description">{description}</div> : null}
       </div>
-      <div className="cs-list__controls">
+      <div className={`cs-list__controls${sorts ? ' cs-list__controls--row' : ''}`}>
         <ListFilterBar collectionSlug={props.collectionSlug} />
         <label className="cs-list__search">
           <span className="cs-visually-hidden">Search {collectionLabel}</span>
@@ -79,10 +85,20 @@ export const ListHeader = (props: Props): ReactElement => {
             type="search"
             value={search}
             onChange={onChange}
-            placeholder={`Search ${collectionLabel.toLowerCase()}…`}
+            placeholder={isApplications ? 'Name, email, phone or city' : `Search ${collectionLabel.toLowerCase()}…`}
             className="cs-list__search-input"
           />
         </label>
+        {sorts ? (
+          <MenuSelect
+            value={sort}
+            placeholder="Sorted by column"
+            ariaLabel={`Sort ${collectionLabel.toLowerCase()}`}
+            options={sorts}
+            onChange={(next) => void refineListData?.({ sort: next, page: 1 })}
+          />
+        ) : null}
+        {isApplications ? <ExportApplicationsButton /> : null}
         <button
           ref={menuAnchorRef}
           type="button"

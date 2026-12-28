@@ -86,3 +86,34 @@ describe('whereWithSelections', () => {
     expect(next).toEqual({ authors: { in: ['9'] } });
   });
 });
+
+describe('date ranges', () => {
+  const DATES: ReadonlyArray<ListFilterFieldConfig> = [{ kind: 'date', name: 'createdAt', label: 'Applied' }];
+
+  it('covers whole days in India time, the last day included', () => {
+    expect(whereWithSelections({}, DATES, { createdAt: ['2026-12-20', '2026-12-25'] })).toEqual({
+      createdAt: { greater_than_equal: '2026-12-19T18:30:00.000Z', less_than: '2026-12-25T18:30:00.000Z' },
+    });
+  });
+
+  it('can be open at either end', () => {
+    expect(whereWithSelections({}, DATES, { createdAt: ['2026-12-20', ''] })).toEqual({
+      createdAt: { greater_than_equal: '2026-12-19T18:30:00.000Z' },
+    });
+    expect(whereWithSelections({}, DATES, { createdAt: ['', '2026-12-25'] })).toEqual({
+      createdAt: { less_than: '2026-12-25T18:30:00.000Z' },
+    });
+  });
+
+  it('reads back the days it wrote', () => {
+    for (const days of [['2026-12-20', '2026-12-25'], ['2026-12-20', ''], ['', '2026-12-25']]) {
+      const where = whereWithSelections({}, DATES, { createdAt: days });
+      expect(selectionsFromWhere(where, DATES)).toEqual({ createdAt: days });
+    }
+    expect(selectionsFromWhere({}, DATES)).toEqual({ createdAt: [] });
+  });
+
+  it('drops a day that is not a date', () => {
+    expect(whereWithSelections({}, DATES, { createdAt: ['2026-13-99', ''] })).toEqual({});
+  });
+});

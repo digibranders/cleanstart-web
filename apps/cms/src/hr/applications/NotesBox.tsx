@@ -8,7 +8,7 @@ import { Textarea } from '../ui';
 
 import { SignInLink } from './SignInLink';
 import { type ApiFailure, FAILURE_TEXT, failureOf, saveNotes } from './api';
-import { saveInOrder } from './note-saves';
+import { saveInOrder } from '../../payload/lib/careers/note-saves';
 
 type State = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'failed'; why: ApiFailure | null };
 

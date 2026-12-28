@@ -313,6 +313,7 @@ export default buildConfig({
         // rewrote cell DOM via a global MutationObserver and crashed
         // React's reconciler on sort (removeChild NotFoundError).
         './payload/admin/components/ToastBus.tsx#ToastBus',
+        './payload/admin/components/BackButtonFix.tsx#BackButtonFix',
         // Note: SchedulePublishDialog is NOT mounted here as a global action.
         // The Cmd/Ctrl-Shift-S shortcut is wired inside CmsPublishButton so
         // only one dialog instance ever mounts, eliminating the duplicate-
