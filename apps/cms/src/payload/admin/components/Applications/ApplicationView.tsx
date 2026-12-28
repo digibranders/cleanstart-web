@@ -1,58 +1,20 @@
 import Link from 'next/link';
 import type { DocumentViewServerProps } from 'payload';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
-import { exactTime, fullName } from '../../../lib/careers/format';
+import { exactTime } from '../../../lib/careers/format';
 import { loadDetail } from '../../../lib/careers/screening/detail';
 import type { ApplicationDoc, ScreeningDetail } from '../../../lib/careers/screening/shape';
 import { STAGE_LABELS } from '../../../lib/careers/stages';
-import { IST, type SubmissionDoc, istTime, submissionFacts } from '../../../lib/careers/submission-facts';
+import { IST, type SubmissionDoc, submissionFacts } from '../../../lib/careers/submission-facts';
 
-import { ApplicationNav } from './ApplicationNav';
-import { CopyButton } from './CopyButton';
+import { ApplicantHeading, ContactCard, Fact, stageChange } from './ApplicantFacts';
 import { FileViewer } from './FileViewer';
-import { HumanCheckFlag } from './HumanCheckFlag';
+import { ListNav } from './ListNav';
 import { NotesField } from './NotesField';
 import { StageControl } from './StageControl';
 
 const LIST = '/admin/collections/career-applications';
-
-const Fact = ({ label, children }: { readonly label: string; readonly children: ReactNode }): ReactElement => (
-  <div className="cs-application__fact">
-    <dt>{label}</dt>
-    <dd>{children || <span className="cs-applicant__sub">Not given</span>}</dd>
-  </div>
-);
-
-const Contact = ({ person }: { readonly person: ScreeningDetail }): ReactElement => (
-  <dl className="cs-application__facts">
-    <Fact label="Email">
-      {person.email ? (
-        <>
-          <a href={`mailto:${person.email}`}>{person.email}</a>
-          <CopyButton what="Email" value={person.email} />
-        </>
-      ) : null}
-    </Fact>
-    <Fact label="Phone">
-      {person.phone ? (
-        <>
-          <a href={`tel:${person.phone}`}>{person.phone}</a>
-          <CopyButton what="Phone number" value={person.phone} />
-        </>
-      ) : null}
-    </Fact>
-    <Fact label="Based in">{person.location}</Fact>
-    <Fact label="LinkedIn">
-      {person.linkedinUrl ? (
-        <a href={person.linkedinUrl} target="_blank" rel="noreferrer">
-          {person.linkedinUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
-        </a>
-      ) : null}
-    </Fact>
-    <Fact label="Heard from">{person.howDidYouHear}</Fact>
-  </dl>
-);
 
 const Others = ({ others }: Pick<ScreeningDetail, 'others'>): ReactElement | null =>
   others.length === 0 ? null : (
@@ -80,20 +42,12 @@ const Others = ({ others }: Pick<ScreeningDetail, 'others'>): ReactElement | nul
  */
 export const ApplicationView = async ({ doc, initPageResult }: DocumentViewServerProps): Promise<ReactElement> => {
   const person = await loadDetail(initPageResult.req, doc as unknown as ApplicationDoc);
-  const name = fullName(person);
 
   return (
     <div className="cs-application">
       <header className="cs-application__head">
-        <ApplicationNav key={person.id} id={person.id} />
-        <h1 className="cs-application__name">
-          {name}
-          {person.unverified && !person.removed ? <HumanCheckFlag /> : null}
-        </h1>
-        <p className="cs-application__role">
-          {[person.roleTitle, person.roleLocation].filter(Boolean).join(', ')}
-          <span className="cs-applicant__sub"> Applied {istTime(person.appliedAt)}</span>
-        </p>
+        <ListNav key={person.id} collectionSlug="career-applications" plural="Applications" singular="Application" id={person.id} />
+        <ApplicantHeading person={person} />
       </header>
 
       <div className="cs-application__body">
@@ -103,14 +57,11 @@ export const ApplicationView = async ({ doc, initPageResult }: DocumentViewServe
               key={`stage-${person.id}`}
               id={person.id}
               stage={person.stage}
-              changed={person.stageChangedAt ? `${person.stageChangedBy ? `Set by ${person.stageChangedBy}` : 'Set'} on ${istTime(person.stageChangedAt)}` : ''}
+              changed={stageChange(person)}
             />
             {person.removed ? null : <NotesField key={`notes-${person.id}`} id={person.id} saved={person.notes} />}
           </section>
-          <section className="cs-application__card">
-            <h2 className="cs-application__heading">Contact</h2>
-            {person.removed ? <p>Personal details and the resume were removed after 365 days.</p> : <Contact person={person} />}
-          </section>
+          <ContactCard person={person} />
           <Others others={person.others} />
           <details className="cs-application__card">
             <summary className="cs-application__heading">How this application was sent</summary>

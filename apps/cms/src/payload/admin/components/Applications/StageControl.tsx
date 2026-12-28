@@ -5,7 +5,6 @@ import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 
 import { APPLICATION_STAGES, type ApplicationStage, STAGE_LABELS } from '../../../lib/careers/stages';
-
 import { MenuSelect } from '../MenuSelect';
 
 import { moveApplications } from './update';
@@ -20,11 +19,14 @@ export const StageControl = ({
   id,
   stage: saved,
   changed,
+  onChanged,
 }: {
   readonly id: number;
   readonly stage: ApplicationStage;
   /** Who set the stage and when, or empty when it was never changed. */
   readonly changed: string;
+  /** Loads the application again. Needed where the page was not built on the server. */
+  readonly onChanged?: () => void;
 }): ReactElement => {
   const router = useRouter();
   const [stage, setStage] = useState(saved);
@@ -38,7 +40,7 @@ export const StageControl = ({
     const before = stage;
     setStage(next);
     setBusy(true);
-    if (!(await moveApplications([id], next, () => router.refresh()))) setStage(before);
+    if (!(await moveApplications([id], next, onChanged ?? (() => router.refresh())))) setStage(before);
     setBusy(false);
   };
 

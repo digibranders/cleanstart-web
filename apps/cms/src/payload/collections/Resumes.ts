@@ -87,7 +87,7 @@ export const Resumes: CollectionConfig = {
       admin: {
         components: {
           Cell: '@/payload/admin/components/Applications/ResumeOwner.tsx#ResumeOwnerCell',
-          Field: '@/payload/admin/components/Applications/ResumeOwner.tsx#ResumeOwnerField',
+          Field: '@/payload/admin/components/Applications/ResumePage.tsx#ResumePage',
         },
       },
     },

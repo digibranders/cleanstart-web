@@ -272,6 +272,9 @@
     li { display: grid; }
   }
 
+  &__open { justify-content: center; }
+  &__waiting { min-height: 320px; }
+
   &__letter { max-width: 68ch; margin: var(--cs-space-3) 0 0; line-height: 1.6; white-space: pre-line; }
 }
 
@@ -307,7 +310,17 @@
   }
 }
 
-.cs-resume { display: grid; gap: var(--cs-space-4); }
+// The resume page draws its own heading and spacing inside Payload's form.
+.collection-edit--resumes {
+  .document-fields__edit { padding: 0; }
+  .document-fields__main { padding-right: 0; }
+
+  // Seen by admins only, see above.
+  .file-field { margin: var(--cs-space-6) var(--cs-space-6) 0; }
+
+  // The bar only has buttons for admins, who can replace the file.
+  .doc-controls:has(.doc-controls__controls:empty) { display: none; }
+}
 
 // Payload's upload box repeats the file name shown above the preview. It stays
 // for admins, who can replace the file with it.

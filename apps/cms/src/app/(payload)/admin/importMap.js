@@ -169,7 +169,7 @@ import { TextCell as TextCell_662bbbbb4c088528dbf1b8240d86a93c } from '@/payload
 import { ResumeCell as ResumeCell_04168080181ad8a0abedfc4a7ba2b5f4 } from '@/payload/admin/components/Applications/ResumeCell.tsx'
 import { ApplicationView as ApplicationView_4a0c3f990ade576132a6977b1b8ab918 } from '@/payload/admin/components/Applications/ApplicationView.tsx'
 import { ResumeOwnerCell as ResumeOwnerCell_66b95333a154c4ff69f6e15f3fb7ccb7 } from '@/payload/admin/components/Applications/ResumeOwner.tsx'
-import { ResumeOwnerField as ResumeOwnerField_66b95333a154c4ff69f6e15f3fb7ccb7 } from '@/payload/admin/components/Applications/ResumeOwner.tsx'
+import { ResumePage as ResumePage_9b0fc79c42f797181cb8b049c85e0714 } from '@/payload/admin/components/Applications/ResumePage.tsx'
 import { BackButtonFix as BackButtonFix_a32576e0959bb3cdf651cd1335207423 } from '../../../payload/admin/components/BackButtonFix.tsx'
 
 /** @type import('payload').ImportMap */
@@ -180,7 +180,7 @@ export const importMap = {
   "@/payload/admin/components/Applications/ResumeCell.tsx#ResumeCell": ResumeCell_04168080181ad8a0abedfc4a7ba2b5f4,
   "@/payload/admin/components/Applications/ApplicationView.tsx#ApplicationView": ApplicationView_4a0c3f990ade576132a6977b1b8ab918,
   "@/payload/admin/components/Applications/ResumeOwner.tsx#ResumeOwnerCell": ResumeOwnerCell_66b95333a154c4ff69f6e15f3fb7ccb7,
-  "@/payload/admin/components/Applications/ResumeOwner.tsx#ResumeOwnerField": ResumeOwnerField_66b95333a154c4ff69f6e15f3fb7ccb7,
+  "@/payload/admin/components/Applications/ResumePage.tsx#ResumePage": ResumePage_9b0fc79c42f797181cb8b049c85e0714,
   "./payload/admin/components/BackButtonFix.tsx#BackButtonFix": BackButtonFix_a32576e0959bb3cdf651cd1335207423,
   "@/payload/admin/components/fields/TextField.tsx#TextField": TextField_d8b22c7a38a756dd8ecb3437acff34bf,
   "@/payload/admin/components/SlugField.tsx#SlugField": SlugField_72967e7957358d52051eede57fbdd787,

@@ -1,13 +1,10 @@
 'use client';
 
-import { useDocumentInfo, useListQuery } from '@payloadcms/ui';
+import { useListQuery } from '@payloadcms/ui';
 import Link from 'next/link';
 import type { ReactElement } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
-import { type FileDoc, toScreeningFile } from '../../../lib/careers/screening/shape';
-
-import { FileViewer } from './FileViewer';
 import { type ResumeOwner, fetchOwners } from './resume-owners';
 
 type Found = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; owner: ResumeOwner | undefined };
@@ -50,22 +47,4 @@ export const ResumeOwnerCell = ({ rowData }: { readonly rowData: { id: number } 
   const docs = data?.docs;
   const page = useMemo(() => (docs ?? []).map((doc) => Number(doc.id)), [docs]);
   return <Owner found={useOwner(rowData.id, page)} />;
-};
-
-const ALONE: readonly number[] = [];
-
-/** The resume's own page: whose it is, and the file itself. */
-export const ResumeOwnerField = (): ReactElement | null => {
-  const { id, initialData } = useDocumentInfo();
-  const found = useOwner(Number(id), ALONE);
-  const file = toScreeningFile(initialData as FileDoc | undefined);
-  return (
-    <div className="cs-resume">
-      <div className="cs-application__card">
-        <h2 className="cs-application__heading">Applicant</h2>
-        <Owner found={found} />
-      </div>
-      {file ? <FileViewer title={found.state === 'ready' && found.owner ? found.owner.kind : 'File'} file={file} /> : null}
-    </div>
-  );
 };

@@ -83,7 +83,7 @@ Resumes are uploaded to the `resumes` collection under a **private** R2 prefix (
 ---
 
 ### Screening happens in the CMS
-HR works in **Recruiting > Applications**. A click on a row opens the application page (`admin/components/Applications/ApplicationView.tsx`, mounted as `views.edit.root`): contact details, stage, notes, other applications from the same email, how it was sent, and the resume next to them. The list has filters for role, stage, applied date (IST days), heard from and human check; search over name, email, phone and city; sorting; a bulk "Move to stage"; and a CSV export of what the list shows. **Recruiting > Resumes** names the applicant behind every file.
+HR works in **Recruiting > Applications**. A click on a row opens the application page (`admin/components/Applications/ApplicationView.tsx`, mounted as `views.edit.root`): contact details, stage, notes, other applications from the same email, how it was sent, and the resume next to them. The list has filters for role, stage, applied date (IST days), heard from and human check; search over name, email, phone and city; sorting; a bulk "Move to stage"; and a CSV export of what the list shows. **Recruiting > Resumes** names the applicant behind every file; opening one shows the same heading, stage and contact details next to the file (`ResumePage.tsx`).
 
 Payload matches the whole search text against one field at a time, so `lib/careers/list-search.ts` splits it into words (collection hook `beforeOperation`); without it a full name finds nobody.
 
