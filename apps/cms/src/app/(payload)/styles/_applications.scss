@@ -48,6 +48,47 @@
 
 .cs-received { white-space: nowrap; }
 
+// On a job's page: who applied, their stage, and when.
+.cs-job-applications {
+  a { color: var(--cs-cyan-500); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  &__note {
+    margin: 0;
+    color: var(--theme-text-soft);
+    font-size: 13px;
+  }
+
+  &__rows {
+    margin: var(--cs-space-2) 0 0;
+    padding: 0;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--cs-radius-card);
+    list-style: none;
+
+    li {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 76px 136px;
+      align-items: center;
+      gap: var(--cs-space-3);
+      padding: var(--cs-space-2) var(--cs-space-3);
+      font-size: 13px;
+    }
+
+    li + li { border-top: 1px solid var(--theme-elevation-150); }
+    li:hover { background: var(--theme-elevation-50); }
+    // The name is the link; this stretches it over the row.
+    a::after { content: ''; position: absolute; inset: 0; }
+    .cs-received { color: var(--theme-text-soft); font-size: 12px; }
+
+    @media (max-width: 600px) {
+      li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+      .cs-received { grid-column: 1 / -1; }
+    }
+  }
+}
+
 // Lists with many filters give them a row of their own, lined up with the title.
 .cs-list__controls--row {
   flex: 1 1 100%;

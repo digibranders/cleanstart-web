@@ -6247,9 +6247,6 @@ export interface Job {
    */
   expiresAt?: string | null;
   closedAt?: string | null;
-  /**
-   * Applications submitted for this job (read-only). Open one to download the resume.
-   */
   applications?: {
     docs?: (number | CareerApplication)[];
     hasNextPage?: boolean;

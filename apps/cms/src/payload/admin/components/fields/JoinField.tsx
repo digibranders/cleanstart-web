@@ -14,7 +14,8 @@ const labelOf = (raw: unknown): string => {
 };
 
 type JoinValue = {
-  readonly docs?: ReadonlyArray<{ readonly id: string | number; readonly [k: string]: unknown }>;
+  /** Bare ids unless the form asked for whole records. */
+  readonly docs?: ReadonlyArray<string | number | { readonly id: string | number; readonly [k: string]: unknown }>;
   readonly hasNextPage?: boolean;
   readonly totalDocs?: number;
 };
@@ -46,7 +47,9 @@ export const JoinField = (props: JoinFieldClientProps): ReactElement => {
       </div>
       {docs.length > 0 ? (
         <ul className="cs-join__list">
-          {docs.map((doc) => {
+          {docs.map((entry) => {
+            const doc: { readonly id: string | number; readonly [k: string]: unknown } =
+              typeof entry === 'object' ? entry : { id: entry };
             const id = doc.id;
             const title =
               typeof doc.title === 'string'

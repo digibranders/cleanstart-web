@@ -48,6 +48,7 @@ import { JourneyMirrorWarning as JourneyMirrorWarning_3abda007c0ebfa53802167f8b4
 import { PermalinkField as PermalinkField_ea9054c021397c838baff6eeae171a19 } from '@/payload/admin/components/PermalinkField.tsx'
 import { SelectField as SelectField_9c71ee466fcdbb40e13298a3fa959d0e } from '@/payload/admin/components/fields/SelectField.tsx'
 import { CountryField as CountryField_48471934e671494c222594fa18bb92e7 } from '@/payload/admin/components/fields/CountryField.tsx'
+import { JobApplications as JobApplications_f7a7654651263139a8dd4476687612ec } from '@/payload/admin/components/Applications/JobApplications.tsx'
 import { NumberField as NumberField_54a7b672a7a67bcb2120ffcb68d41481 } from '@/payload/admin/components/fields/NumberField.tsx'
 import { BlocksField as BlocksField_81821d6c72d1fc3a46ee03c3fb264707 } from '@/payload/admin/components/fields/BlocksField.tsx'
 import { DisplayPublishedAtField as DisplayPublishedAtField_674dd1fe267834f856a037d2738a80d1 } from '@/payload/admin/components/DisplayPublishedAtField.tsx'
@@ -233,6 +234,7 @@ export const importMap = {
   "@/payload/admin/components/PermalinkField.tsx#PermalinkField": PermalinkField_ea9054c021397c838baff6eeae171a19,
   "@/payload/admin/components/fields/SelectField.tsx#SelectField": SelectField_9c71ee466fcdbb40e13298a3fa959d0e,
   "@/payload/admin/components/fields/CountryField.tsx#CountryField": CountryField_48471934e671494c222594fa18bb92e7,
+  "@/payload/admin/components/Applications/JobApplications.tsx#JobApplications": JobApplications_f7a7654651263139a8dd4476687612ec,
   "@/payload/admin/components/fields/NumberField.tsx#NumberField": NumberField_54a7b672a7a67bcb2120ffcb68d41481,
   "@/payload/admin/components/fields/BlocksField.tsx#BlocksField": BlocksField_81821d6c72d1fc3a46ee03c3fb264707,
   "@/payload/admin/components/DisplayPublishedAtField.tsx#DisplayPublishedAtField": DisplayPublishedAtField_674dd1fe267834f856a037d2738a80d1,
