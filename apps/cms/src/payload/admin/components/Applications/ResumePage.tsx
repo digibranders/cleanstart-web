@@ -84,7 +84,7 @@ export const ResumePage = (): ReactElement => {
           <div className="cs-application__card cs-application__waiting" aria-hidden="true" />
         ) : null}
         <div className="cs-application__main">
-          {file ? <FileViewer title={found.state === 'ready' ? found.kind : 'File'} file={file} /> : null}
+          {file ? <FileViewer documents={[{ title: found.state === 'ready' ? found.kind : 'File', file }]} /> : null}
         </div>
       </div>
     </div>

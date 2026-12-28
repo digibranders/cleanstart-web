@@ -114,13 +114,12 @@
   }
 }
 
-.cs-application .cs-applicant__sub,
-.cs-file .cs-applicant__sub {
+.cs-application .cs-applicant__sub {
   max-width: none;
 }
 
 .cs-application {
-  padding: var(--cs-space-6) var(--cs-space-6) var(--cs-space-12);
+  padding: 0 var(--cs-space-5) var(--cs-space-5);
   color: var(--theme-text);
   font-size: 14px;
 
@@ -128,17 +127,22 @@
   a:not(.cs-btn):hover { text-decoration: underline; }
   .cs-btn { text-decoration: none; }
 
-  &__head { margin-bottom: var(--cs-space-5); }
+  &__head { position: relative; margin-bottom: var(--cs-space-4); }
 
   &__nav {
     display: flex;
-    align-items: center;
     justify-content: space-between;
-    min-height: 36px;
     font-size: 13px;
   }
 
-  &__steps { display: flex; gap: var(--cs-space-2); }
+  // Level with the name, so they do not take a row of their own.
+  &__steps {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    gap: var(--cs-space-2);
+  }
   &__step--off { opacity: 0.4; cursor: default; }
 
   &__name {
@@ -146,10 +150,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--cs-space-3);
-    margin: var(--cs-space-1) 0;
+    margin: 2px 0;
     color: var(--cs-text-heading);
     font-family: var(--font-display);
-    font-size: 26px;
+    font-size: 22px;
     font-weight: 600;
     letter-spacing: -0.02em;
     line-height: 1.2;
@@ -167,9 +171,9 @@
   // Facts on the left, the resume on the right, both in the first view.
   &__body {
     display: grid;
-    grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+    grid-template-columns: 300px minmax(0, 1fr);
     align-items: start;
-    gap: var(--cs-space-5);
+    gap: var(--cs-space-4);
   }
 
   &__side,
@@ -178,6 +182,9 @@
     gap: var(--cs-space-4);
     min-width: 0;
   }
+
+  // The resume stays in view while the details scroll.
+  &__main { position: sticky; top: var(--cs-space-4); }
 
   &__card {
     padding: var(--cs-space-4);
@@ -208,6 +215,7 @@
     dt { color: var(--theme-text-soft); font-size: 12px; }
     dd {
       display: flex;
+      font-size: 13px;
       align-items: baseline;
       justify-content: space-between;
       gap: var(--cs-space-2);
@@ -275,40 +283,88 @@
   &__open { justify-content: center; }
   &__waiting { min-height: 320px; }
 
-  &__letter { max-width: 68ch; margin: var(--cs-space-3) 0 0; line-height: 1.6; white-space: pre-line; }
 }
 
 .cs-file {
+  // Everything below the heading and above the bottom edge of the window.
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 120px);
+  min-height: 480px;
+
   &__bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--cs-space-2);
+    margin-bottom: var(--cs-space-2);
 
     .cs-btn { text-decoration: none; }
   }
 
-  &__names { flex: 1; min-width: 200px; overflow-wrap: anywhere; }
+  &__tabs {
+    display: flex;
+    padding: 3px;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--cs-radius-input);
+    background: var(--theme-elevation-50);
 
-  &__preview {
-    display: block;
+    button {
+      height: 28px;
+      padding: 0 var(--cs-space-3);
+      border: 0;
+      border-radius: var(--cs-radius-chip);
+      background: transparent;
+      color: var(--theme-text-soft);
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+
+      &:hover { color: var(--theme-text); }
+      &:focus-visible { outline: 2px solid var(--cs-cyan-500); }
+      &[aria-pressed='true'] { background: var(--theme-elevation-150); color: var(--theme-text); font-weight: 600; }
+    }
+  }
+
+  &__name {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--theme-text-soft);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__preview,
+  &__letter {
+    flex: 1;
     width: 100%;
-    height: calc(100vh - 210px);
-    min-height: 480px;
-    margin-top: var(--cs-space-3);
+    min-height: 0;
+    margin: 0;
     border: 1px solid var(--theme-elevation-150);
     border-radius: var(--cs-radius-card);
-    background: var(--theme-elevation-100);
+    background: var(--theme-elevation-50);
+  }
+
+  &__letter {
+    padding: var(--cs-space-5);
+    overflow-y: auto;
+    line-height: 1.6;
+    white-space: pre-line;
   }
 
   &__none {
-    margin: var(--cs-space-3) 0 0;
+    margin: 0;
     padding: var(--cs-space-4);
     border-radius: var(--cs-radius-card);
     background: var(--theme-elevation-50);
     color: var(--theme-text-soft);
   }
 }
+
+// These pages say "Saved" next to the notes. The admin's badge would sit on the PDF.
+body:has(.cs-application) .cs-saved-indicator:not(.cs-saved-indicator--error) { display: none; }
 
 // The resume page draws its own heading and spacing inside Payload's form.
 .collection-edit--resumes {
@@ -328,8 +384,12 @@
 
 @media (max-width: 1100px) {
   .cs-application__body { grid-template-columns: minmax(0, 1fr); }
+  .cs-application__main { position: static; }
+  .cs-file { height: 85dvh; }
 }
 
 @media (max-width: 640px) {
   .cs-application { padding-inline: var(--cs-space-4); }
+  .cs-application__steps { position: static; }
+  .cs-file__name { flex-basis: 100%; }
 }

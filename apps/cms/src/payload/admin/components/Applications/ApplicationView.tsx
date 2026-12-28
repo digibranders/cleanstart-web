@@ -9,12 +9,18 @@ import { STAGE_LABELS } from '../../../lib/careers/stages';
 import { IST, type SubmissionDoc, submissionFacts } from '../../../lib/careers/submission-facts';
 
 import { ApplicantHeading, ContactCard, Fact, stageChange } from './ApplicantFacts';
-import { FileViewer } from './FileViewer';
+import { FileViewer, type SentDocument } from './FileViewer';
 import { ListNav } from './ListNav';
 import { NotesField } from './NotesField';
 import { StageControl } from './StageControl';
 
 const LIST = '/admin/collections/career-applications';
+
+const documentsOf = (person: ScreeningDetail): SentDocument[] => [
+  ...(person.resume ? [{ title: 'Resume', file: person.resume }] : []),
+  ...(person.coverLetter ? [{ title: 'Cover letter', text: person.coverLetter }] : []),
+  ...(person.coverLetterFile ? [{ title: 'Cover letter file', file: person.coverLetterFile }] : []),
+];
 
 const Others = ({ others }: Pick<ScreeningDetail, 'others'>): ReactElement | null =>
   others.length === 0 ? null : (
@@ -76,18 +82,10 @@ export const ApplicationView = async ({ doc, initPageResult }: DocumentViewServe
         </div>
 
         <div className="cs-application__main">
-          {person.coverLetter ? (
-            <details className="cs-application__card">
-              <summary className="cs-application__heading">Cover letter</summary>
-              <p className="cs-application__letter">{person.coverLetter}</p>
-            </details>
-          ) : null}
-          {person.coverLetterFile ? <FileViewer title="Cover letter file" file={person.coverLetterFile} preview={false} /> : null}
-          {person.resume ? (
-            <FileViewer key={person.resume.id} title="Resume" file={person.resume} />
-          ) : (
+          {person.resume ? null : (
             <p className="cs-file__none">{person.removed ? 'The resume was removed.' : 'No resume is attached to this application.'}</p>
           )}
+          <FileViewer key={person.id} documents={documentsOf(person)} />
         </div>
       </div>
     </div>
