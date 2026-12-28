@@ -6654,7 +6654,7 @@ export interface CareerApplication {
   };
   honeypot?: string | null;
   /**
-   * No means not verified: the check failed in this browser. Often a real person, sometimes spam.
+   * No means the spam check did not pass in this browser. Often a real person, sometimes spam.
    */
   turnstilePassed?: boolean | null;
   piiRedactedAt?: string | null;

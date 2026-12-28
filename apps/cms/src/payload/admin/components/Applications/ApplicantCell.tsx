@@ -5,6 +5,8 @@ import type { ReactElement } from 'react';
 
 import { fullName } from '../../../lib/careers/format';
 
+import { HumanCheckFlag } from './HumanCheckFlag';
+
 type Row = {
   id?: number;
   firstName?: string | null;
@@ -24,7 +26,7 @@ export const ApplicantCell = ({ rowData = {} }: { readonly rowData?: Row }): Rea
         <Link href={`/admin/collections/career-applications/${rowData.id}`} prefetch={false} className="cs-applicant__name" title={name}>
           {name}
         </Link>
-        {rowData.turnstilePassed === false && !removed ? <span className="cs-applicant__flag">Not verified</span> : null}
+        {rowData.turnstilePassed === false && !removed ? <HumanCheckFlag /> : null}
       </span>
       {rowData.email && !removed ? <span className="cs-applicant__sub">{rowData.email}</span> : null}
     </span>

@@ -202,7 +202,7 @@ export const CareerApplications: CollectionConfig = {
       admin: {
         readOnly: true,
         position: 'sidebar',
-        description: 'No means not verified: the check failed in this browser. Often a real person, sometimes spam.',
+        description: 'No means the spam check did not pass in this browser. Often a real person, sometimes spam.',
       },
     },
     {

@@ -145,7 +145,7 @@ export const LIST_FILTER_FIELDS: Record<string, ReadonlyArray<ListFilterFieldCon
       label: 'Human check',
       options: [
         { label: 'Passed', value: 'true' },
-        { label: 'Not verified', value: 'false' },
+        { label: 'Failed', value: 'false' },
       ],
     },
   ],

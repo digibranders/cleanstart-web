@@ -19,7 +19,7 @@ describe('submissionFacts', () => {
   });
 
   it('explains a failed human check', () => {
-    expect(valueFor({ turnstilePassed: false }, 'Human check')).toMatch(/^Not verified/);
+    expect(valueFor({ turnstilePassed: false }, 'Human check')).toMatch(/^Failed/);
     expect(valueFor({}, 'Human check')).toBe('Passed');
   });
 });

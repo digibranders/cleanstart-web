@@ -50,7 +50,7 @@ const flatten = (doc: ApplicationDoc): Record<string, unknown> => ({
   howDidYouHear: doc.howDidYouHear ?? '',
   stage: isApplicationStage(doc.stage) ? STAGE_LABELS[doc.stage] : '',
   notes: doc.hrNotes ?? '',
-  humanCheck: doc.turnstilePassed === false ? 'Not verified' : 'Passed',
+  humanCheck: doc.turnstilePassed === false ? 'Failed' : 'Passed',
 });
 
 /**

@@ -11,6 +11,7 @@ import { IST, type SubmissionDoc, istTime, submissionFacts } from '../../../lib/
 import { ApplicationNav } from './ApplicationNav';
 import { CopyButton } from './CopyButton';
 import { FileViewer } from './FileViewer';
+import { HumanCheckFlag } from './HumanCheckFlag';
 import { NotesField } from './NotesField';
 import { StageControl } from './StageControl';
 
@@ -87,7 +88,7 @@ export const ApplicationView = async ({ doc, initPageResult }: DocumentViewServe
         <ApplicationNav key={person.id} id={person.id} />
         <h1 className="cs-application__name">
           {name}
-          {person.unverified && !person.removed ? <span className="cs-applicant__flag">Not verified</span> : null}
+          {person.unverified && !person.removed ? <HumanCheckFlag /> : null}
         </h1>
         <p className="cs-application__role">
           {[person.roleTitle, person.roleLocation].filter(Boolean).join(', ')}

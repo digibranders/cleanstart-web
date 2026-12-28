@@ -91,7 +91,7 @@ describe('applications CSV export', () => {
   it('says which applications did not pass the human check', async () => {
     const req = makeReq({ pages: [[doc(1, { turnstilePassed: false })]] });
 
-    expect(await (await run(req)).text()).toContain('"Call Monday, 10am",Not verified');
+    expect(await (await run(req)).text()).toContain('"Call Monday, 10am",Failed');
   });
 
   it('applies the role, stage and applied range from the query string', async () => {

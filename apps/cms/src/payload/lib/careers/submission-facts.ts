@@ -25,6 +25,9 @@ export type SubmissionDoc = {
   } | null;
 };
 
+/** Shown wherever a failed check is: it must not read as a judgement of the applicant. */
+export const HUMAN_CHECK_HELP = 'The spam check did not pass in this browser. Often a real person, sometimes spam.';
+
 export const IST = 'Asia/Kolkata';
 
 /** "25 Dec 2026, 1:04 PM IST", or empty when there is no date. */
@@ -46,7 +49,7 @@ export const submissionFacts = (doc: SubmissionDoc): SubmissionFact[] => {
     [
       'Human check',
       doc.turnstilePassed === false
-        ? 'Not verified. The check failed in this browser. Often a real person, sometimes spam.'
+        ? `Failed. ${HUMAN_CHECK_HELP}`
         : 'Passed',
     ],
     ['Sent from page', doc.source],
