@@ -307,6 +307,17 @@ describe('careersApplyEndpoint', () => {
     process.env.CAREERS_EMAILS_ENABLED = '';
   });
 
+  it('set to hr: emails HR and never the applicant', async () => {
+    process.env.CAREERS_EMAILS_ENABLED = 'hr';
+    process.env.CAREERS_HR_EMAIL = 'hr@cleanstart.com';
+    const res = await runPost(makeReq({}));
+    process.env.CAREERS_HR_EMAIL = '';
+    process.env.CAREERS_EMAILS_ENABLED = '';
+    expect(res.status).toBe(200);
+    expect(sendBrevoEmail).toHaveBeenCalledTimes(1);
+    expect(sendBrevoEmail).toHaveBeenCalledWith(expect.objectContaining({ to: [{ email: 'hr@cleanstart.com' }] }));
+  });
+
   it('returns 502 when the resume upload fails', async () => {
     const res = await runPost(makeReq({ resumeCreateThrows: true }));
     expect(res.status).toBe(502);

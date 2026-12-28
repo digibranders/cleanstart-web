@@ -32,8 +32,8 @@ describe('retryHrEmailTask', () => {
     expect(result).toEqual({ output: NOTHING });
   });
 
-  it('retries once careers emails are switched on', async () => {
-    vi.stubEnv('CAREERS_EMAILS_ENABLED', 'true');
+  it.each(['true', 'hr'])('retries once careers emails are switched on (%s)', async (setting) => {
+    vi.stubEnv('CAREERS_EMAILS_ENABLED', setting);
     const pass = { scanned: 2, retried: 1, synced: 1, failed: 0 };
     const spy = vi.spyOn(lib, 'retryHrEmails').mockResolvedValueOnce(pass);
     const payload = { logger: { info: vi.fn() } };

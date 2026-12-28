@@ -356,14 +356,17 @@ export const careersApplyEndpoint: Endpoint = {
     // letter containing markup reached HR's inbox unescaped. The builder
     // escapes every value.
     //
-    // Both careers emails are off unless CAREERS_EMAILS_ENABLED=true (owner
-    // decision, 2026-12-25): one email per application is too many for an
-    // inbox and for the Brevo quota. HR reads applications in the CMS and
-    // writes to shortlisted candidates itself.
+    // CAREERS_EMAILS_ENABLED: "hr" sends the HR notification only, "true" also
+    // sends the applicant confirmation, anything else sends neither. Applicants
+    // get none by owner decision (2026-12-25): HR writes to shortlisted
+    // candidates itself, and a second send per application would exhaust the
+    // Brevo quota.
     //
     // Never for an unverified application: a script could use the applicant
     // confirmation to mail strangers.
-    const emailsOn = process.env.CAREERS_EMAILS_ENABLED === 'true' && turnstile.ok;
+    const setting = turnstile.ok ? process.env.CAREERS_EMAILS_ENABLED : undefined;
+    const confirmApplicant = setting === 'true';
+    const emailsOn = confirmApplicant || setting === 'hr';
     let delivery: BrevoSendResult;
     if (!emailsOn) {
       delivery = { status: 'skipped', reason: 'careers-emails-off' };
@@ -396,7 +399,7 @@ export const careersApplyEndpoint: Endpoint = {
     // Applicant acknowledgement. Non-fatal and deliberately after the HR
     // notification: the internal copy is the one the business cannot lose, so
     // it must not be delayed or risked by a second send.
-    if (emailsOn) {
+    if (confirmApplicant) {
       const confirmation = buildApplicantConfirmationEmail({
         firstName: data.firstName,
         jobTitle: job.title ?? data.jobSlug,
