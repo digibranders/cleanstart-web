@@ -24,7 +24,7 @@ export const register = async (): Promise<void> => {
           import('payload'),
           import('./src/payload.config').then((m) => m.default),
         ]);
-        await getPayload({ config: configPromise });
+        await getPayload({ config: configPromise, cron: true });
       } catch (err) {
         // Log and continue — failing to bootstrap Payload here must not
         // block the Next.js server from starting; HTTP-driven init will
