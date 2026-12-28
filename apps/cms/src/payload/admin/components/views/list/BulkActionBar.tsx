@@ -6,6 +6,7 @@ import { hasDraftsEnabled } from 'payload/shared';
 import type { ReactElement } from 'react';
 import { useState } from 'react';
 
+import { MoveSelected } from '../../Applications/MoveSelected';
 import { showToast } from '../../ToastBus';
 
 type Props = {
@@ -205,6 +206,9 @@ export const BulkActionBar = (props: Props): ReactElement | null => {
           >
             Clear
           </button>
+          {collectionSlug === 'career-applications' ? (
+            <MoveSelected ids={ids.map(Number)} onMoved={() => toggleAll(false)} />
+          ) : null}
           {!disableBulkEdit ? (
             <button
               type="button"

@@ -10,6 +10,7 @@ import {
   APPLICATIONS_CSV_HARD_CAP_ROWS,
   APPLICATIONS_CSV_PAGE_SIZE,
   exportApplicationsCsvEndpoint,
+  exportListedApplicationsCsvEndpoint,
 } from './export-applications-csv';
 
 const hr = { id: 5, roles: ['hr'] };
@@ -90,7 +91,7 @@ describe('applications CSV export', () => {
   it('says which applications did not pass the human check', async () => {
     const req = makeReq({ pages: [[doc(1, { turnstilePassed: false })]] });
 
-    expect(await (await run(req)).text()).toContain('"Call Monday, 10am",Not verified');
+    expect(await (await run(req)).text()).toContain('"Call Monday, 10am",Failed');
   });
 
   it('applies the role, stage and applied range from the query string', async () => {
@@ -155,5 +156,40 @@ describe('applications CSV export', () => {
 
     expect(res.status).toBe(500);
     expect(await res.text()).not.toContain('asha@example.com');
+  });
+});
+
+describe('exporting what the CMS list shows', () => {
+  const runList = (req: ReturnType<typeof makeReq>, body: unknown): Promise<Response> =>
+    (exportListedApplicationsCsvEndpoint.handler as (r: unknown) => Promise<Response>)({ ...req, json: async () => body });
+
+  it('uses the filters and the search of the list', async () => {
+    const req = makeReq();
+    const res = await runList(req, { where: { stage: { in: ['shortlisted'] } }, search: 'Asha Verma' });
+    expect(res.status).toBe(200);
+    const where = req.payload.find.mock.calls[0]?.[0].where as { and: unknown[] };
+    expect(where.and[0]).toEqual({ stage: { in: ['shortlisted'] } });
+    expect(where.and).toHaveLength(3);
+    expect(req.payload.find.mock.calls[0]?.[0]).toMatchObject({ overrideAccess: false });
+  });
+
+  it('exports everything when nothing is filtered', async () => {
+    const req = makeReq();
+    await runList(req, {});
+    expect(req.payload.find.mock.calls[0]?.[0].where).toEqual({ and: [] });
+  });
+
+  it('records the export without the text that was searched', async () => {
+    const req = makeReq();
+    await runList(req, { where: { stage: { in: ['new'] } }, search: 'Asha' });
+    const audit = JSON.stringify(req.payload.create.mock.calls[0]?.[0]);
+    expect(audit).toContain('"searched":true');
+    expect(audit).not.toContain('Asha');
+  });
+
+  it('refuses other roles and malformed requests', async () => {
+    expect((await runList(makeReq({ user: { id: 1, roles: ['author'] } }), {})).status).toBe(403);
+    expect((await runList(makeReq(), { where: 'x' })).status).toBe(400);
+    expect((await runList(makeReq(), { rows: 1 })).status).toBe(400);
   });
 });

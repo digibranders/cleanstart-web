@@ -13,7 +13,7 @@ import { StageBadge } from './StageBadge';
 import { UnverifiedBadge } from './UnverifiedBadge';
 import { fileHref } from './api';
 import { DECISIONS } from './decisions';
-import { exactTime, fileKind, fullName, relativeTime } from './format';
+import { exactTime, fileKind, fullName, relativeTime } from '../../payload/lib/careers/format';
 import { headerState } from './selection';
 
 export type TableLayout = {

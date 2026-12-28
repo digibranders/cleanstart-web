@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
 import type { ListFilterFieldConfig } from './list-filter-config';
+import { DateFilterPill } from './DateFilterPill';
 import { LIST_FILTER_FIELDS } from './list-filter-config';
 import type { FilterPillOption } from './MultiSelectFilterPill';
 import { MultiSelectFilterPill } from './MultiSelectFilterPill';
@@ -112,6 +113,16 @@ export const ListFilterBar = (props: Props): ReactElement | null => {
     // biome-ignore lint/a11y/useSemanticElements: this groups a row of independent filter pills, not a <form> — a <fieldset> here would need a wrapping <form> it doesn't have
     <div className="cs-filter-bar" role="group" aria-label="Filters">
       {fields.map((field) => {
+        if (field.kind === 'date') {
+          return (
+            <DateFilterPill
+              key={field.name}
+              label={field.label}
+              days={selections[field.name] ?? []}
+              onChange={(next) => onFieldChange(field, next)}
+            />
+          );
+        }
         const options: ReadonlyArray<FilterPillOption> =
           field.kind === 'options' ? field.options : (optionsByField[field.name] ?? []);
         return (

@@ -235,7 +235,7 @@ export const careersApplyEndpoint: Endpoint = {
 
     // A failed check does not cost the applicant their application: Cloudflare
     // also fails real people, so the row is stored with turnstilePassed=false
-    // and HR sees "Not verified" (owner decision, 2026-12-27). A browser always
+    // and HR sees "Human check failed" (owner decision, 2026-12-27). A browser always
     // names the site it posts from; a script that does not is still refused.
     const turnstile = await verifyTurnstileToken(data.turnstileToken, ip);
     if (!turnstile.ok) {

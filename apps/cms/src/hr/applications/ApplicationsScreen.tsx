@@ -21,7 +21,7 @@ import { SelectionBar } from './SelectionBar';
 import { SignInLink } from './SignInLink';
 import { StageTabs } from './StageTabs';
 import { type ApiFailure, FAILURE_TEXT, type Previous, type View, downloadCsv, failureOf, fetchList, fetchRoles, moveTo, moveView } from './api';
-import { fullName } from './format';
+import { fullName } from '../../payload/lib/careers/format';
 import { type ListData, applyMove, groupByStage, neighbourOf } from './moves';
 import { EMPTY_SELECTION, headerState, selectedOnPage, selectionReducer } from './selection';
 import { type AppliedRange, type UrlState, parseUrlState, toSearch } from './url-state';

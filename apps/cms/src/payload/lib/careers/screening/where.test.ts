@@ -55,7 +55,7 @@ describe('buildScreeningWhere', () => {
     expect(where.and).toContainEqual({ createdAt: { greater_than_equal: '2026-12-18T10:00:00.000Z' } });
   });
 
-  it('needs every search word to match the name, email or phone', () => {
+  it('needs every search word to match the name, email, phone or city', () => {
     const where = buildScreeningWhere({ stage: 'all', applied: 'any', q: 'asha verma' }, opts);
     expect(where.and?.slice(1)).toEqual([
       {
@@ -64,6 +64,7 @@ describe('buildScreeningWhere', () => {
           { lastName: { contains: 'asha' } },
           { email: { contains: 'asha' } },
           { phone: { contains: 'asha' } },
+          { location: { contains: 'asha' } },
         ],
       },
       {
@@ -72,6 +73,7 @@ describe('buildScreeningWhere', () => {
           { lastName: { contains: 'verma' } },
           { email: { contains: 'verma' } },
           { phone: { contains: 'verma' } },
+          { location: { contains: 'verma' } },
         ],
       },
     ]);

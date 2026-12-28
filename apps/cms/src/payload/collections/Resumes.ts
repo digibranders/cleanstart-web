@@ -22,7 +22,7 @@ export const Resumes: CollectionConfig = {
   admin: {
     group: 'Recruiting',
     useAsTitle: 'filename',
-    description: 'Applicant resumes (private). Access-controlled — never public.',
+    defaultColumns: ['filename', 'owner', 'received'],
     hidden: false,
   },
   access: {
@@ -73,6 +73,24 @@ export const Resumes: CollectionConfig = {
       },
     ],
   },
-  fields: [],
+  fields: [
+    {
+      name: 'received',
+      type: 'ui',
+      label: 'Received (IST)',
+      admin: { components: { Cell: '@/payload/admin/components/Applications/PlainCells.tsx#ReceivedCell' } },
+    },
+    {
+      name: 'owner',
+      type: 'ui',
+      label: 'Applicant',
+      admin: {
+        components: {
+          Cell: '@/payload/admin/components/Applications/ResumeOwner.tsx#ResumeOwnerCell',
+          Field: '@/payload/admin/components/Applications/ResumePage.tsx#ResumePage',
+        },
+      },
+    },
+  ],
   timestamps: true,
 };

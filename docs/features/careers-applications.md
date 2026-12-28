@@ -21,7 +21,7 @@ POST /api/career-applications/apply        (apps/cms — collection endpoint on 
    ├─ honeypot (`website` field → silent 200)
    ├─ resume mime + size check (PDF / DOC / DOCX)
    ├─ Cloudflare Turnstile verify: a failed check is stored with `turnstilePassed=false` and shown
-   │     to HR as "Not verified", never refused. Only a post with no allowed `Origin` gets 403
+   │     to HR as "Human check failed", never refused. Only a post with no allowed `Origin` gets 403
    ├─ job lookup (depth 1): must be _status=published, hiringStatus=open, source=cms  → else `invalid_job`
    │     (also derives a location string from `remote` + the job's `locations` names —
    │      e.g. "Remote", "Remote · San Jose", or "Austin, Berlin" — via lib/careers/job-location)
@@ -82,8 +82,14 @@ Resumes are uploaded to the `resumes` collection under a **private** R2 prefix (
 
 ---
 
-### Screening happens in the hiring portal
-HR works in the portal (`/hr`, or the host in `HR_PORTAL_HOST`), not in the CMS list. Each application has a `stage` (New, Shortlisted, Interview, Offer, Hired, On hold, Rejected), `hrNotes`, and who last changed the stage and when. Everything the applicant sent stays append-only. The routes, all limited to admin, editor and hr:
+### Screening happens in the CMS
+HR works in **Recruiting > Applications**. A click on a row opens the application page (`admin/components/Applications/ApplicationView.tsx`, mounted as `views.edit.root`): contact details, stage, notes, other applications from the same email, how it was sent, and the resume next to them. The list has filters for role, stage, applied date (IST days), heard from and human check; search over name, email, phone and city; sorting; a bulk "Move to stage"; and a CSV export of what the list shows. **Recruiting > Resumes** names the applicant behind every file; opening one shows the same heading, stage and contact details next to the file (`ResumePage.tsx`).
+
+Payload matches the whole search text against one field at a time, so `lib/careers/list-search.ts` splits it into words (collection hook `beforeOperation`); without it a full name finds nobody.
+
+The hiring portal under `/hr` is parked: it was not approved, and with `HR_PORTAL_HOST` set its address redirects to a different app. Its routes are the ones the CMS page uses.
+
+Each application has a `stage` (New, Shortlisted, Interview, Offer, Hired, On hold, Rejected), `hrNotes`, and who last changed the stage and when. Everything the applicant sent stays append-only. The routes, all limited to admin, editor and hr:
 
 | Route | Does |
 |---|---|
@@ -92,7 +98,8 @@ HR works in the portal (`/hr`, or the host in `HR_PORTAL_HOST`), not in the CMS 
 | `GET /api/career-applications/screening/roles` | Roles with their New and total counts. |
 | `GET /api/career-applications/screening/detail/:id` | One application with its notes and the person's other applications. |
 | `GET /api/career-applications/screening/file/:id` | A resume or cover letter by file id. PDFs open in the browser, other types download. |
-| `GET /api/career-applications/export-csv` | CSV of a view. Writes an audit-log row first and gives no data if that fails. |
+| `GET /api/career-applications/export-csv` | CSV by role, stage and applied range. Writes an audit-log row first and gives no data if that fails. |
+| `POST /api/career-applications/export-csv` | CSV of what the CMS list shows: its filters and search, in the body. Same audit rule; the row says a search was used, not what was typed. |
 
 ---
 

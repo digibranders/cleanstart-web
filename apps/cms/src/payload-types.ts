@@ -6592,8 +6592,6 @@ export interface JobLocation {
   createdAt: string;
 }
 /**
- * Job applications (append-only). Resumes are stored privately. HR screens them in the hiring portal.
- *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "career-applications".
  */
@@ -6631,11 +6629,11 @@ export interface CareerApplication {
   linkedinUrl?: string | null;
   resume?: (number | null) | Resume;
   /**
-   * Set in the hiring portal.
+   * Set on the application page.
    */
   stage: 'new' | 'shortlisted' | 'interview' | 'offer' | 'hired' | 'on_hold' | 'rejected';
   /**
-   * HR notes, written in the hiring portal.
+   * HR notes, written on the application page.
    */
   hrNotes?: string | null;
   stageChangedAt?: string | null;
@@ -6656,7 +6654,7 @@ export interface CareerApplication {
   };
   honeypot?: string | null;
   /**
-   * No means not verified: the check failed in this browser. Often a real person, sometimes spam.
+   * No means the spam check did not pass in this browser. Often a real person, sometimes spam.
    */
   turnstilePassed?: boolean | null;
   piiRedactedAt?: string | null;
@@ -6702,8 +6700,6 @@ export interface CareerApplication {
   createdAt: string;
 }
 /**
- * Applicant resumes (private). Access-controlled — never public.
- *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "resumes".
  */

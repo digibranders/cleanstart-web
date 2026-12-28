@@ -10,6 +10,15 @@ A running, reverse-chronological log of production incidents and non-obvious bug
 
 ---
 
+## 2026-12-28: the browser's Back button did nothing after opening a CMS list directly
+
+- **Area:** `apps/cms` admin, every collection list.
+- **Symptom:** open or reload a list, open a document, press Back: the address returns to the list but the document stays on screen. Applications also had no way in at all: their first column was a custom relationship cell, and Payload only links a first column that uses its default cell.
+- **Root cause:** Payload's list syncs its address with `history.replaceState(null, ...)` in an effect. On a full page load that child effect runs before Next.js has patched `replaceState`, so the entry's state becomes `null`, and Next.js ignores `popstate` for an entry without state.
+- **Fix:** `BackButtonFix` (mounted with the other always-on admin helpers) reloads when the browser went back to a different path whose entry has no state. Applications got an `ApplicantCell` that holds the row's link.
+- **Status:** Fixed, checked locally on Jobs and Applications; verification pending the next deploy.
+- **Reusable lesson:** a custom Cell on a collection's first column removes the only link to the document unless the cell renders one.
+
 ## 2026-12-16 - CMS custom admin pages loaded as a blank screen
 
 - **Area:** `apps/cms` admin views: Analytics, Cache, Content Insights, Lead Attribution, Event Registrations.

@@ -1,4 +1,5 @@
 import { ADVISORY_STATUS_OPTIONS } from '../../../../../lib/advisory-status';
+import { APPLICATION_STAGES, STAGE_LABELS } from '../../../../../lib/careers/stages';
 
 export type ListFilterFieldConfig =
   | {
@@ -14,6 +15,12 @@ export type ListFilterFieldConfig =
       readonly relationTo: string;
       /** Field on the related collection used as the option label. Defaults to 'name'. */
       readonly labelField?: string;
+    }
+  | {
+      /** A range of days on a timestamp field, read as India time. */
+      readonly kind: 'date';
+      readonly name: string;
+      readonly label: string;
     };
 
 const STATUS_FILTER: ListFilterFieldConfig = {
@@ -25,6 +32,9 @@ const STATUS_FILTER: ListFilterFieldConfig = {
     { label: 'Published', value: 'published' },
   ],
 };
+
+/** The answers the careers form offers (`JobApplyForm.tsx` in apps/web); the stored value is the label. */
+const HEARD_FROM = ['LinkedIn', 'Job board', 'Referral', 'Search engine', 'Event / conference', 'Other'] as const;
 
 /**
  * Per-collection multiselect filter definitions for the list-view filter
@@ -113,5 +123,55 @@ export const LIST_FILTER_FIELDS: Record<string, ReadonlyArray<ListFilterFieldCon
       ],
     },
     STATUS_FILTER,
+  ],
+  'career-applications': [
+    { kind: 'relationship', name: 'job', label: 'Role', relationTo: 'jobs', labelField: 'title' },
+    {
+      kind: 'options',
+      name: 'stage',
+      label: 'Stage',
+      options: APPLICATION_STAGES.map((value) => ({ label: STAGE_LABELS[value], value })),
+    },
+    { kind: 'date', name: 'createdAt', label: 'Applied' },
+    {
+      kind: 'options',
+      name: 'howDidYouHear',
+      label: 'Heard from',
+      options: HEARD_FROM.map((value) => ({ label: value, value })),
+    },
+    {
+      kind: 'options',
+      name: 'turnstilePassed',
+      label: 'Human check',
+      options: [
+        { label: 'Passed', value: 'true' },
+        { label: 'Failed', value: 'false' },
+      ],
+    },
+  ],
+  resumes: [
+    {
+      kind: 'options',
+      name: 'mimeType',
+      label: 'File type',
+      options: [
+        { label: 'PDF', value: 'application/pdf' },
+        { label: 'Word (docx)', value: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+        { label: 'Word (doc)', value: 'application/msword' },
+      ],
+    },
+    { kind: 'date', name: 'createdAt', label: 'Received' },
+  ],
+};
+
+export type ListSort = { readonly label: string; readonly value: string };
+
+/** Ready-made orders for the list header. Column headers still sort too. */
+export const LIST_SORTS: Record<string, ReadonlyArray<ListSort>> = {
+  'career-applications': [
+    { label: 'Newest first', value: '-createdAt' },
+    { label: 'Oldest first', value: 'createdAt' },
+    { label: 'Name, A to Z', value: 'firstName' },
+    { label: 'Last stage change', value: '-stageChangedAt' },
   ],
 };
