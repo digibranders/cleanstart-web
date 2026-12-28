@@ -3,13 +3,16 @@
 import type { ChangeEvent, KeyboardEvent, ReactElement } from 'react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
+import { searchOptions } from '../lib/search-options';
 import { slugify } from '../lib/slugify';
+import { Combobox } from './Combobox';
 import { Dialog, DialogBody, DialogFooter, DialogHeader } from './Dialog';
+import { Popover } from './Popover';
 
 // ─── Field schema ───────────────────────────────────────────────────────────
 
 /**
- * Leaf input field. Renders one labelled control: <input>, <textarea>, or <select>.
+ * Leaf input field. Renders one labelled control: <input>, <textarea>, or a dropdown.
  * Slug type is a specialised <input> that mirrors its `source` sibling and
  * surfaces a collision chip when the parent provides `onCheckSlug`.
  */
@@ -44,7 +47,12 @@ export type QuickCreateLeafField =
       readonly type: 'select';
       readonly label: string;
       readonly required?: boolean;
-      readonly options: ReadonlyArray<{ readonly label: string; readonly value: string }>;
+      readonly options: ReadonlyArray<{
+        readonly label: string;
+        readonly value: string;
+        /** Other names the search box should accept for this option. */
+        readonly keywords?: ReadonlyArray<string>;
+      }>;
     };
 
 /**
@@ -149,6 +157,109 @@ const findSlugField = (
   return undefined;
 };
 
+// ─── Dropdown ───────────────────────────────────────────────────────────────
+
+/** Lists longer than this get a visible search box. */
+const SEARCH_FROM = 8;
+
+type SelectControlProps = {
+  readonly id: string;
+  readonly field: Extract<QuickCreateLeafField, { type: 'select' }>;
+  readonly value: string;
+  readonly onPick: (value: string) => void;
+  readonly disabled: boolean;
+  readonly buttonRef: (el: HTMLButtonElement | null) => void;
+};
+
+const SelectControl = ({ id, field, value, onPick, disabled, buttonRef }: SelectControlProps): ReactElement => {
+  const anchorRef = useRef<HTMLButtonElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const labelId = `${id}-label`;
+
+  const options = useMemo(
+    () => searchOptions(field.required ? field.options : [{ label: 'None', value: '' }, ...field.options], query),
+    [field, query],
+  );
+  const current = field.options.find((option) => option.value === value)?.label;
+
+  const close = useCallback((): void => {
+    setOpen(false);
+    setQuery('');
+  }, []);
+
+  // The browser closes a modal <dialog> on Esc by itself. While the list is
+  // open, Esc must close the list only, not throw the half-filled form away.
+  useEffect(() => {
+    if (!open) return undefined;
+    const keepDialog = (e: globalThis.KeyboardEvent): void => {
+      if (e.key === 'Escape') e.preventDefault();
+    };
+    document.addEventListener('keydown', keepDialog, true);
+    return () => document.removeEventListener('keydown', keepDialog, true);
+  }, [open]);
+
+  return (
+    <div className="cs-quick-create__field">
+      <label id={labelId} htmlFor={id} className="cs-quick-create__label">
+        {field.label}
+        {field.required ? (
+          <span className="cs-quick-create__required" aria-hidden> *</span>
+        ) : null}
+      </label>
+      <button
+        id={id}
+        ref={(el) => {
+          anchorRef.current = el;
+          buttonRef(el);
+        }}
+        type="button"
+        className="cs-quick-create__select"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-labelledby={`${labelId} ${id}`}
+        data-empty={current ? undefined : 'true'}
+        disabled={disabled}
+        onClick={() => (open ? close() : setOpen(true))}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowDown') return;
+          e.preventDefault();
+          setOpen(true);
+        }}
+      >
+        <span>{current ?? (field.required ? 'Select…' : 'None')}</span>
+        <svg width="12" height="8" viewBox="0 0 12 8" fill="none" aria-hidden="true">
+          <path d="M1 1l5 5 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      </button>
+      <Popover
+        open={open}
+        onClose={close}
+        anchorRef={anchorRef}
+        matchAnchorWidth
+        labelledBy={labelId}
+        className="cs-quick-create__popover"
+      >
+        <Combobox
+          options={options}
+          value={value}
+          query={query}
+          onQueryChange={setQuery}
+          onChange={(next) => {
+            onPick(next);
+            close();
+          }}
+          searchable={field.options.length > SEARCH_FROM}
+          placeholder="Type to search"
+          emptyLabel="No matches."
+          ariaLabel={field.label}
+          autoFocus
+        />
+      </Popover>
+    </div>
+  );
+};
+
 // ─── Component ──────────────────────────────────────────────────────────────
 
 /**
@@ -189,7 +300,7 @@ export const QuickCreateDialog = (props: QuickCreateDialogProps): ReactElement =
 
   const headingId = useId();
   const errorId = useId();
-  const firstFieldRef = useRef<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null>(
+  const firstFieldRef = useRef<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement | null>(
     null,
   );
 
@@ -252,7 +363,7 @@ export const QuickCreateDialog = (props: QuickCreateDialogProps): ReactElement =
 
   const handleChange = useCallback(
     (name: string, type: QuickCreateLeafField['type']) =>
-      (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>): void => {
+      (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): void => {
         const raw = e.target.value;
         const next =
           type === 'slug'
@@ -311,12 +422,13 @@ export const QuickCreateDialog = (props: QuickCreateDialogProps): ReactElement =
   // Enter-to-submit, scoped to the dialog body. The wrapper is a <div>
   // (not <form>) because the consumer may mount this inside a parent
   // <form> — nested forms are invalid HTML and break React's hydration.
-  // Submit on Enter except inside <select> and <textarea> (newlines).
+  // Submit on Enter except in a <textarea> (newlines), on a button, and in a
+  // dropdown's search box, where Enter picks an option.
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>): void => {
       if (e.key !== 'Enter') return;
       const t = e.target as HTMLElement;
-      if (t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON') return;
+      if (t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' || t.getAttribute('role') === 'combobox') return;
       e.preventDefault();
       void doSubmit('publish');
     },
@@ -329,37 +441,22 @@ export const QuickCreateDialog = (props: QuickCreateDialogProps): ReactElement =
     const id = `${headingId}-${f.name}`;
     const value = values[f.name] ?? '';
     const setRef = (
-      el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null,
+      el: HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement | null,
     ): void => {
       if (isFirst) firstFieldRef.current = el;
     };
 
     if (f.type === 'select') {
       return (
-        <div className="cs-quick-create__field" key={f.name}>
-          <label htmlFor={id} className="cs-quick-create__label">
-            {f.label}
-            {f.required ? (
-              <span className="cs-quick-create__required" aria-hidden> *</span>
-            ) : null}
-          </label>
-          <select
-            id={id}
-            ref={setRef as (el: HTMLSelectElement | null) => void}
-            className="cs-quick-create__select"
-            value={value}
-            required={f.required}
-            onChange={handleChange(f.name, f.type)}
-            disabled={isSubmitting}
-          >
-            <option value="">{f.required ? 'Select…' : 'None'}</option>
-            {f.options.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectControl
+          key={f.name}
+          id={id}
+          field={f}
+          value={value}
+          onPick={(next) => setValues((prev) => ({ ...prev, [f.name]: next }))}
+          disabled={isSubmitting}
+          buttonRef={setRef}
+        />
       );
     }
 

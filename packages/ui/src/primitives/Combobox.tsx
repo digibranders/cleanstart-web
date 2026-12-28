@@ -23,6 +23,11 @@ type Props<TValue extends string | number = string> = {
   readonly loading?: boolean;
   readonly emptyLabel?: string;
   readonly autoFocus?: boolean;
+  /**
+   * Default true. When false the search box is visually hidden but stays in the
+   * tab order, so arrow keys and `aria-activedescendant` keep working.
+   */
+  readonly searchable?: boolean;
   readonly renderOption?: (option: ComboboxOption<TValue>) => ReactNode;
   readonly ariaLabel?: string;
   readonly className?: string;
@@ -47,6 +52,7 @@ export const Combobox = <TValue extends string | number = string>(
     loading = false,
     emptyLabel = 'No results.',
     autoFocus = false,
+    searchable = true,
     renderOption,
     ariaLabel,
     className,
@@ -84,6 +90,19 @@ export const Combobox = <TValue extends string | number = string>(
     if (!autoFocus) return;
     window.requestAnimationFrame(() => inputRef.current?.focus());
   }, [autoFocus]);
+
+  // Keep the active row in view. Scrolls the list alone: scrollIntoView would also move the page behind it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new set of options moves the rows even when the index stays the same
+  useEffect(() => {
+    const list = listRef.current;
+    const row = list?.children[activeIdx] as HTMLElement | undefined;
+    if (!list || !row) return;
+    // Offsets, not getBoundingClientRect: the popover is still scaling up when it opens, which would skew a long list.
+    const top = row.offsetTop - (row.offsetParent === list ? 0 : list.offsetTop);
+    const bottom = top + row.offsetHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  }, [activeIdx, options]);
 
   const moveActive = (delta: number): void => {
     if (enabledIndexes.length === 0) return;
@@ -128,7 +147,7 @@ export const Combobox = <TValue extends string | number = string>(
   const activeId = activeIdx >= 0 ? `${listboxId}-opt-${activeIdx}` : undefined;
 
   return (
-    <div className={composed}>
+    <div className={composed} data-searchable={searchable ? undefined : 'false'}>
       <div className="cs-combobox__field">
         <input
           ref={inputRef}

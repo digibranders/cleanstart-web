@@ -36,6 +36,7 @@ export type {
 } from './primitives/QuickCreateDialog';
 
 // Utils
+export { searchOptions } from './lib/search-options';
 export { slugify } from './lib/slugify';
 
 // Hooks

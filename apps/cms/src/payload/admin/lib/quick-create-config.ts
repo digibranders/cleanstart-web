@@ -1,5 +1,7 @@
 import type { QuickCreateField } from '@cleanstart/ui';
 
+import { COUNTRY_OPTIONS } from '../../lib/countries';
+
 export type QuickCreateConfig = {
   readonly title: string;
   /** Matches the collection's `versions.drafts` flag. */
@@ -171,11 +173,10 @@ export const QUICK_CREATE_CONFIG: Record<string, QuickCreateConfig | undefined> 
       },
       {
         name: 'isoCountry',
-        type: 'text',
-        label: 'ISO country (2 letters, uppercase)',
+        type: 'select',
+        label: 'Country',
         required: true,
-        placeholder: 'US',
-        maxLength: 2,
+        options: COUNTRY_OPTIONS,
       },
       {
         name: 'type',

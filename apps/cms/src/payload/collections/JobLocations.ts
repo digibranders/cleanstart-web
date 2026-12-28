@@ -35,14 +35,18 @@ export const JobLocations: CollectionConfig = {
     },
     {
       name: 'isoCountry',
+      // Text, not select: a select would need a database enum of every country.
       type: 'text',
+      label: 'Country',
       required: true,
       admin: {
-        description: 'ISO 3166-1 alpha-2 country code (e.g. IN, US, GB). Two uppercase letters.',
+        components: {
+          Field: '@/payload/admin/components/fields/CountryField.tsx#CountryField',
+        },
       },
       validate: (value: string | string[] | null | undefined): true | string => {
         if (typeof value !== 'string' || !ISO_3166_ALPHA_2.test(value)) {
-          return 'Must be a 2-letter uppercase ISO 3166-1 alpha-2 country code.';
+          return 'Pick a country from the list.';
         }
         return true;
       },

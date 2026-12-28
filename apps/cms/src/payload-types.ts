@@ -6584,9 +6584,6 @@ export interface JobLocation {
    */
   slug: string;
   type: 'country' | 'region' | 'city';
-  /**
-   * ISO 3166-1 alpha-2 country code (e.g. IN, US, GB). Two uppercase letters.
-   */
   isoCountry: string;
   updatedAt: string;
   createdAt: string;

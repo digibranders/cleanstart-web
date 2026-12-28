@@ -345,11 +345,15 @@
   width: 100%;
   gap: var(--cs-space-3);
   padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
   border-radius: var(--cs-radius-input);
 
   &.is-active {
-    background: rgba(255, 255, 255, 0.07);
+    background: var(--theme-elevation-100);
   }
   &.is-selected {
     background: rgba(6, 182, 212, 0.13);
@@ -393,6 +397,19 @@
   color: var(--theme-elevation-500, rgba(0, 0, 0, 0.5));
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+// A short list needs no search box. It stays focusable so the arrow keys work.
+.cs-combobox[data-searchable='false'] {
+  .cs-combobox__field {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .cs-combobox__list { margin-top: 0; }
 }
 
 .cs-combobox__empty {
@@ -765,6 +782,31 @@
       opacity: 0.5;
       cursor: not-allowed;
     }
+  }
+
+  &__select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cs-space-2);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    svg { flex-shrink: 0; }
+    &[data-empty] span { color: var(--theme-text-soft, #a4a7af); }
+  }
+
+  &__popover {
+    padding: 6px;
+
+    .cs-combobox { max-height: 280px; }
   }
 
   &__textarea {

@@ -1,5 +1,6 @@
 'use client';
 
+import { searchOptions } from '@cleanstart/ui';
 import { useField } from '@payloadcms/ui';
 import type { SelectFieldClientProps } from 'payload';
 import type { CSSProperties, KeyboardEvent, ReactElement } from 'react';
@@ -71,21 +72,18 @@ export const SelectField = (props: SelectFieldClientProps): ReactElement => {
     typeof field.admin?.description === 'string' ? field.admin.description : undefined;
 
   const options = (field.options ?? []).map((o) => {
-    if (typeof o === 'string') return { value: o, label: o };
+    if (typeof o === 'string') return { value: o, label: o, keywords: [] };
     return {
       value: String(o.value),
       label: labelOf((o as { label?: unknown }).label) || String(o.value),
+      keywords: (o as { keywords?: ReadonlyArray<string> }).keywords ?? [],
     };
   });
 
   const selected: string[] =
     value == null ? [] : Array.isArray(value) ? value.map(String) : [String(value)];
 
-  const filtered = options.filter(
-    (opt) =>
-      (hasMany ? !selected.includes(opt.value) : true) &&
-      opt.label.toLowerCase().includes(query.toLowerCase()),
-  );
+  const filtered = searchOptions(options, query).filter((opt) => !hasMany || !selected.includes(opt.value));
 
   const labelFor = (val: string): string => options.find((o) => o.value === val)?.label ?? val;
 
